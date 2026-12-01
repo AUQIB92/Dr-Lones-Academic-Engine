@@ -1,6 +1,9 @@
 course: CS502
 lab_mode: none            # source syllabus PCC CS-502 is L-T-P 3-0-0 — no practical component
-last_updated: 2026-10-29
+delivery_policy: "5 lectures per unit for Units II-IV; Unit I retains its 9 built sessions; 24 delivered sessions total"
+delivered_sessions: 24
+numbering_note: "01-09 Unit I built; 10-14 Unit II delivered (5 lectures); keys 15-19 are merged source slots; keys 20-39 remain the source map for Units III-IV pending rebuild as 15-24"
+last_updated: 2026-12-01
 weeks:
   "01":
     deck: "01-intro-os-structure"
@@ -95,98 +98,98 @@ weeks:
   "10":
     deck: "10-concurrency-critical-section"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
+      slides:     { status: built, score: 100, note: "25 pp; 5-lecture-per-unit format; covers source L10-L11; XeLaTeX 3-pass clean; no overfull boxes or undefined citations; quality score 100/100" }
+      notes:      { status: built, score: null, note: "5 pp; derived from the deck; clean compile" }
       assignment: { status: absent, score: null, note: "" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
       gate:       { status: absent, score: null, note: "" }
       handout:    { status: absent, score: null, note: "" }
       hub:        { status: absent, score: null, note: "" }
   "11":
-    deck: "11-mutex-software-solutions"
+    deck: "11-synchronization-hardware-semaphores"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
+      slides:     { status: built, score: 100, note: "26 pp; covers source L12-L13; quality score 100/100" }
+      notes:      { status: built, score: null, note: "5 pp; derived from the deck; clean compile" }
       assignment: { status: absent, score: null, note: "" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
       gate:       { status: absent, score: null, note: "" }
       handout:    { status: absent, score: null, note: "" }
       hub:        { status: absent, score: null, note: "" }
   "12":
-    deck: "12-synchronization-hardware"
+    deck: "12-semaphore-patterns-ipc"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
+      slides:     { status: built, score: 100, note: "29 pp; covers source L14-L15; quality score 100/100" }
+      notes:      { status: built, score: null, note: "5 pp; derived from the deck; clean compile" }
       assignment: { status: absent, score: null, note: "" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
       gate:       { status: absent, score: null, note: "" }
       handout:    { status: absent, score: null, note: "" }
       hub:        { status: absent, score: null, note: "" }
   "13":
-    deck: "13-semaphores"
+    deck: "13-classical-problems-monitors"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
+      slides:     { status: built, score: 100, note: "37 pp; covers source L16-L17; quality score 100/100" }
+      notes:      { status: built, score: null, note: "7 pp; derived from the deck; clean compile" }
       assignment: { status: absent, score: null, note: "" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
       gate:       { status: absent, score: null, note: "" }
       handout:    { status: absent, score: null, note: "" }
       hub:        { status: absent, score: null, note: "" }
   "14":
-    deck: "14-semaphore-patterns-ipc"
+    deck: "14-deadlock"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
+      slides:     { status: built, score: 100, note: "33 pp; covers source L18-L19; quality score 100/100" }
+      notes:      { status: built, score: null, note: "5 pp; derived from the deck; clean compile" }
       assignment: { status: absent, score: null, note: "" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
       gate:       { status: absent, score: null, note: "" }
       handout:    { status: absent, score: null, note: "" }
       hub:        { status: absent, score: null, note: "" }
   "15":
-    deck: "15-ipc-systems"
+    deck: "merged"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
+      slides:     { status: merged, score: null, note: "source L15 is covered by delivered deck 12-semaphore-patterns-ipc" }
+      notes:      { status: merged, score: null, note: "covered by 12-semaphore-patterns-ipc-notes" }
       assignment: { status: absent, score: null, note: "" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
       gate:       { status: absent, score: null, note: "" }
       handout:    { status: absent, score: null, note: "" }
       hub:        { status: absent, score: null, note: "" }
   "16":
-    deck: "16-classical-producer-consumer"
+    deck: "merged"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
+      slides:     { status: merged, score: null, note: "source L16 is covered by delivered deck 13-classical-problems-monitors" }
+      notes:      { status: merged, score: null, note: "covered by 13-classical-problems-monitors-notes" }
       assignment: { status: absent, score: null, note: "" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
       gate:       { status: absent, score: null, note: "" }
       handout:    { status: absent, score: null, note: "" }
       hub:        { status: absent, score: null, note: "" }
   "17":
-    deck: "17-classical-readers-writers-monitors"
+    deck: "merged"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
+      slides:     { status: merged, score: null, note: "source L17 is covered by delivered deck 13-classical-problems-monitors" }
+      notes:      { status: merged, score: null, note: "covered by 13-classical-problems-monitors-notes" }
       assignment: { status: absent, score: null, note: "" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
       gate:       { status: absent, score: null, note: "" }
       handout:    { status: absent, score: null, note: "" }
       hub:        { status: absent, score: null, note: "" }
   "18":
-    deck: "18-deadlock-model-characterization"
+    deck: "merged"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
+      slides:     { status: merged, score: null, note: "source L18 is covered by delivered deck 14-deadlock" }
+      notes:      { status: merged, score: null, note: "covered by 14-deadlock-notes" }
       assignment: { status: absent, score: null, note: "" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
       gate:       { status: absent, score: null, note: "" }
       handout:    { status: absent, score: null, note: "" }
       hub:        { status: absent, score: null, note: "" }
   "19":
-    deck: "19-deadlock-handling"
+    deck: "merged"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
+      slides:     { status: merged, score: null, note: "source L19 is covered by delivered deck 14-deadlock" }
+      notes:      { status: merged, score: null, note: "covered by 14-deadlock-notes" }
       assignment: { status: absent, score: null, note: "" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
       gate:       { status: absent, score: null, note: "" }

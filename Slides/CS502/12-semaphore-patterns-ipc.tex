@@ -1,0 +1,552 @@
+% =============================================================================
+% 12-semaphore-patterns-ipc.tex - Lecture 12:
+% Semaphore Patterns and Inter-Process Communication
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit II (5-lecture format). Covers syllabus lecture(s) 14--15.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. - Ch. 6 §6.5 (pp. 234-239) and Ch. 3 §3.4-3.6 (pp. 116-140).
+%   Stallings, Operating Systems: Internals and Design Principles, 6th ed. -
+%   Ch. 5 §5.5.
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Compile with: /compile-latex CS502/12-semaphore-patterns-ipc
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS502}
+
+\title{Semaphore Patterns and Inter-Process Communication}
+\subtitle{Lecture 12 --- Unit II, Lecture 3 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date[\today]{\small\today}
+
+\begin{document}
+
+\frame{\titlepage}
+
+\begin{frame}{Where We Stopped: One Resource at a Time}
+  \begin{block}{Recap}
+    A semaphore is an integer with two atomic operations. A binary semaphore
+    gives exclusion; a counting semaphore gives \key{N} units; a semaphore
+    initialised to 0 gives ordering.
+  \end{block}
+  \begin{itemize}
+    \item We have seen the mutex and ordering patterns.
+    \item Real systems also need to \key{limit} a pool of resources and to
+      let processes \key{communicate}.
+    \item Today: two more patterns, then the IPC toolbox --- shared memory,
+      message passing, pipes, queues, sockets.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Roadmap: Patterns, Then Channels}
+  \begin{enumerate}
+    \item \key{Multiplex}: allow exactly $N$ processes into a section.
+    \item \key{Barrier}: wait until every process arrives.
+    \item \key{IPC fundamentals}: shared memory vs message passing.
+    \item \key{IPC in practice}: pipes, FIFOs, queues, shared memory,
+      sockets, client--server.
+    \item How to choose a mechanism for a stated workload.
+  \end{enumerate}
+  \muted{Silberschatz et al., Ch.~3 \S3.4--3.6 (pp.~116--140),
+  Ch.~6 \S6.5 (pp.~234--239).}
+\end{frame}
+
+\transitionslide{Semaphores solve exclusion and ordering. Combine them and we can also limit how many processes use a resource --- and then let processes talk.}
+
+% =============================================================================
+% ACT 4 --- PATTERNS AND IPC
+% =============================================================================
+\section{Semaphore Patterns and IPC}
+
+\begin{frame}{Pattern 3: Multiplex --- Allow \emph{N} at a Time}
+  \begin{block}{Three printers, many jobs}
+    {\ttfamily\small
+    semaphore printers = 3;\\[0.25em]
+    wait(printers);\\
+    \hspace*{1.2em}use one printer;\\
+    signal(printers);
+    }
+  \end{block}
+  \begin{itemize}
+    \item The first three jobs pass; the fourth blocks.
+    \item When a job finishes, its \texttt{signal} wakes exactly one waiter.
+    \item This is the \key{counting} semaphore's natural job. A binary
+      semaphore can only say ``one at a time''.
+    \item Same pattern caps database connections, download slots, or seats
+      in a lab.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Pattern 4: Barrier --- Wait Until Everyone Arrives}
+  \begin{itemize}
+    \item A \key{barrier} makes every process wait until all $n$ have
+      reached the same point; then all continue together.
+    \item Example: parallel simulation --- no process may advance to the next
+      time step until all have finished the current one.
+    \item Sketch: a counter protected by a mutex, plus a semaphore that is
+      signalled when the counter reaches $n$.
+    \item The details are an exercise; the pattern matters:
+      \key{rendezvous} is counting + blocking.
+  \end{itemize}
+  \vspace{0.15cm}
+  \begin{block}{Why mention it here?}
+    All four patterns --- mutex, ordering, multiplex, barrier --- are built
+    from the same two operations. There is no new primitive to learn.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Why Processes Need to Communicate}
+  \begin{itemize}
+    \item A big job is split across processes: a web server, a compiler
+      pipeline, a browser with one process per tab.
+    \item They must \key{exchange data} and \key{coordinate} (who does what,
+      in which order).
+    \item \key{Inter-process communication (IPC)} is the OS service that
+      provides the channel.
+    \item Two fundamentally different designs: \key{shared memory} and
+      \key{message passing}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Shared Memory vs.\ Message Passing}
+  \centering
+  % Coordinate map (cm). Left half x in [-6.6,-1.4], right half x in [1.4,6.6].
+  % Left: P1 (-4.9,1.3), P2 (-2.1,1.3), each 1.8x0.7; shared memory (-3.5,0.1)
+  % 4.4x0.7; vertical arrows from y=0.95 down to y=0.45. Right: kernel (4,1.3)
+  % 3.0x0.7; P1 (2.6,0.1), P2 (5.4,0.1), each 1.8x0.7; vertical arrows from
+  % y=0.45 up to y=0.95. Captions at y=-0.8, width 5cm, centred per half.
+  \begin{tikzpicture}[every node/.style={font=\small}]
+    \node[dag-node, minimum width=1.8cm, minimum height=0.7cm] (a1) at (-4.9,1.3) {P1};
+    \node[dag-node, minimum width=1.8cm, minimum height=0.7cm] (a2) at (-2.1,1.3) {P2};
+    \node[dag-node, minimum width=4.4cm, minimum height=0.7cm] (sm) at (-3.5,0.1)
+      {shared memory};
+    \draw[-{Latex[length=1.2mm]}, thick, draw=jet]
+      (-4.9,0.95) -- (-4.9,0.45);
+    \draw[-{Latex[length=1.2mm]}, thick, draw=jet]
+      (-2.1,0.95) -- (-2.1,0.45);
+    \node[font=\footnotesize, text=primary-gold, align=center, text width=5cm]
+      at (-3.5,-0.8) {fast; you must add synchronization};
+
+    \node[dag-node, minimum width=3.0cm, minimum height=0.7cm] (k) at (4,1.3)
+      {kernel};
+    \node[dag-node, minimum width=1.8cm, minimum height=0.7cm] (b1) at (2.6,0.1)
+      {P1};
+    \node[dag-node, minimum width=1.8cm, minimum height=0.7cm] (b2) at (5.4,0.1)
+      {P2};
+    \draw[-{Latex[length=1.2mm]}, thick, draw=jet]
+      (2.6,0.45) -- (2.6,0.95);
+    \draw[-{Latex[length=1.2mm]}, thick, draw=jet]
+      (5.4,0.45) -- (5.4,0.95);
+    \node[font=\footnotesize, text=primary-gold, align=center, text width=5cm]
+      at (4,-0.8) {copy through kernel; works across machines};
+  \end{tikzpicture}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item \textbf{Shared memory:} the OS maps one region into both address
+      spaces; after that, reads and writes are ordinary memory accesses.
+    \item \textbf{Message passing:} processes call \texttt{send} and
+      \texttt{receive}; the kernel moves the bytes.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Message Passing: Three Design Choices}
+  \begin{enumerate}
+    \item \key{Naming:}
+      \textbf{direct} --- name the process (\texttt{send(P2, msg)});
+      \textbf{indirect} --- name a mailbox or port.
+    \item \key{Synchronization:}
+      \textbf{blocking} (synchronous) --- the sender waits until the receiver
+      takes the message;
+      \textbf{non-blocking} (asynchronous) --- the sender continues at once.
+    \item \key{Buffering:}
+      \textbf{zero capacity} --- sender must wait for a rendezvous;
+      \textbf{bounded} --- up to $n$ messages wait;
+      \textbf{unbounded} --- sender never waits for space.
+  \end{enumerate}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item Blocking send + zero buffer is the strictest pair: both processes
+      must meet at the same moment.
+    \item Non-blocking send + unbounded buffer is the loosest --- and can
+      consume unlimited kernel memory.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~3 \S3.4, pp.~116--123.}
+\end{frame}
+
+\begin{frame}{Shared Memory Is Fast but Naked}
+  \begin{itemize}
+    \item Shared memory gives no protection and no ordering. It is just a
+      region of bytes.
+    \item Two processes writing the same slot still race --- the hardware
+      does not care that the memory is shared.
+    \item Therefore shared memory \key{always} comes with a synchronization
+      protocol: semaphores, mutexes, or atomics.
+    \item Message passing is slower (copy through the kernel) but the kernel
+      can enforce ordering and protection.
+  \end{itemize}
+  \vspace{0.15cm}
+  \begin{alertblock}{Design rule}
+    Use shared memory when the data is large and hot; pay for a small
+    semaphore. Use message passing when the data is small, the processes are
+    loosely coupled, or they are on different machines.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{Bridge to Lecture 13: The Bounded Buffer}
+  \centering
+  % Coordinate map (cm): ring of 5 slots, radius 1.6, centres at angles
+  % 90,162,234,306,18. `in`/`out` labels outside at radius 2.35.
+  \begin{tikzpicture}[every node/.style={font=\small}]
+    \foreach \i/\lab/\pos in {0/0/90,1/1/162,2/2/234,3/3/306,4/4/18} {
+      \node[dag-node, minimum width=0.9cm, minimum height=0.9cm]
+        (s\i) at (\pos:1.6) {\lab};
+    }
+    \node[font=\footnotesize, text=primary-gold] at (90:2.45) {in};
+    \node[font=\footnotesize, text=primary-gold] at (18:2.45) {out};
+    \node[font=\footnotesize, text=neutral, align=center] at (0,0)
+      {5-slot\\buffer};
+  \end{tikzpicture}
+  \vspace{0.25cm}
+  \begin{itemize}
+    \item A \key{producer} puts items in; a \key{consumer} takes them out.
+    \item Producer must wait when the buffer is \key{full}; consumer must
+      wait when it is \key{empty}.
+    \item Those two waits are ``ordering'' semaphores; the buffer update is
+      a ``mutex''. Lecture 13 builds and traces the full solution.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Socratic Check 5}
+  \begin{block}{Question}
+    Two processes on the same machine must pass a 1 GB image, once. Would
+    you choose shared memory or message passing? What changes if they are on
+    different machines?
+  \end{block}
+  \vspace{0.25cm}
+  \begin{itemize}
+    \item Same machine: \key{shared memory}. Copying 1 GB through the kernel
+      is pure overhead; map the region once.
+    \item Different machines: \key{message passing} (sockets). There is no
+      shared physical memory to map.
+    \item In both cases, coordinate: the reader must know the writer has
+      finished. Shared memory needs a semaphore; a socket gives ordering
+      for free within the stream.
+  \end{itemize}
+\end{frame}
+
+
+\transitionslide{A pipe, a queue, a shared page, and a socket all move data between processes --- but they make very different promises.}
+
+% =============================================================================
+% ACT 1 --- IPC IN PRACTICE
+% =============================================================================
+\section{IPC in Practice}
+
+\begin{frame}{The Four IPC Mechanisms You Must Know}
+  \begin{enumerate}
+    \item \key{Pipe}: an ordered byte stream between related processes.
+    \item \key{Message queue}: a kernel-held list of typed messages.
+    \item \key{Shared memory}: one physical region mapped into two address
+      spaces.
+    \item \key{Socket}: an endpoint for communication, possibly across a
+      network.
+  \end{enumerate}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item All four are \emph{channels}. The differences are direction,
+      relationship between processes, speed, and whether the kernel copies
+      the data.
+    \item We also meet \key{signals}: a tiny asynchronous notification, not
+      a data channel.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~3 \S3.5--3.6, pp.~123--140.}
+\end{frame}
+
+\begin{frame}{Anonymous Pipe: One Way, Related Processes}
+  \centering
+  % Coordinate map (cm): P1 box (-4.6,0.6) and P2 box (4.6,0.6), 2.2x0.8;
+  % kernel pipe box (0,0.6) 3.2x0.8. Arrows: P1.east -> pipe.west and
+  % pipe.east -> P2.west, both at y=0.6, so no box is crossed. Labels below
+  % at y=-0.5. `fd[0]`/`fd[1]` notes at y=-1.0.
+  \begin{tikzpicture}[every node/.style={font=\small}]
+    \node[dag-node, minimum width=2.2cm, minimum height=0.8cm] (p1) at (-4.6,0.6)
+      {writer};
+    \node[dag-node, minimum width=3.2cm, minimum height=0.8cm] (pipe) at (0,0.6)
+      {kernel buffer};
+    \node[dag-node, minimum width=2.2cm, minimum height=0.8cm] (p2) at (4.6,0.6)
+      {reader};
+    \draw[-{Latex[length=1.5mm]}, thick, draw=jet] (p1.east) -- (pipe.west);
+    \draw[-{Latex[length=1.5mm]}, thick, draw=jet] (pipe.east) -- (p2.west);
+    \node[font=\footnotesize, text=primary-gold] at (-2.3,1.15) {write end};
+    \node[font=\footnotesize, text=primary-gold] at (2.3,1.15) {read end};
+    \node[font=\footnotesize, text=neutral, align=center] at (0,-0.55)
+      {bytes arrive in order,\\exactly once};
+  \end{tikzpicture}
+  \vspace{0.25cm}
+  \begin{itemize}
+    \item \texttt{int fd[2]; pipe(fd);} gives \texttt{fd[1]} to write and
+      \texttt{fd[0]} to read.
+    \item Created by a parent, inherited by a child across \texttt{fork()}.
+      No name in the file system, so unrelated processes cannot find it.
+    \item Buffer is bounded: a writer blocks when the pipe is full.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The Shell Pipeline Is a Pipe}
+  \begin{block}{What \texttt{ls | grep txt} actually does}
+    The shell creates a pipe, forks two children, connects \texttt{ls}'s
+    standard output to the write end, and \texttt{grep}'s standard input to
+    the read end. The two children run at the same time.
+  \end{block}
+  \begin{itemize}
+    \item \texttt{ls} may finish long before \texttt{grep}; the kernel
+      buffer holds the bytes in between.
+    \item If \texttt{grep} is slow, the buffer fills and \texttt{ls} blocks
+      --- automatic flow control.
+    \item When the reader closes the pipe, the writer receives
+      \texttt{SIGPIPE}; that is why \texttt{yes | head} stops.
+  \end{itemize}
+  \vspace{0.1cm}
+  \muted{This is producer--consumer with a bounded buffer, implemented by
+  the kernel. We will build the same thing with semaphores in Act 2.}
+\end{frame}
+
+\begin{frame}{Named Pipe (FIFO): A Pipe with a Name}
+  \begin{itemize}
+    \item \texttt{mkfifo("/tmp/orders", 0666)} creates a file-system entry
+      that behaves like a pipe.
+    \item Any process that can open the path can read or write --- the
+      processes do not need to be related.
+    \item Still one-way and still a byte stream: no message boundaries.
+    \item Two FIFOs give two-way communication, one per direction.
+  \end{itemize}
+  \vspace{0.15cm}
+  \begin{block}{When to use one}
+    A simple, local, low-volume channel between two long-running programs;
+    for example, a logger process that reads commands from a control tool.
+    For structured messages or many clients, use a message queue or a
+    socket instead.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Message Queue: Typed Messages, Kernel-Managed}
+  \begin{itemize}
+    \item A kernel object holding a list of messages, each with a
+      \key{type} and a body.
+    \item Sender: \texttt{msgsnd(qid, \&msg, size, 0)}. Receiver:
+      \texttt{msgrcv(qid, \&msg, size, type, 0)}.
+    \item The receiver can ask for a specific type, not just ``the next
+      one'' --- unlike a pipe.
+    \item Message boundaries are preserved: one send is one receive.
+  \end{itemize}
+  \vspace{0.15cm}
+  \begin{block}{Trade-off}
+    \good{Structured and selective.} \bad{Every message is copied into and
+    out of the kernel.} A queue also persists until it is removed, so a
+    crashed process does not automatically delete the channel.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Shared Memory: Map Once, Then Just Read and Write}
+  \begin{itemize}
+    \item The OS maps the same physical pages into both processes' address
+      spaces (\texttt{shmget}/\texttt{shmat} or \texttt{mmap}).
+    \item After the mapping, access is an ordinary load or store: no system
+      call, no kernel copy.
+    \item This is the \key{fastest} IPC for large data --- and the most
+      dangerous, because the kernel is no longer in the loop.
+    \item You must add your own synchronization (a semaphore or a mutex).
+  \end{itemize}
+  \vspace{0.15cm}
+  \begin{alertblock}{The classic mistake}
+    Mapping a shared counter and writing \texttt{(*p)++} from two processes
+    reproduces the lost-update race of Lecture 10 --- now in shared memory,
+    where it is harder to see.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{Sockets: IPC That Crosses Machines}
+  \centering
+  % Coordinate map (cm): client box (-5,0.6) 2.6x0.8; server box (5,0.6)
+  % 2.6x0.8; a horizontal arrow from client.east to server.west at y=0.6.
+  % Port labels above the arrow ends (y=1.0), caption below (y=-0.5).
+  \begin{tikzpicture}[every node/.style={font=\small}]
+    \node[dag-node, minimum width=2.6cm, minimum height=0.8cm] (c) at (-5,0.6)
+      {client};
+    \node[dag-node, minimum width=2.6cm, minimum height=0.8cm] (s) at (5,0.6)
+      {server};
+    \draw[-{Latex[length=2mm]}, thick, draw=jet] (c.east) -- (s.west);
+    \node[font=\footnotesize, text=primary-gold] at (-1.4,1.0)
+      {TCP stream};
+    \node[font=\footnotesize, text=neutral, align=center] at (0,-0.5)
+      {identified by IP address + port};
+  \end{tikzpicture}
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item Server: \texttt{socket}, \texttt{bind} to a port, \texttt{listen},
+      \texttt{accept}; client: \texttt{socket}, \texttt{connect}.
+    \item \key{TCP}: reliable, ordered byte stream (like a pipe that reaches
+      another computer).
+    \item \key{UDP}: independent datagrams, no ordering, lower overhead ---
+      good for voice and video.
+    \item This is how a browser reaches a web server, and how two processes
+      on the same machine can talk without sharing memory.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Client--Server in Practice}
+  \begin{block}{The pattern}
+    A \key{server} waits for requests at a well-known port; a \key{client}
+    connects, sends a request, and waits for a reply. One server can serve
+    many clients at once.
+  \end{block}
+  \begin{itemize}
+    \item Server loop: \texttt{socket}, \texttt{bind}, \texttt{listen},
+      \texttt{accept}. Each \texttt{accept} returns a \key{new} socket for
+      that client, so the listening socket stays free.
+    \item Client: \texttt{socket}, \texttt{connect}, \texttt{send},
+      \texttt{receive}, \texttt{close}.
+    \item The server may use a process per connection, a thread per
+      connection, or one event loop (\texttt{select}/\texttt{poll}).
+    \item \key{Stateless} request--response (HTTP) versus \key{stateful}
+      long-lived connection (SSH, a database session).
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~3 \S3.6, pp.~133--140.}
+\end{frame}
+
+\begin{frame}{Signals: A Notification, Not a Channel}
+  \begin{itemize}
+    \item A \key{signal} is a one-bit asynchronous event delivered to a
+      process: \texttt{SIGINT} (Ctrl-C), \texttt{SIGKILL}, \texttt{SIGCHLD}
+      (a child exited), \texttt{SIGPIPE}.
+    \item It carries \emph{no data} beyond the signal number.
+    \item It interrupts normal execution and runs a handler (or a default
+      action such as terminate).
+    \item Use it to notify, not to transfer a file. For data, use one of
+      the four channels.
+  \end{itemize}
+  \vspace{0.15cm}
+  \muted{This completes the IPC toolbox: pipe, FIFO, message queue, shared
+  memory, socket, signal.}
+\end{frame}
+
+\begin{frame}{Choosing an IPC Mechanism}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{lcccc}
+    \textbf{Mechanism} & \textbf{Related?} & \textbf{Network?} &
+    \textbf{Message bounds?} & \textbf{Speed} \\ \hline
+    Anonymous pipe & yes & no & no (stream) & high \\
+    Named pipe (FIFO) & no & no & no (stream) & high \\
+    Message queue & no & no & yes (typed) & medium \\
+    Shared memory & no & no & n/a (raw bytes) & highest \\
+    Socket (TCP/UDP) & no & yes & no / per datagram & medium \\
+    Signal & any & no & one number & high \\
+  \end{tabular}
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item \key{Rule of thumb:} large and local $\Rightarrow$ shared memory
+      plus a semaphore; small and local $\Rightarrow$ pipe or queue; across
+      machines $\Rightarrow$ socket.
+    \item The ``fastest'' mechanism is not automatically the right one:
+      shared memory moves the synchronization burden onto you.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Worked Example: A Log Service}
+  \begin{block}{Requirement}
+    Many worker processes must send short log lines to one logger, and the
+    logger must not lose a line. Workers start and stop all day.
+  \end{block}
+  \begin{itemize}
+    \item \key{Pipe?} Each worker would need its own pipe to the logger;
+      managing many pipes is clumsy, and workers are unrelated.
+    \item \key{Named pipe?} One FIFO works, but all workers write into the
+      same byte stream; two long lines can interleave.
+    \item \key{Message queue?} Good: each line is one typed message, so the
+      logger never sees half a line. The queue buffers bursts.
+    \item \key{Socket?} Also good if the logger may move to another machine.
+    \item \key{Shared memory?} Overkill for short lines, and you would have
+      to build a queue and a lock yourself.
+  \end{itemize}
+  \vspace{0.1cm}
+  \muted{Choose by the promises you need, not by raw speed.}
+\end{frame}
+
+\begin{frame}{Socratic Check 1}
+  \begin{block}{Question}
+    A pipe is full and the writer blocks. The reader dies without closing
+    the pipe. What should the kernel do, and why?
+  \end{block}
+  \vspace{0.25cm}
+  \begin{itemize}
+    \item The kernel must not block the writer forever.
+    \item When the last read end closes, the kernel breaks the pipe: the
+      writer gets \texttt{SIGPIPE} (or an error on write).
+    \item This is \key{endpoint tracking}: a channel is only useful while
+      both ends exist.
+    \item The same idea appears in sockets: a broken connection must be
+      reported, not hidden.
+  \end{itemize}
+\end{frame}
+\begin{frame}{Takeaways}
+  \begin{itemize}
+    \item \key{Multiplex} uses a counting semaphore to admit exactly $N$
+      processes; \key{barrier} uses a counter plus a semaphore to make every
+      process wait for the last arrival.
+    \item \key{Shared memory} is fastest but provides no synchronization;
+      \key{message passing} copies through the kernel but is safe and works
+      across machines.
+    \item Message passing has three choices: naming, blocking behaviour, and
+      buffer capacity.
+    \item Practical channels: anonymous pipe (related, stream), FIFO (named,
+      stream), message queue (typed), shared memory (raw, fastest), socket
+      (network), signal (notification only).
+    \item Choose by the promises needed, not by raw speed.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Next: Classical Problems and Monitors}
+  \begin{itemize}
+    \item Next lecture applies these tools to the bounded buffer, readers and
+      writers, and the dining philosophers.
+    \item Then monitors package the lock and the waiting into one construct.
+    \item Reading: Silberschatz et al., Ch.~6 \S6.6--6.7
+      (pp.~239--252).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Further Reading (Page-Cited)}
+  \footnotesize
+  \begin{itemize}
+    \item A.~Silberschatz, P.~B.~Galvin, G.~Gagne, \emph{Operating System
+      Concepts}, 8e --- Ch.~3 \S3.4--3.6 (pp.~116--140) and Ch.~6 \S6.5
+      (pp.~234--239)
+      \cite{SilberschatzOSC_operating_system_concepts}.
+    \item W.~Stallings, \emph{Operating Systems: Internals and Design
+      Principles}, 6e --- Ch.~5 \S5.5
+      \cite{StallingsOS_internals_design_principles}.
+    \item D.~P.~Bovet \& M.~Cesati, \emph{Understanding the Linux Kernel},
+      3e --- Ch.~19 \cite{BovetCesati_understanding_linux_kernel}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

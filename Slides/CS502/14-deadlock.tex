@@ -1,0 +1,580 @@
+% =============================================================================
+% 14-deadlock.tex - Lecture 14:
+% Deadlock: Model, Prevention, Avoidance, Detection, Recovery
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit II (5-lecture format). Covers syllabus lecture(s) 18--19.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. - Ch. 7 §7.1-7.3 (pp. 283-290) and §7.4-7.7 (pp. 291-306).
+%   Stallings, Operating Systems: Internals and Design Principles, 6th ed. -
+%   Ch. 6 §6.1-6.5.
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Compile with: /compile-latex CS502/14-deadlock
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS502}
+
+\title{Deadlock: Model, Prevention, Avoidance, Detection, Recovery}
+\subtitle{Lecture 14 --- Unit II, Lecture 5 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date[\today]{\small\today}
+
+\begin{document}
+
+\frame{\titlepage}
+
+\begin{frame}{Where We Stopped: Correct Tools Can Still Freeze}
+  \begin{block}{Recap}
+    Every tool so far assumes that if each process behaves correctly, the
+    system keeps moving. Deadlock is the case where correct processes wait
+    for one another in a circle and \key{none} can move.
+  \end{block}
+  \begin{itemize}
+    \item Not a race and not a broken critical section: all accesses are
+      properly locked.
+    \item The dining philosophers already showed the shape: hold one
+      resource, wait for the next, around a cycle.
+    \item Today: model it, characterise it, and apply the four standard
+      responses.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Roadmap: Model First, Then Four Responses}
+  \begin{enumerate}
+    \item \key{System model}: resource types, instances, request/use/release.
+    \item \key{Characterization}: the RAG, cycles, and the four necessary
+      conditions.
+    \item \key{Prevention}: break one condition by design.
+    \item \key{Avoidance}: safe states and Banker's algorithm.
+    \item \key{Detection and recovery}: find the cycle, then break it.
+  \end{enumerate}
+  \muted{Silberschatz et al., Ch.~7 \S7.1--7.7 (pp.~283--306).}
+\end{frame}
+
+\transitionslide{Every tool so far assumes processes eventually make progress. Deadlock is the case where none of them can.}
+
+% =============================================================================
+% ACT 5 --- DEADLOCK: MODEL AND CHARACTERIZATION
+% =============================================================================
+\section{Deadlock: Model and Characterization}
+
+\begin{frame}{A Story: Two Processes, Two Devices}
+  \begin{block}{The office printer and scanner}
+    Process A holds the printer and asks for the scanner. Process B holds
+    the scanner and asks for the printer. Neither will release what it
+    already holds.
+  \end{block}
+  \begin{itemize}
+    \item This is not a race and not a critical-section bug: all accesses
+      are properly locked.
+    \item It is a \key{deadlock}: a set of processes, each waiting for an
+      event that only another member of the set can cause.
+    \item The OS must either prevent it, avoid it, detect it, or decide to
+      ignore it.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~7 \S7.1, p.~283.}
+\end{frame}
+
+\begin{frame}{System Model: Resources and Instances}
+  \begin{itemize}
+    \item A \key{resource type} $R_j$ has $W_j$ identical \key{instances}:
+      printers, tape drives, memory frames, CPU cores.
+    \item A process uses a resource in the order
+      \key{request} $\rightarrow$ \key{use} $\rightarrow$ \key{release}.
+    \item \texttt{request}: if an instance is free, take it; otherwise wait.
+    \item \texttt{release}: return the instance to the pool.
+    \item A deadlock is a set of processes in which every process is
+      waiting for a resource held by another process in the set.
+  \end{itemize}
+  \vspace{0.1cm}
+  \muted{Silberschatz et al., Ch.~7 \S7.2, pp.~283--284.}
+\end{frame}
+
+\begin{frame}{The Resource-Allocation Graph (RAG)}
+  \begin{block}{Two vertex types, two edge types}
+    \key{Process} = circle; \key{resource type} = rectangle with one dot per
+    instance.\\[0.3em]
+    \key{Request edge} $P_i \to R_j$: P$_i$ is waiting for an instance.\\
+    \key{Assignment edge} $R_j \to P_i$: P$_i$ holds an instance.
+  \end{block}
+  \centering
+  % Coordinate map (cm): P1 at (-3.2,0), P2 at (3.2,0); R1 at (0,0.9),
+  % R2 at (0,-0.9), each 1.6x0.7. Edges: P1 -> R1 (request),
+  % R1 -> P2 (assignment), P2 -> R2 (request), R2 -> P1 (assignment).
+  % Arrows are diagonal, clear of the boxes.
+  \begin{tikzpicture}[every node/.style={font=\small}]
+    \node[dag-node, circle, minimum width=1.0cm, minimum height=1.0cm]
+      (p1) at (-3.2,0) {P1};
+    \node[dag-node, circle, minimum width=1.0cm, minimum height=1.0cm]
+      (p2) at (3.2,0) {P2};
+    \node[dag-node, minimum width=1.6cm, minimum height=0.7cm]
+      (r1) at (0,0.95) {R1};
+    \node[dag-node, minimum width=1.6cm, minimum height=0.7cm]
+      (r2) at (0,-0.95) {R2};
+    \fill[primary-blue] (-0.55,0.72) circle (0.06);
+    \fill[primary-blue] (-0.55,-1.18) circle (0.06);
+    \draw[-{Latex[length=1.5mm]}, thick, draw=jet] (p1.north east) -- (r1.west);
+    \draw[-{Latex[length=1.5mm]}, thick, draw=jet] (r1.east) -- (p2.north west);
+    \draw[-{Latex[length=1.5mm]}, thick, draw=jet] (p2.south west) -- (r2.east);
+    \draw[-{Latex[length=1.5mm]}, thick, draw=jet] (r2.west) -- (p1.south east);
+    \node[font=\tiny, text=primary-gold] at (-1.9,0.92) {request};
+    \node[font=\tiny, text=primary-gold] at (1.9,0.92) {assigned};
+    \node[font=\tiny, text=primary-gold] at (1.95,-0.45) {request};
+    \node[font=\tiny, text=primary-gold] at (-1.95,-0.45) {assigned};
+  \end{tikzpicture}
+  \vspace{0.1cm}
+  \begin{itemize}
+    \item Here P1 holds R2 and wants R1; P2 holds R1 and wants R2.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Cycle Means Deadlock (Single Instance)}
+  \begin{block}{The graph rule}
+    If every resource type has exactly \key{one} instance, then a cycle in
+    the RAG is \key{necessary and sufficient} for deadlock.
+  \end{block}
+  \begin{itemize}
+    \item In the previous graph, P1 waits for R1, which P2 holds; P2 waits
+      for R2, which P1 holds.
+    \item Follow the arrows: $P1 \to R1 \to P2 \to R2 \to P1$ --- a closed
+      loop.
+    \item No process in the loop can release anything, because each is
+      waiting. \bad{Deadlock.}
+    \item Exam habit: draw the graph, then look for a directed cycle.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{A Cycle Is Not Always Deadlock (Multiple Instances)}
+  \begin{block}{Same shape, one extra instance}
+    R2 has \key{two} instances: one held by P1, one free. The graph still
+    shows the cycle $P1 \to R1 \to P2 \to R2 \to P1$.
+  \end{block}
+  \begin{itemize}
+    \item P2 wants an instance of R2. A free instance exists, so P2 can
+      take it.
+    \item P2 then finishes and releases R1; P1 can then take R1 and finish.
+    \item \good{No deadlock}, despite the cycle.
+    \item Rule: with \key{multiple instances}, a cycle is necessary but
+      \key{not sufficient}.
+  \end{itemize}
+  \vspace{0.1cm}
+  \muted{Silberschatz et al., Ch.~7 \S7.3, p.~290 (Fig.~7.6).}
+\end{frame}
+
+\begin{frame}{The Four Necessary Conditions}
+  \begin{block}{Deadlock requires all four}
+    \textbf{1. Mutual exclusion:} at least one resource is held in a
+    non-sharable mode.\\[0.3em]
+    \textbf{2. Hold and wait:} a process holds one resource while waiting
+    for another.\\[0.3em]
+    \textbf{3. No preemption:} a resource can be released only voluntarily
+    by its holder.\\[0.3em]
+    \textbf{4. Circular wait:} a closed chain $P_0 \to P_1 \to \cdots \to
+    P_0$ of waiting.
+  \end{block}
+  \begin{itemize}
+    \item These are \key{necessary}, not sufficient: all four can hold and
+      the system may still avoid deadlock if the timing never completes the
+      cycle.
+    \item To \emph{prevent} deadlock, break at least one condition --- that
+      is exactly Act 6.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~7 \S7.2, p.~286.}
+\end{frame}
+
+\begin{frame}{GATE-Style Check: Is This System Deadlocked?}
+  \begin{block}{Question}
+    Three processes, one resource type with three instances. P1 holds 1 and
+    wants 2; P2 holds 1 and wants 1; P3 holds 1 and wants 1. Is the system
+    deadlocked?
+  \end{block}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item Total instances = 3. Held = 1 + 1 + 1 = 3. Free = \bad{0}.
+    \item Every process wants more than it holds, and none can get it:
+      each waits for a release that never comes.
+    \item P1 wants 2 (holds 1, total need 3); P2 and P3 each want 1 more.
+    \item \bad{Deadlock.} There is no free instance to break the wait.
+    \item Check the arithmetic first: \emph{free = total $-$ held}. If free
+      is 0 and every process wants more, suspect deadlock.
+  \end{itemize}
+\end{frame}
+
+\transitionslide{If deadlock needs four conditions, we can attack any one of them. If we cannot prevent it, we can at least refuse to enter an unsafe state.}
+
+% =============================================================================
+% ACT 6 --- DEADLOCK HANDLING
+% =============================================================================
+\section{Deadlock Handling}
+
+\begin{frame}{Four Ways to Deal with Deadlock}
+  \begin{enumerate}
+    \item \key{Prevention}: design the system so at least one necessary
+      condition can never hold.
+    \item \key{Avoidance}: before granting a request, check that the system
+      stays in a \key{safe state} (Banker's algorithm).
+    \item \key{Detection and recovery}: let deadlock happen, find it, then
+      break it.
+    \item \key{Ignore}: the \key{ostrich algorithm} --- assume it is rare and
+      reboot if it happens.
+  \end{enumerate}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item Prevention is restrictive, avoidance needs advance knowledge,
+      detection needs runtime cost, ignoring risks a freeze.
+    \item Real general-purpose OSes mostly ignore deadlock for applications
+      and rely on the user to kill a process.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~7 \S7.4--7.7, pp.~291--306.}
+\end{frame}
+
+\begin{frame}{Prevention 1: Break Mutual Exclusion}
+  \begin{itemize}
+    \item Make resources sharable where possible.
+    \item A printer can be made ``sharable'' through \key{spooling}: jobs go
+      to a queue on disk, and a spooler process owns the physical printer.
+    \item Only the spooler touches the device, so no process ever waits for
+      the printer itself.
+    \item Not always possible: a tape drive, a write to a file, or a
+      critical section on a counter is inherently exclusive.
+    \item Prevention by this route is therefore \key{limited}.
+  \end{itemize}
+  \vspace{0.1cm}
+  \muted{Silberschatz et al., Ch.~7 \S7.4, p.~291.}
+\end{frame}
+
+\begin{frame}{Prevention 2: Break Hold and Wait}
+  \begin{itemize}
+    \item \key{Request everything at once:} a process asks for all its
+      resources before it starts. It either gets all or waits with none.
+    \item \good{No hold-and-wait}, so no deadlock.
+    \item \bad{Low utilisation:} resources sit idle while a process holds
+      them but has not started.
+    \item \bad{Starvation:} a process needing many resources may wait
+      forever behind smaller requests.
+    \item Practical variant: release everything before asking for more
+      (used in some database transactions).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Prevention 3: Break No Preemption}
+  \begin{itemize}
+    \item If a process holding resources asks for another and is refused,
+      it must \key{release what it holds} and retry later.
+    \item Or the OS may \key{preempt} a resource from a waiting process and
+      give it to another.
+    \item Works for resources whose state can be saved and restored: CPU
+      registers, memory pages.
+    \item Does \bad{not} work for a printer mid-job or a tape being written:
+      preemption would corrupt the output.
+    \item Preemption also risks \key{starvation} if the same process keeps
+      losing its resources.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Prevention 4: Break Circular Wait}
+  \begin{itemize}
+    \item Number every resource type: $R_0, R_1, \ldots, R_m$.
+    \item Require every process to request resources in \key{strictly
+      increasing order}.
+    \item If P1 holds $R_2$ and wants $R_4$, it may; but it can never later
+      ask for $R_1$.
+    \item A cycle would require some process to wait for a lower-numbered
+      resource while holding a higher one --- impossible under the rule.
+    \item This is the \key{resource-ordering} trick we used for the dining
+      philosophers. It is simple and widely used, but the numbering must be
+      fixed in advance.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Avoidance: Safe and Unsafe States}
+  \begin{block}{Definitions}
+    A state is \key{safe} if there exists an ordering of all processes such
+    that each can obtain its remaining maximum resources and finish. That
+    ordering is a \key{safe sequence}.\\[0.3em]
+    A state is \key{unsafe} if no such ordering exists. An unsafe state
+    \emph{may} deadlock; a safe state \emph{cannot}.
+  \end{block}
+  \begin{itemize}
+    \item Avoidance never grants a request that would move the system from
+      safe to unsafe.
+    \item It needs each process's \key{maximum} future claim in advance ---
+      a strong assumption.
+    \item Safety is stronger than ``no deadlock right now'': it guarantees
+      a way out for \emph{all} future requests within the declared maxima.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~7 \S7.5, p.~294.}
+\end{frame}
+
+\begin{frame}{Banker's Algorithm: The Data Structures}
+  \begin{itemize}
+    \item $n$ processes, $m$ resource types.
+    \item \texttt{Available[m]}: instances currently free.
+    \item \texttt{Max[n][m]}: the maximum claim of each process.
+    \item \texttt{Allocation[n][m]}: what each process currently holds.
+    \item \texttt{Need[n][m] = Max[n][m] $-$ Allocation[n][m]}.
+  \end{itemize}
+  \vspace{0.15cm}
+  \begin{block}{The safety check}
+    Pretend every process finishes in some order. Keep a \texttt{Work} vector
+    (initially \texttt{Available}). Repeatedly find a process whose
+    \texttt{Need} $\le$ \texttt{Work}; let it finish and add its
+    \texttt{Allocation} to \texttt{Work}. If all processes finish, the state
+    is safe.
+  \end{block}
+  \muted{Silberschatz et al., Ch.~7 \S7.5, pp.~295--297.}
+\end{frame}
+
+\begin{frame}{Worked Example: The Classic State}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{l|ccc|ccc|ccc}
+    & \multicolumn{3}{c|}{\textbf{Allocation}} &
+      \multicolumn{3}{c|}{\textbf{Max}} &
+      \multicolumn{3}{c}{\textbf{Need}} \\
+    \textbf{Process} & A & B & C & A & B & C & A & B & C \\ \hline
+    P0 & 0 & 1 & 0 & 7 & 5 & 3 & 7 & 4 & 3 \\
+    P1 & 2 & 0 & 0 & 3 & 2 & 2 & 1 & 2 & 2 \\
+    P2 & 3 & 0 & 2 & 9 & 0 & 2 & 6 & 0 & 0 \\
+    P3 & 2 & 1 & 1 & 2 & 2 & 2 & 0 & 1 & 1 \\
+    P4 & 0 & 0 & 2 & 4 & 3 & 3 & 4 & 3 & 1 \\ \hline
+    \multicolumn{10}{l}{\textbf{Available} = (3, 3, 2)}
+  \end{tabular}
+  \vspace{0.25cm}
+  \begin{itemize}
+    \item Total instances: A = 10, B = 5, C = 7.
+    \item \texttt{Need = Max $-$ Allocation} is computed row by row. This
+      one subtraction is where most exam mistakes happen.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Running the Safety Algorithm}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{clcl}
+    \textbf{Step} & \textbf{Work before} & \textbf{Process chosen} &
+    \textbf{Work after} \\ \hline
+    1 & (3, 3, 2) & P1: Need (1,2,2) $\le$ Work & (5, 3, 2) \\
+    2 & (5, 3, 2) & P3: Need (0,1,1) $\le$ Work & (7, 4, 3) \\
+    3 & (7, 4, 3) & P4: Need (4,3,1) $\le$ Work & (7, 4, 5) \\
+    4 & (7, 4, 5) & P0: Need (7,4,3) $\le$ Work & (7, 5, 5) \\
+    5 & (7, 5, 5) & P2: Need (6,0,0) $\le$ Work & (10, 5, 7) \\
+  \end{tabular}
+  \vspace{0.25cm}
+  \begin{itemize}
+    \item Every process finished, so the state is \good{safe}.
+    \item Safe sequence: \key{P1, P3, P4, P0, P2}. It is not unique; any
+      valid order is acceptable.
+    \item Why P1 first? It has the smallest Need and it fits in
+      \texttt{Work}. The algorithm is greedy, and greed is safe here.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Request Example 1: P1 Asks for (1, 0, 2)}
+  \begin{itemize}
+    \item Check 1: Request $\le$ Need? $(1,0,2) \le (1,2,2)$ \good{yes}.
+    \item Check 2: Request $\le$ Available? $(1,0,2) \le (3,3,2)$
+      \good{yes}.
+    \item Pretend to grant: \texttt{Available} $= (2,3,0)$;
+      P1's \texttt{Allocation} $= (3,0,2)$; P1's \texttt{Need} $= (0,2,0)$.
+    \item Run safety: P1 finishes first (Need $(0,2,0) \le (2,3,0)$),
+      then the old sequence P3, P4, P0, P2 still works.
+    \item \good{Safe, so grant the request.}
+  \end{itemize}
+  \vspace{0.1cm}
+  \muted{Silberschatz et al., Ch.~7 \S7.5, pp.~297--299.}
+\end{frame}
+
+\begin{frame}{Request Example 2: P4 Asks for (3, 3, 0)}
+  \begin{itemize}
+    \item Check 1: Request $\le$ Need? $(3,3,0) \le (4,3,1)$ \good{yes}.
+    \item Check 2: Request $\le$ Available? $(3,3,0) \le (3,3,2)$
+      \good{yes}.
+    \item Pretend to grant: \texttt{Available} $= (0,0,2)$;
+      P4's \texttt{Allocation} $= (3,3,2)$; P4's \texttt{Need} $= (1,0,1)$.
+    \item Run safety with \texttt{Work} $= (0,0,2)$: no process's Need is
+      $\le$ \texttt{Work}. P1 needs $(1,2,2)$; P3 needs $(0,1,1)$; P4 needs
+      $(1,0,1)$ --- none fits.
+    \item \bad{Unsafe, so P4 must wait}, even though the request is within
+      both its maximum and the current free resources.
+  \end{itemize}
+  \vspace{0.1cm}
+  \muted{This is the key lesson of avoidance: a request can be legal and
+  still be refused.}
+\end{frame}
+
+\begin{frame}{Detection: Wait-For Graph}
+  \begin{itemize}
+    \item If every resource has one instance, collapse the RAG: remove
+      resource nodes and draw an edge $P_i \to P_j$ when P$_i$ waits for a
+      resource held by P$_j$.
+    \item The result is a \key{wait-for graph}. Deadlock $\iff$ a cycle.
+    \item Detection cost: cycle finding is $O(n^2)$ in the number of
+      processes.
+    \item With multiple instances, a wait-for graph is not enough; the
+      detection algorithm is a variant of Banker's safety check using
+      \texttt{Work} and \texttt{Finish}.
+  \end{itemize}
+  \vspace{0.1cm}
+  \muted{Silberschatz et al., Ch.~7 \S7.6, pp.~300--303.}
+\end{frame}
+
+\begin{frame}{Detection with Multiple Instances}
+  \begin{block}{Algorithm (a Banker's-style scan)}
+    \texttt{Work = Available}; mark a process \texttt{Finish} if it holds no
+    resources. Repeatedly find an unfinished process whose \key{request} is
+    $\le$ \texttt{Work}; add its allocation to \texttt{Work} and mark it
+    finished. If any process stays unfinished, the system is deadlocked.
+  \end{block}
+  \begin{itemize}
+    \item Example: \texttt{Available = (0,0)}; P1 holds (1,0) and requests
+      (0,1); P2 holds (0,1) and requests (1,0); P3 holds (1,1) and requests
+      (0,0).
+    \item P3's request (0,0) fits, so P3 finishes and \texttt{Work} becomes
+      (1,1). Then P1 fits, then P2. \good{No deadlock}, although P1 and P2
+      form a cycle.
+    \item If P3 instead requests (1,0), nothing fits \texttt{Work = (0,0)}
+      and all three stay unfinished: \bad{deadlock}.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~7 \S7.6, pp.~300--303. Detection can run
+  on every request (expensive), periodically, or when CPU use drops.}
+\end{frame}
+
+\begin{frame}{Recovery: Break the Deadlock}
+  \begin{block}{Option A: terminate processes}
+    Abort \key{all} deadlocked processes (simple, loses all their work), or
+    abort \key{one at a time} and re-run detection until the cycle breaks
+    (cheaper in work, more detection runs).
+  \end{block}
+  \begin{block}{Option B: preempt resources}
+    Take a resource from one process and give it to another. The victim must
+    be rolled back to a safe point (checkpoint), which may be expensive.
+  \end{block}
+  \begin{itemize}
+    \item Victim selection: least work done, least resources held, lowest
+      priority, or fewest remaining needs.
+    \item Guard against \key{starvation}: do not always pick the same
+      victim --- include the number of times a process has been victimised
+      in the cost.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The Ostrich Algorithm}
+  \begin{itemize}
+    \item Ignore deadlock and hope it is rare. If the system freezes, the
+      user reboots or kills a process.
+    \item Sounds irresponsible; it is what UNIX, Linux, Windows, and macOS
+      largely do for application-level resources.
+    \item Why: deadlocks are rare, detection is expensive, and the
+      alternatives restrict normal operation.
+    \item The OS does handle deadlock in \emph{internal} kernel resources
+      (locks, memory), where a freeze would be fatal.
+    \item Exam answer: name all four strategies, then say which one a
+      general-purpose OS actually uses and why.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~7 \S7.4 (general treatment).}
+\end{frame}
+
+\begin{frame}{GATE Shortcut: Minimum Resources to Avoid Deadlock}
+  \begin{block}{The formula}
+    If $n$ processes each need at most $k$ instances of one resource type,
+    the minimum number of instances that guarantees no deadlock is
+    \[
+      n(k-1) + 1.
+    \]
+  \end{block}
+  \begin{itemize}
+    \item Worst case without deadlock: every process holds $k-1$ instances,
+      so $n(k-1)$ are held and none can finish.
+    \item One more instance lets some process reach $k$, finish, and release
+      everything --- the chain unwinds.
+    \item Example: 3 processes, each needs at most 2 tape drives.
+      $3(2-1)+1 = \good{4}$ drives.
+    \item Check: with 3 drives, each process holds 1 and waits for 1 ---
+      deadlock. With 4, one process gets a second drive and finishes.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Socratic Check 5}
+  \begin{block}{Question}
+    A system is in a safe state. Can it later enter an unsafe state?
+    Can an unsafe state always be recognised before deadlock happens?
+  \end{block}
+  \vspace{0.25cm}
+  \begin{itemize}
+    \item Yes: a safe state can become unsafe after a legal request. That is
+      exactly why avoidance checks every request before granting it.
+    \item An unsafe state is not a deadlock: it is a state from which the
+      system \emph{cannot guarantee} a safe sequence.
+    \item Avoidance only refuses requests that would make the state unsafe;
+      it does not wait for deadlock to appear.
+    \item Key sentence: \key{safe $\Rightarrow$ no deadlock; unsafe
+      $\not\Rightarrow$ deadlock}.
+  \end{itemize}
+\end{frame}
+\begin{frame}{Deadlock Takeaways}
+  \begin{itemize}
+    \item Deadlock needs all four: \key{mutual exclusion}, \key{hold and
+      wait}, \key{no preemption}, \key{circular wait}.
+    \item A \key{RAG cycle} means deadlock with single-instance resources;
+      with multiple instances a cycle is only a warning.
+    \item \key{Prevention} breaks one condition; \key{avoidance} keeps the
+      system in a \key{safe state} with Banker's algorithm.
+    \item \key{Detection} uses a wait-for graph (single instance) or a
+      Banker's-style scan (multiple instances).
+    \item \key{Recovery} aborts processes or preempts resources; guard
+      against starvation when choosing a victim.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Next: Memory Management and Virtual Memory}
+  \begin{itemize}
+    \item Unit II ends here. Every process so far assumed it had memory to
+      run in.
+    \item Unit III asks how the OS gives each process a private address
+      space when physical RAM is shared.
+    \item Contiguous allocation, fragmentation, paging, TLB, segmentation,
+      demand paging, page replacement, thrashing.
+  \end{itemize}
+  \vspace{0.25cm}
+  \begin{block}{Reading for next time}
+    Silberschatz et al., Ch.~8 \S8.1--8.3 (pp.~315--328)
+    \cite{SilberschatzOSC_operating_system_concepts}; Stallings, Ch.~7
+    \S7.1--7.2 \cite{StallingsOS_internals_design_principles}.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Further Reading (Page-Cited)}
+  \footnotesize
+  \begin{itemize}
+    \item A.~Silberschatz, P.~B.~Galvin, G.~Gagne, \emph{Operating System
+      Concepts}, 8e --- Ch.~7 \S7.1--7.3 (pp.~283--290), \S7.4--7.7
+      (pp.~291--306)
+      \cite{SilberschatzOSC_operating_system_concepts}.
+    \item W.~Stallings, \emph{Operating Systems: Internals and Design
+      Principles}, 6e --- Ch.~6 \S6.1--6.5
+      \cite{StallingsOS_internals_design_principles}.
+    \item D.~P.~Bovet \& M.~Cesati, \emph{Understanding the Linux Kernel},
+      3e --- Ch.~19 \cite{BovetCesati_understanding_linux_kernel}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

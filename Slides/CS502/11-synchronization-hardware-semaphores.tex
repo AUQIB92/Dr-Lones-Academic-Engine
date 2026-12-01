@@ -1,0 +1,468 @@
+% =============================================================================
+% 11-synchronization-hardware-semaphores.tex - Lecture 11:
+% Synchronization Hardware and Semaphores
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit II (5-lecture format). Covers syllabus lecture(s) 12--13.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. - Ch. 6 §6.4 (pp. 231-234) and §6.5 (pp. 234-239).
+%   Stallings, Operating Systems: Internals and Design Principles, 6th ed. -
+%   Ch. 5 §5.2-5.3.
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Compile with: /compile-latex CS502/11-synchronization-hardware-semaphores
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS502}
+
+\title{Synchronization Hardware and Semaphores}
+\subtitle{Lecture 11 --- Unit II, Lecture 2 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date[\today]{\small\today}
+
+\begin{document}
+
+\frame{\titlepage}
+
+\begin{frame}{Where We Stopped: Software Works, but Slowly}
+  \begin{block}{Recap}
+    Peterson's solution proves that two processes can exclude each other with
+    ordinary reads and writes. But it needs two shared variables, works only
+    for two processes, and \key{busy-waits}.
+  \end{block}
+  \begin{itemize}
+    \item Busy waiting burns a CPU; on one CPU it can starve the lock holder.
+    \item Software protocols also assume the CPU and compiler keep the order
+      of our stores --- real hardware may reorder them.
+    \item Today: let the \key{hardware} make one instruction atomic, then
+      build the standard blocking primitive --- the \key{semaphore}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Roadmap: From One Atomic Instruction to a Semaphore}
+  \begin{enumerate}
+    \item \key{Test-and-set} and \key{compare-and-swap}: atomic hardware.
+    \item Spin locks: correct exclusion, but who waits and how?
+    \item \key{Semaphores}: \texttt{wait}/\texttt{signal}, counting vs binary.
+    \item Semaphore patterns: mutual exclusion and ordering.
+    \item The hazards: deadlock from bad order, starvation from a bad queue.
+  \end{enumerate}
+  \muted{Silberschatz et al., Ch.~6 \S6.4--6.5 (pp.~231--239).}
+\end{frame}
+
+\transitionslide{Software works, but it is fragile and slow. Hardware can make ``test and set'' one indivisible step --- and that changes everything.}
+
+% =============================================================================
+% ACT 2 --- HARDWARE SUPPORT
+% =============================================================================
+\section{Hardware Support}
+
+\begin{frame}{The Hardware Idea: One Indivisible Instruction}
+  \begin{block}{Atomic instruction}
+    An \key{atomic} instruction completes as a single unit: no other CPU can
+    observe or modify the memory location in the middle of it.
+  \end{block}
+  \begin{itemize}
+    \item The CPU provides a small set of such instructions.
+    \item The OS and libraries build locks on top of them.
+    \item Two workhorses: \key{test-and-set} and \key{compare-and-swap}.
+    \item \texttt{atomic} here means ``cannot be split'', not ``related to
+      atoms''. Say it that way once and the word stops being scary.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~6 \S6.4, p.~231; Stallings, Ch.~5 \S5.2.}
+\end{frame}
+
+\begin{frame}{\texttt{test\_and\_set}: Read the Old Value, Set True}
+  \begin{block}{Definition (executed atomically)}
+    {\ttfamily\small
+    boolean test\_and\_set(boolean *target) \{\\
+    \hspace*{1.2em}boolean old = *target;\\
+    \hspace*{1.2em}*target = true;\\
+    \hspace*{1.2em}return old;\hfill // the value BEFORE setting\\
+    \}
+    }
+  \end{block}
+  \begin{block}{Spin lock built from it}
+    {\ttfamily\small
+    while (test\_and\_set(\&lock)) ;\hfill // spin\\
+    \hspace*{1.2em}critical section\\
+    lock = false;
+    }
+  \end{block}
+  \begin{itemize}
+    \item The first process gets \texttt{false} and enters; everyone else
+      gets \texttt{true} and keeps spinning.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Trace: Two Processes and One Lock}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{clllc}
+    \textbf{Step} & \textbf{P0} & \textbf{P1} & \textbf{lock} &
+    \textbf{Who is inside} \\ \hline
+    0 & --- & --- & F & none \\
+    1 & TAS returns F, sets T & --- & T & P0 \\
+    2 & --- & TAS returns T, sets T & T & P0 \\
+    3 & --- & spins & T & P0 \\
+    4 & P0 exits: lock = F & --- & F & none \\
+    5 & --- & TAS returns F, sets T & T & P1 \\
+    6 & --- & critical section & T & P1 \\
+    7 & --- & P1 exits: lock = F & F & none \\
+  \end{tabular}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item Mutual exclusion holds: only the process that received
+      \texttt{false} enters.
+    \item The loser does not sleep --- it \key{spins}, burning CPU.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{\texttt{compare\_and\_swap} (CAS)}
+  \begin{block}{Definition (atomic)}
+    {\ttfamily\small
+    int compare\_and\_swap(int *value, int expected, int new\_value) \{\\
+    \hspace*{1.2em}int old = *value;\\
+    \hspace*{1.2em}if (*value == expected) *value = new\_value;\\
+    \hspace*{1.2em}return old;\\
+    \}
+    }
+  \end{block}
+  \begin{itemize}
+    \item ``Change the value \emph{only if} it still equals what I expect.''
+    \item Lock: \texttt{while (CAS(\&lock, 0, 1) != 0) ;}
+    \item Unlock: \texttt{lock = 0;}
+    \item CAS is the base of many modern lock-free algorithms and of the
+      C11 \texttt{atomic\_compare\_exchange} family.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~6 \S6.4, p.~232.}
+\end{frame}
+
+\begin{frame}{TAS Gives Exclusion but Not Bounded Waiting}
+  \begin{itemize}
+    \item The simple TAS spin lock has no queue. A fast process can release
+      and immediately re-acquire while a slow process keeps losing.
+    \item That violates \key{bounded waiting}, even though mutual exclusion
+      is fine.
+    \item Fix: a \texttt{waiting[]} array. A process announces interest,
+      then waits only if the lock is held \emph{and} it is not its turn.
+  \end{itemize}
+  \begin{block}{Bounded-waiting TAS lock (sketch, $n$ processes)}
+    {\ttfamily\small
+    waiting[i] = true; key = true;\\
+    while (waiting[i] \&\& key) key = test\_and\_set(\&lock);\\
+    waiting[i] = false;\hfill // I am next or inside\\
+    \hspace*{1.2em}critical section\\
+    j = (i + 1) \% n;\hfill // find the next interested process\\
+    while ((j != i) \&\& !waiting[j]) j = (j + 1) \% n;\\
+    if (j == i) lock = false; else waiting[j] = false;
+    }
+  \end{block}
+  \muted{Silberschatz et al., Ch.~6 \S6.4, pp.~233--234.}
+\end{frame}
+
+\begin{frame}{Atomic Variables}
+  \begin{block}{Idea}
+    A variable with atomic read-modify-write operations, e.g.\ an
+    \texttt{atomic\_int} with \texttt{fetch\_add}.
+  \end{block}
+  \begin{itemize}
+    \item Perfect for \key{counters}: ``increment a statistic'' or ``take
+      the next ticket number'' without a lock.
+    \item Not a general critical-section tool: a multi-variable invariant
+      still needs a lock.
+    \item Example: \texttt{atomic\_fetch\_add(\&sold, 1)} returns the old
+      value and increments in one step. No race on the counter.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~6 \S6.4, p.~234.}
+\end{frame}
+
+\begin{frame}{Busy Waiting vs.\ Blocking}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Spin (busy wait)}
+        \good{No context switch}, so a short wait is cheap.\\
+        \bad{Burns a CPU while waiting.}\\
+        Good when: multicore, critical section shorter than a context switch.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Block (sleep)}
+        \good{CPU is freed} for other work.\\
+        \bad{Context switch cost} on every wait and wake-up.\\
+        Good when: the wait may be long, or there is only one CPU.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item Hardware locks are usually \emph{spin} locks; the OS uses them
+      only for very short kernel critical sections.
+    \item The semaphore in the next act is the \emph{blocking} primitive.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Socratic Check 3}
+  \begin{block}{Question}
+    A single-CPU system runs a process that spins on a TAS lock held by a
+    process that is currently \emph{ready} but not running. What happens?
+  \end{block}
+  \vspace{0.25cm}
+  \begin{itemize}
+    \item The spinner never yields the CPU.
+    \item The lock holder never runs, so it never releases the lock.
+    \item Result: \bad{the system hangs} until a timer interrupt forces a
+      switch.
+    \item Lesson: on one CPU, spin locks need preemption, or they must be
+      used only where the holder cannot be preempted.
+  \end{itemize}
+\end{frame}
+
+\transitionslide{Hardware gives us a correct lock, but a lock is a low-level tool. The semaphore packages ``wait until allowed'' into one clean operation.}
+
+% =============================================================================
+% ACT 3 --- SEMAPHORES
+% =============================================================================
+\section{Semaphores}
+
+\begin{frame}{Semaphore: An Integer with Two Atomic Operations}
+  \begin{block}{Definition}
+    A \key{semaphore} $S$ is an integer variable accessed only through two
+    atomic operations:\\[0.35em]
+    \texttt{wait(S)} (historically $P(S)$): ``I need one unit.''\\
+    \texttt{signal(S)} (historically $V(S)$): ``I return one unit.''
+  \end{block}
+  \begin{itemize}
+    \item If a unit is available, \texttt{wait} takes it and continues.
+    \item If not, the process \key{blocks} (sleeps) until a \texttt{signal}
+      wakes it.
+    \item Invented by Edsger Dijkstra; $P$ and $V$ are Dutch initials.
+      We use \texttt{wait}/\texttt{signal} throughout this course.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~6 \S6.5, p.~234.}
+\end{frame}
+
+\begin{frame}{Counting vs.\ Binary Semaphore}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Counting semaphore}
+        Value ranges over $0 \ldots N$.\\
+        Represents \key{$N$ identical units} of a resource.\\
+        Example: 3 printers free $\Rightarrow S = 3$.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Binary semaphore}
+        Value is only 0 or 1.\\
+        Behaves like a \key{lock} with blocking instead of spinning.\\
+        Example: one shared file $\Rightarrow S = 1$.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item A binary semaphore is \emph{not} the same object as a mutex in
+      every OS: some mutexes record an owner and forbid unlocking by
+      another process; a binary semaphore has no owner.
+    \item Counting semaphores generalize both.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{How \texttt{wait} and \texttt{signal} Are Implemented}
+  \begin{block}{Blocking implementation (value may go negative)}
+    {\ttfamily\small
+    wait(S) \{\\
+    \hspace*{1.2em}S.value = S.value - 1;\\
+    \hspace*{1.2em}if (S.value < 0) \{ add me to S.list; block(); \}\\
+    \}\\[0.25em]
+    signal(S) \{\\
+    \hspace*{1.2em}S.value++;\\
+    \hspace*{1.2em}if (S.value <= 0) \{ remove P from S.list; wakeup(P); \}\\
+    \}
+    }
+  \end{block}
+  \begin{itemize}
+    \item A \key{negative} value means ``this many processes are waiting''.
+    \item The OS must make the test-and-update atomic (usually by disabling
+      interrupts around these few instructions).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Pattern 1: Mutual Exclusion with a Binary Semaphore}
+  \begin{block}{Protect the ticket counter}
+    {\ttfamily\small
+    semaphore mutex = 1;\hfill // shared, created once\\[0.25em]
+    // in every process:\\
+    wait(mutex);\\
+    \hspace*{1.2em}seats\_left = seats\_left - 1;\hfill // critical section\\
+    signal(mutex);
+    }
+  \end{block}
+  \begin{itemize}
+    \item First process: \texttt{wait} sees 1, sets 0, enters.
+    \item Second process: \texttt{wait} sets $-1$, blocks. No spinning.
+    \item First process leaves: \texttt{signal} sets 0, wakes the second.
+    \item \good{All three requirements hold} when the semaphore's wait queue
+      is FIFO (as in most implementations): exclusion, progress, and bounded
+      waiting. With an unordered queue, starvation is possible.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Pattern 2: Ordering --- Make P1's $A$ Happen Before P2's $B$}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Process P1}
+        {\ttfamily\small
+        A;\\
+        signal(done);
+        }
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Process P2}
+        {\ttfamily\small
+        wait(done);\\
+        B;
+        }
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item Initial value \texttt{done = 0}.
+    \item If P2 runs first, it blocks on \texttt{wait(done)}.
+    \item P1 runs $A$, then \texttt{signal(done)} wakes P2, and only then
+      does $B$ run.
+    \item This is how a parent waits for a child to initialise a buffer
+      before reading it.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Semaphore Arithmetic: A GATE Favourite}
+  \begin{block}{Question}
+    A counting semaphore $S$ is initialised to 5. Then 6 \texttt{wait}
+    operations and 3 \texttt{signal} operations are performed. What is the
+    final value of $S$?
+  \end{block}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item Use the signed convention: \texttt{wait} subtracts, \texttt{signal}
+      adds.
+    \item $S = 5 - 6 + 3 = \good{2}$.
+    \item The value went to $-1$ after the sixth \texttt{wait}: one process
+      was blocked. The next \texttt{signal} woke that process (value back
+      to 0), and the two remaining signals raised $S$ to 2.
+    \item \key{Exam trap:} if the question forbids negative values, it must
+      say so; the standard answer uses the signed convention.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Three Ways to Break a Semaphore Solution}
+  \begin{block}{The three classic bugs}
+    \textbf{1. Signal too early:} putting \texttt{signal(mutex)} before the
+    critical section ends lets a second process in.\\[0.3em]
+    \textbf{2. Wrong order:} taking the mutex before checking capacity can
+    deadlock (full buffer example, Lecture 13).\\[0.3em]
+    \textbf{3. Missing signal:} a process that exits the critical section
+    without signalling blocks everyone forever.
+  \end{block}
+  \begin{itemize}
+    \item Semaphores are powerful but \key{unstructured}: the compiler
+      cannot check that every \texttt{wait} has a matching \texttt{signal}.
+    \item Monitors (Lecture 13) exist to make this safe.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Two More Semaphore Hazards: Deadlock and Starvation}
+  \begin{block}{Deadlock from inconsistent order}
+    Two semaphores $S = Q = 1$. P0 does \texttt{wait(S)} then
+    \texttt{wait(Q)}; P1 does \texttt{wait(Q)} then \texttt{wait(S)}.
+    P0 holds $S$ and waits for $Q$; P1 holds $Q$ and waits for $S$.
+    Neither can release. \bad{Deadlock.}
+  \end{block}
+  \begin{itemize}
+    \item Fix: impose one global order on acquisition (always $S$ before $Q$).
+    \item \key{Starvation}: with a non-FIFO wait queue, or priority wake-up,
+      a process can be passed over indefinitely even though the system keeps
+      running.
+    \item Fix: FIFO queues, aging, or a fair monitor.
+    \item These two hazards are why semaphore code must be designed, not
+      improvised.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~6 \S6.5, p.~239.}
+\end{frame}
+
+\begin{frame}{Socratic Check 4}
+  \begin{block}{Question}
+    Is a binary semaphore exactly the same thing as a mutex lock?
+  \end{block}
+  \vspace{0.25cm}
+  \begin{itemize}
+    \item Functionally, both provide mutual exclusion and both block rather
+      than spin.
+    \item But a \key{mutex} often has an owner: only the process that locked
+      it may unlock it.
+    \item A binary semaphore has no owner: any process may \texttt{signal}
+      it, so it can be used for \emph{signalling} (ordering), not only for
+      exclusion.
+    \item That extra freedom is useful --- and dangerous.
+  \end{itemize}
+\end{frame}
+\begin{frame}{Takeaways}
+  \begin{itemize}
+    \item \key{Test-and-set} and \key{compare-and-swap} make the test and the
+      update one atomic step; a spin lock follows in three lines.
+    \item Simple TAS gives exclusion but not bounded waiting; a
+      \texttt{waiting[]} array restores fairness.
+    \item A \key{semaphore} blocks instead of spinning: \texttt{wait} takes a
+      unit, \texttt{signal} returns one.
+    \item Counting semaphores manage $N$ units; binary semaphores give
+      exclusion; a semaphore at 0 gives ordering.
+    \item Bad acquisition order causes deadlock; a non-FIFO queue causes
+      starvation.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Next: Semaphore Patterns and IPC}
+  \begin{itemize}
+    \item Next lecture: limit a pool of $N$ resources, synchronize a barrier,
+      then let processes communicate.
+    \item The IPC toolbox: shared memory, message passing, pipes, message
+      queues, sockets, client--server.
+    \item Reading: Silberschatz et al., Ch.~3 \S3.4--3.6
+      (pp.~116--140).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Further Reading (Page-Cited)}
+  \footnotesize
+  \begin{itemize}
+    \item A.~Silberschatz, P.~B.~Galvin, G.~Gagne, \emph{Operating System
+      Concepts}, 8e --- Ch.~6 \S6.4--6.5 (pp.~231--239)
+      \cite{SilberschatzOSC_operating_system_concepts}.
+    \item W.~Stallings, \emph{Operating Systems: Internals and Design
+      Principles}, 6e --- Ch.~5 \S5.2--5.3
+      \cite{StallingsOS_internals_design_principles}.
+    \item D.~P.~Bovet \& M.~Cesati, \emph{Understanding the Linux Kernel},
+      3e --- Ch.~5 \cite{BovetCesati_understanding_linux_kernel}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}
