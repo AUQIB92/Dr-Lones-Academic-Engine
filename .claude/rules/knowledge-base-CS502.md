@@ -23,7 +23,7 @@ paths:
 | Programme position | semester 5 of 8 |
 | Default difficulty | **`core`** — derived from `undergrad` + semester 5 per `.claude/rules/difficulty-levels.md` |
 | Exam target | GATE CS (via `/competitive-exam-questions`) |
-| Course length | **39 lectures**, Unit I 9 + Units II-IV 10 each, 3 sessions/week |
+| Course length | **39-topic source map, delivered as 24 sessions** (Unit I 9 built + Units II–IV 5 each; two source topics per session) |
 | Implementation language | C for user/kernel-interface examples (`fork`, `wait`, `exec`, `pipe`); language-neutral pseudocode for algorithms |
 
 ## Anchor Textbooks
@@ -123,6 +123,10 @@ paths:
 | directory / mounting / file sharing / protection | File-system structure and sharing mechanisms | **L38 / L39** |
 
 ## Lecture Progression
+
+<!-- Rows 1-39 are the official source map. Delivery uses 5 sessions per unit
+     from Unit II onward (see lecture-count-policy.md); each delivered session
+     pairs two adjacent rows. Unit II is delivered as 10-14. -->
 
 | # | Title | Core Question | Key Notation | Key Method |
 |---|-------|--------------|-------------|------------|

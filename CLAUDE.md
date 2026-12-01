@@ -16,6 +16,7 @@
 - **Plan first** -- enter plan mode before non-trivial tasks; save plans to `quality_reports/plans/`
 - **Verify after** -- compile/render and confirm output at the end of every task
 - **Single source of truth** -- Beamer `.tex` is authoritative; Quarto course mirrors are legacy artifacts outside course workflows
+- **5 lectures per unit** -- each official unit is delivered as five sessions (two source topics per session); see [`.claude/rules/lecture-count-policy.md`](.claude/rules/lecture-count-policy.md)
 - **Teaching voice** -- course material uses very simple, plain language and starts with the smallest concrete example; examples then escalate to GATE-level exam questions. Simplicity is the entry point, never a reason to drop correctness or edge cases
 - **Quality gates** -- nothing ships below 80/100
 - **[LEARN] tags** -- when corrected, save `[LEARN:category] wrong → right` to [MEMORY.md](MEMORY.md)
@@ -143,8 +144,8 @@ Stata (`/stata-replication`), R packages (`/r-package-check`), TikZ (`/extract-t
 | Code | Syllabus | Lectures built | Lectures planned |
 | --- | --- | --- | --- |
 | `CS401` — Computer Organization and Architecture (PCC CS-401) | [`syllabi/CS401.md`](syllabi/CS401.md) | 01 (Intro/Performance), 02 (Number Systems/Arithmetic), 03 (IEEE 754), 04 (Registers/Instructions), 05 (Addressing/CPU/Bus), 06 (Hardwired Control), 07 (Microprogrammed Control), 08 (I/O Techniques) | 09–12 per the syllabus work-list |
-| `CS301` — Data Structures (PCC CS-301) | [`syllabi/CS301.md`](syllabi/CS301.md) | 01–11 (foundations → trees/BST/AVL) | 12 per the syllabus work-list |
-| `CS502` — Operating Systems (PCC CS-502) | [`syllabi/CS502.md`](syllabi/CS502.md) | 01–09 (Unit I: intro → CPU scheduling) | 10–39 per the syllabus work-list |
+| `CS301` — Data Structures (PCC CS-301) | [`syllabi/CS301.md`](syllabi/CS301.md) | 01–12 (foundations → graphs/MST/shortest paths) | — (complete) |
+| `CS502` — Operating Systems (PCC CS-502) | [`syllabi/CS502.md`](syllabi/CS502.md) | 01–09 (Unit I: intro → CPU scheduling), 10–14 (Unit II, 5 lectures) | 15–24 (Units III–IV, 5 lectures each) |
 
 ### Non-course demos
 

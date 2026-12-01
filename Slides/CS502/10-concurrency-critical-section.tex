@@ -1,0 +1,459 @@
+% =============================================================================
+% 10-concurrency-critical-section.tex - Lecture 10:
+% Concurrency and the Critical-Section Problem
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit II (5-lecture format). Covers syllabus lecture(s) 10--11.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. - Ch. 6 §6.1-6.2 (pp. 225-229) and §6.3 (pp. 229-231).
+%   Stallings, Operating Systems: Internals and Design Principles, 6th ed. -
+%   Ch. 5 §5.1; App. A §A.1.
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Compile with: /compile-latex CS502/10-concurrency-critical-section
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS502}
+
+\title{Concurrency and the Critical-Section Problem}
+\subtitle{Lecture 10 --- Unit II, Lecture 1 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date[\today]{\small\today}
+
+\begin{document}
+
+\frame{\titlepage}
+
+% ACT 0 --- THE BUG YOU CANNOT SEE
+% =============================================================================
+\section{The Bug You Cannot See}
+
+\begin{frame}{Welcome: The Last Ticket Sold Twice}
+  \begin{block}{A story from a ticket-booking site}
+    Two booking clerks work at the same time. One seat is left.
+    Both check ``seats left = 1'', both decide the seat is free, and both
+    sell it. The database now says \bad{$-1$} seats.
+  \end{block}
+  \begin{itemize}
+    \item Nothing is ``broken'' in either clerk's code. Each line is correct.
+    \item The bug appears only when the two programs \key{interleave} ---
+      one reads before the other writes.
+    \item The OS causes this on purpose: the scheduler can switch processes
+      at almost any instruction (Lecture 9).
+  \end{itemize}
+  \vspace{0.15cm}
+  \begin{alertblock}{Today's running application}
+    \texttt{TICKETBOOK}: many processes, one shared counter
+    \texttt{seats\_left}. Every mechanism today is tested on this counter.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{The Principle of Concurrency}
+  \begin{block}{What concurrency means}
+    \key{Concurrency} is the ability of a system to have several processes
+    making progress during overlapping time intervals. On one CPU that
+    progress is \key{interleaved}; on several CPUs parts of it can be truly
+    \key{parallel}.
+  \end{block}
+  \begin{itemize}
+    \item \textbf{Independent} processes share no data and cannot affect each
+      other.
+    \item \textbf{Cooperating} processes share data or communicate; they are
+      the reason synchronization exists.
+    \item Why concurrency: \good{throughput} (keep the CPU and devices busy),
+      \good{responsiveness} (a video call does not wait for a backup), and
+      \good{resource sharing}.
+    \item The price: races, context-switch overhead, and the risk of deadlock
+      --- the three themes of this unit.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~6 \S6.1, p.~225; ``principle of concurrency''
+  is the Unit II heading in the source syllabus.}
+\end{frame}
+
+\begin{frame}{Roadmap: From a Race to a Two-Process Solution}
+  \begin{enumerate}
+    \item \key{What breaks} when two processes share data? (race conditions)
+    \item \key{What is a critical section}, and what must a solution
+      guarantee?
+    \item Can \key{software alone} exclude --- and why do two naive attempts
+      fail?
+    \item \key{Peterson's solution}: code, trace, and proof.
+    \item Why Peterson is still not the final answer.
+  \end{enumerate}
+  \vspace{0.2cm}
+  \muted{Silberschatz et al., Ch.~6 \S6.1--6.3 (pp.~225--231); Stallings,
+  Ch.~5 \S5.1, App.~A \S A.1.}
+\end{frame}
+
+\begin{frame}{The Shared Counter, in C}
+  \begin{block}{Two processes run this same function}
+    {\ttfamily\small
+    seats\_left = 1;\hfill // shared, global\\
+    void sell(void) \{\\
+    \hspace*{1.2em}if (seats\_left > 0) \{\\
+    \hspace*{2.4em}seats\_left = seats\_left - 1;\\
+    \hspace*{2.4em}printf("seat sold");\\
+    \hspace*{1.2em}\}\\
+    \}}
+  \end{block}
+  \begin{itemize}
+    \item At the C level this looks like \key{one} step. It is not.
+    \item The CPU performs three machine steps: \textbf{load}, \textbf{subtract},
+      \textbf{store}.
+    \item An interrupt between any two steps lets the other process run.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The Interleaving That Sells One Seat Twice}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{clllcc}
+    \textbf{Step} & \textbf{Process P1} & \textbf{Process P2} &
+    \textbf{seats\_left} & \textbf{R1} & \textbf{R2} \\ \hline
+    0 & --- & --- & 1 & --- & --- \\
+    1 & load R1, seats\_left & --- & 1 & 1 & --- \\
+    2 & --- & load R2, seats\_left & 1 & 1 & 1 \\
+    3 & R1 = R1 $-$ 1 & --- & 1 & 0 & 1 \\
+    4 & --- & R2 = R2 $-$ 1 & 1 & 0 & 0 \\
+    5 & store R1, seats\_left & --- & 0 & 0 & 0 \\
+    6 & --- & store R2, seats\_left & \bad{0} & 0 & 0 \\
+  \end{tabular}
+  \vspace{0.25cm}
+  \begin{itemize}
+    \item Correct result after two sales: \texttt{seats\_left = $-1$} (the
+      second sale must be rejected).
+    \item Actual result: \texttt{0} --- both clerks were told ``sold''.
+    \item One update was \key{lost}: P2 wrote an old value over P1's new value.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Race Condition and Critical Section}
+  \begin{block}{Definitions}
+    A \key{race condition} is a situation where two or more processes access
+    shared data concurrently and the final result depends on the exact order
+    of their accesses.\\[0.35em]
+    A \key{critical section} is the part of a program that accesses shared
+    data and must not be executed by two processes at the same time.
+  \end{block}
+  \begin{itemize}
+    \item In \texttt{sell()}, the critical section is the three lines that
+      read, change, and write \texttt{seats\_left}.
+    \item The \texttt{printf} is not critical: it touches no shared variable.
+    \item A race is not a logic error in one process. It is an
+      \key{interleaving} error between processes.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~6 \S6.1, p.~225.}
+\end{frame}
+
+\begin{frame}{Every Process Has the Same Four-Part Shape}
+  \centering
+  % Coordinate map (cm): four boxes on one row, centres x = -4.5,-1.5,1.5,4.5,
+  % y = 0, each 2.6 wide x 0.9 high (gaps 0.4). Labels above at y = 0.85,
+  % notes below at y = -0.85. No path crosses a box.
+  \begin{tikzpicture}[every node/.style={font=\small}]
+    \node[dag-node, minimum width=2.6cm, minimum height=0.9cm] (e) at (-4.5,0)
+      {entry};
+    \node[dag-node, minimum width=2.6cm, minimum height=0.9cm] (c) at (-1.5,0)
+      {critical};
+    \node[dag-node, minimum width=2.6cm, minimum height=0.9cm] (x) at (1.5,0)
+      {exit};
+    \node[dag-node, minimum width=2.6cm, minimum height=0.9cm] (r) at (4.5,0)
+      {remainder};
+    \node[font=\footnotesize, text=primary-gold] at (c.north)
+      [above=0.06cm] {shared data};
+    \node[font=\footnotesize, text=neutral, align=center] at (e.south)
+      [below=0.06cm] {ask permission};
+    \node[font=\footnotesize, text=neutral, align=center] at (x.south)
+      [below=0.06cm] {give permission back};
+  \end{tikzpicture}
+  \vspace{0.35cm}
+  \begin{itemize}
+    \item The \key{entry section} asks to enter; the \key{exit section}
+      announces that it is leaving.
+    \item The protocol that controls entry and exit is the
+      \key{synchronization mechanism}.
+    \item Our job for the next three acts: build that protocol correctly.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The Three Requirements for Any Solution}
+  \begin{block}{Critical-section requirements}
+    \textbf{1. Mutual exclusion:} at most one process is inside its critical
+    section at any time.\\[0.3em]
+    \textbf{2. Progress:} if no process is inside and some want in, the
+    choice of who enters cannot be postponed forever by processes that are
+    not ready.\\[0.3em]
+    \textbf{3. Bounded waiting:} after a process asks to enter, there is a
+    fixed limit on how many others may enter before it does.
+  \end{block}
+  \begin{itemize}
+    \item Requirement 1 protects \key{correctness}.
+    \item Requirements 2 and 3 protect \key{liveness}: the system keeps
+      moving and nobody waits forever.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~6 \S6.2, p.~228.}
+\end{frame}
+
+\begin{frame}{Socratic Check 1}
+  \begin{block}{Question}
+    A protocol guarantees that only one process is ever inside the critical
+    section. A low-priority process has been waiting for hours while others
+    keep entering. Is the protocol correct?
+  \end{block}
+  \vspace{0.25cm}
+  \begin{itemize}
+    \item It satisfies mutual exclusion --- no data corruption.
+    \item It fails \key{bounded waiting}: the wait has no fixed limit.
+    \item In an exam, always test \emph{all three} requirements, not just
+      the obvious one.
+    \item A protocol that lets an unready process block everyone also fails
+      \key{progress}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{GATE-Style Check: How Many Final Values?}
+  \begin{block}{Question}
+    Two processes each execute \texttt{x = x + 1} once. \texttt{x} starts
+    at 0. The statement compiles to three atomic machine steps (load, add,
+    store). How many different final values of \texttt{x} are possible?
+  \end{block}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item Serial order: \good{2}.
+    \item Both read 0 before either writes: both store 1 $\Rightarrow$
+      \bad{1}.
+    \item Can we get 0? No: at least one store of 1 always happens.
+    \item Answer: \key{two} possible values, 1 and 2. The value 1 is the
+      lost update.
+  \end{itemize}
+  \vspace{0.1cm}
+  \muted{Exam habit: draw the load/add/store table instead of guessing.}
+\end{frame}
+
+\transitionslide{Software can solve this with no help from the hardware --- if we are careful about the order of two simple variables.}
+
+% =============================================================================
+% ACT 1 --- SOFTWARE SOLUTIONS
+% =============================================================================
+\section{Software Solutions}
+
+\begin{frame}{First Idea: Switch Off Interrupts}
+  \begin{block}{The tempting one-liner}
+    In the entry section, disable interrupts; in the exit section, enable
+    them again. No interrupt means no context switch inside the critical
+    section.
+  \end{block}
+  \begin{itemize}
+    \item Works on a \key{single-CPU} machine, for kernel code.
+    \item Fails on a \key{multicore} machine: disabling interrupts on this
+      CPU does not stop another CPU from reading the same variable.
+    \item Dangerous in user code: a buggy program could disable interrupts
+      forever and freeze the machine.
+    \item Also wasteful: it blocks \emph{all} processes, not just the one
+      that needs the shared data.
+  \end{itemize}
+  \muted{This is why the OS keeps interrupt control privileged (Lecture 2).}
+\end{frame}
+
+\begin{frame}{Attempt 2: One Shared Lock Variable}
+  \begin{block}{Naive lock}
+    {\ttfamily\small
+    while (lock == 1) ;\hfill // wait\\
+    lock = 1;\hfill // take the lock\\
+    \hspace*{1.2em}critical section\\
+    lock = 0;\hfill // release
+    }
+  \end{block}
+  \begin{itemize}
+    \item The test and the set are \key{two separate} machine operations.
+    \item P1 tests \texttt{lock == 0}; before it sets the lock, an interrupt
+      switches to P2.
+    \item P2 also tests \texttt{lock == 0}, also enters.
+    \item Result: \bad{mutual exclusion is violated}. The flaw is the same
+      load/store gap as in \texttt{seats\_left}.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~6 \S6.3, p.~229 (the ``turn'' discussion).}
+\end{frame}
+
+\begin{frame}{Attempt 3: Strict Alternation with \texttt{turn}}
+  \begin{block}{Two-process turn variable}
+    {\ttfamily\small
+    while (turn != i) ;\hfill // busy wait\\
+    \hspace*{1.2em}critical section\\
+    turn = j;\hfill // hand over to the other
+    }
+  \end{block}
+  \begin{itemize}
+    \item Mutual exclusion: \good{yes}. Only the process whose turn it is
+      can be inside.
+    \item Progress: \bad{no}. If P0 finishes and sets \texttt{turn = 1}, but
+      P1 is still doing a long remainder section, P0 cannot re-enter even
+      though the critical section is empty.
+    \item One process can be blocked by a process that is not even asking
+      to enter --- exactly what requirement 2 forbids.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Peterson's Solution: The Two-Process Classic}
+  \begin{block}{Code for process $P_i$ (the other is $P_j$)}
+    {\ttfamily\small
+    flag[i] = true;\hfill // I want to enter\\
+    turn = j;\hfill // but you may go first\\
+    while (flag[j] \&\& turn == j) ;\hfill // wait\\
+    \hspace*{1.2em}critical section\\
+    flag[i] = false;\hfill // I am done\\
+    \hspace*{1.2em}remainder section
+    }
+  \end{block}
+  \begin{itemize}
+    \item \texttt{flag[i]} says ``I am interested''.
+    \item \texttt{turn} is a tie-breaker: the last process to declare
+      interest politely gives way.
+    \item Only two shared variables, both simple, no hardware instruction.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~6 \S6.3, pp.~229--231; Stallings, App.~A \S A.1.}
+\end{frame}
+
+\begin{frame}{Peterson Trace: Both Want In at the Same Time}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{clllc}
+    \textbf{Step} & \textbf{P0 action} & \textbf{P1 action} &
+    \textbf{flag[0], flag[1]} & \textbf{turn} \\ \hline
+    0 & --- & --- & F, F & --- \\
+    1 & flag[0] = T & --- & T, F & --- \\
+    2 & turn = 1 & --- & T, F & 1 \\
+    3 & --- & flag[1] = T & T, T & 1 \\
+    4 & --- & turn = 0 & T, T & \bad{0} \\
+    5 & test: flag[1] \&\& turn==1? & --- & T, T & 0 \\
+      & \good{false} $\Rightarrow$ P0 enters & & & \\
+    6 & --- & test: flag[1] \&\& turn==0? & T, T & 0 \\
+      & & \bad{true} $\Rightarrow$ P1 waits & & \\
+  \end{tabular}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item P1 wrote \texttt{turn = 0} last, so P1 is the one that waits.
+    \item When P0 leaves, it sets \texttt{flag[0] = F}; P1's test becomes
+      false and P1 enters.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Why Peterson Is Correct}
+  \begin{block}{Proof of mutual exclusion (by contradiction)}
+    Suppose P0 and P1 are both inside. Then both saw their wait condition
+    false. \texttt{turn} must be 0 or 1.\\[0.35em]
+    If \texttt{turn = 0}, then P1 set \texttt{turn = 0} last, so P1 must
+    have seen \texttt{flag[0] = T} and \texttt{turn = 0} --- and waited.
+    If \texttt{turn = 1}, the symmetric argument makes P0 wait.
+    Contradiction: both cannot be inside.
+  \end{block}
+  \begin{itemize}
+    \item \key{Progress:} if the other process is not interested
+      (\texttt{flag[j] = F}), the loop exits immediately.
+    \item \key{Bounded waiting:} after P0 leaves and returns, it sets
+      \texttt{turn = 1}, so P1 gets its chance before P0 can re-enter.
+    \item \key{No starvation:} the tie-breaker alternates the winner.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Socratic Check 2}
+  \begin{block}{Question}
+    In Peterson's solution, what happens if \texttt{turn} is initialized to
+    0 and P0 is the only process that ever runs? Does P0 block?
+  \end{block}
+  \vspace{0.25cm}
+  \begin{itemize}
+    \item P0 sets \texttt{flag[0] = T}, then \texttt{turn = 1}.
+    \item The test checks \texttt{flag[1]} --- it is \texttt{F}, because P1
+      never runs.
+    \item The condition is false, so P0 enters. \good{No block.}
+    \item Peterson does not depend on the initial value of \texttt{turn};
+      it depends only on each process updating it before testing.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The Limits of Peterson's Solution}
+  \begin{itemize}
+    \item Works for \key{exactly two} processes. Extending it is possible
+      (Bakery algorithm, next slide) but the simple proof is lost.
+    \item Uses \key{busy waiting}: the waiting process burns CPU in a loop.
+      On one CPU this is especially wasteful --- the waiting process may
+      prevent the lock holder from running.
+    \item Assumes \key{sequential consistency}: the CPU and compiler must not
+      reorder the two stores. Real hardware may reorder them, so Peterson
+      needs \key{memory barriers} to be safe.
+    \item Historical importance: it proves software can do the job, and it
+      is a favourite exam question.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~6 \S6.3 (general treatment); the reordering
+  caveat is architecture-level, not from the textbook's basic model.}
+\end{frame}
+
+\begin{frame}{Beyond Two Processes: Lamport's Bakery Idea}
+  \begin{block}{The bakery analogy}
+    Every customer takes a numbered token. The customer with the smallest
+    number is served; ties are broken by process ID. A process that wants
+    to enter reads all tokens, takes one larger than every number it saw,
+    and waits until every smaller-numbered process has finished.
+  \end{block}
+  \begin{itemize}
+    \item Works for $n$ processes with only reads and writes.
+    \item Satisfies mutual exclusion, progress, and bounded waiting (FIFO by
+      ticket number).
+    \item Also needs memory barriers in practice, and its wait loop is busy.
+    \item We will not trace it in this course; know the idea and why it is
+      the $n$-process generalization of Peterson.
+  \end{itemize}
+\end{frame}
+\begin{frame}{Takeaways}
+  \begin{itemize}
+    \item A \key{race condition} is an interleaving bug; the
+      \key{critical section} is the code that must not interleave.
+    \item Every correct protocol gives \key{mutual exclusion},
+      \key{progress}, and \key{bounded waiting}.
+    \item Disabling interrupts and a single lock variable fail; strict
+      alternation fails progress; \key{Peterson} fixes both for two
+      processes.
+    \item Peterson still busy-waits, needs memory barriers, and does not
+      scale past two processes; the bakery algorithm generalizes the idea.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Next: Hardware Support and Semaphores}
+  \begin{itemize}
+    \item Next lecture: let one instruction test and set a lock atomically.
+    \item Then replace busy waiting with \key{blocking}: the semaphore.
+    \item Reading: Silberschatz et al., Ch.~6 \S6.4--6.5 (pp.~231--239).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Further Reading (Page-Cited)}
+  \footnotesize
+  \begin{itemize}
+    \item A.~Silberschatz, P.~B.~Galvin, G.~Gagne, \emph{Operating System
+      Concepts}, 8e --- Ch.~6 \S6.1--6.3 (pp.~225--231)
+      \cite{SilberschatzOSC_operating_system_concepts}.
+    \item W.~Stallings, \emph{Operating Systems: Internals and Design
+      Principles}, 6e --- Ch.~5 \S5.1, App.~A \S A.1
+      \cite{StallingsOS_internals_design_principles}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}
