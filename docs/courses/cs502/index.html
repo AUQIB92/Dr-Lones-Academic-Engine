@@ -15,7 +15,7 @@
   <!-- Open Graph / social sharing -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Operating Systems (CS-502)">
-  <meta property="og:description" content="Course hub for PCC CS-502: a 39-lecture course with slides, notes, assignments, GATE practice sets, and video explainers across 4 units.">
+  <meta property="og:description" content="Course hub for PCC CS-502: a 24-session course, built from a 39-topic syllabus, with slides, notes, assignments, GATE practice sets, and video explainers across 4 units.">
   <meta property="og:url" content="https://auqib92.github.io/Dr-Lones-Academic-Engine/courses/cs502/">
 
   <!-- Structured data for Google rich snippets -->
@@ -69,11 +69,11 @@
       <h1>Operating Systems</h1>
       <p class="hero-tagline">What an operating system does and how it does it — from the system-call boundary through scheduling, synchronization, and deadlock to virtual memory, disk scheduling, and the file system.</p>
       <div class="hero-chips">
-        <span class="chip-glass">39 lectures &middot; 4 units</span>
+        <span class="chip-glass">24 lectures &middot; 4 units</span>
         <span class="chip-glass">3 credits</span>
         <span class="chip-glass">3-0-0 L-T-P</span>
         <!-- publish-course-hub:hero-chips:start -->
-        <span class="chip-glass">9 / 39 lectures published</span>
+        <span class="chip-glass">14 / 24 lectures published</span>
 <!-- publish-course-hub:hero-chips:end -->
       </div>
       <div class="hero-cta">
@@ -89,11 +89,11 @@
     <!-- publish-course-hub:ribbon:start -->
     <div class="ribbon">
       <div class="row">
-        <span><strong>Course progress</strong> &mdash; lectures 1&ndash;9 published; lectures 10&ndash;39 in progress</span>
-        <strong>23%</strong>
+        <span><strong>Course progress</strong> &mdash; lectures 1&ndash;14 published; lectures 15&ndash;24 planned</span>
+        <strong>58%</strong>
       </div>
-      <div class="track"><div class="fill" data-fill="23"></div></div>
-      <p>Lectures 1&ndash;9 are published in full (slides, notes, assignment, and GATE practice set). The remaining 30 lectures ship one at a time.</p>
+      <div class="track"><div class="fill" data-fill="58"></div></div>
+      <p>Lectures 1&ndash;14 are published with slides and notes (Unit I also has assignments and GATE sets). Units III&ndash;IV ship as ten more sessions.</p>
     </div>
 <!-- publish-course-hub:ribbon:end -->
 
@@ -309,382 +309,232 @@
 
         <div class="rail-item" id="unit-2" data-unit="2">
           <span class="badge badge-unit">Unit II</span>
-          <span class="badge badge-muted">10 lectures</span>
+          <span class="badge badge-muted">5 lectures</span>
           <div class="rail-body"><h3 class="rail-title">Concurrent Processes & Deadlock</h3></div>
         </div>
 
-        <div class="rail-item dim" id="lecture-10" data-lecture="10" data-unit="2">
+        <div class="rail-item" id="lecture-10" data-lecture="10" data-unit="2">
           <span class="badge">Lecture 10</span>
-          <span class="badge badge-muted">In progress</span>
+          <span class="badge badge-accent">Published</span>
+          <div class="rail-actions">
+            <a class="btn-sm" href="../../slides/CS502/10-concurrency-critical-section.pdf" target="_blank" rel="noopener">Slides &darr;</a>
+            <a class="btn-sm ghost" href="../../notes/CS502/10-concurrency-critical-section-notes.pdf" target="_blank" rel="noopener">Notes &darr;</a>
+            <a class="btn-sm ghost" href="../../assignments/CS502/10-concurrency-critical-section-assignment.pdf" target="_blank" rel="noopener">Assignment &darr;</a>
+            <a class="btn-sm ghost" href="../../competitive-exam/CS502/10-concurrency-critical-section-questions.pdf" target="_blank" rel="noopener">Practice &darr;</a>
+          </div>
           <div class="rail-body">
-            <h3 class="rail-title">Principle of concurrency; race conditions; the critical-section problem</h3>
+            <h3 class="rail-title">Concurrency and the Critical-Section Problem</h3>
+            <p class="rail-text">Race conditions, the critical-section protocol, the three correctness requirements, and Peterson&rsquo;s solution.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 6 &sect;6.1&ndash;6.2 (pp.225&ndash;229); Stallings 6e Ch. 5 &sect;5.1</li></ul>
+              <ul><li>Silberschatz 8e Ch. 6 &sect;6.1&ndash;6.3 (pp.225&ndash;231); Stallings 6e Ch. 5 &sect;5.1, App. A &sect;A.1</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-11" data-lecture="11" data-unit="2">
+        <div class="rail-item" id="lecture-11" data-lecture="11" data-unit="2">
           <span class="badge">Lecture 11</span>
-          <span class="badge badge-muted">In progress</span>
+          <span class="badge badge-accent">Published</span>
+          <div class="rail-actions">
+            <a class="btn-sm" href="../../slides/CS502/11-synchronization-hardware-semaphores.pdf" target="_blank" rel="noopener">Slides &darr;</a>
+            <a class="btn-sm ghost" href="../../notes/CS502/11-synchronization-hardware-semaphores-notes.pdf" target="_blank" rel="noopener">Notes &darr;</a>
+            <a class="btn-sm ghost" href="../../assignments/CS502/11-synchronization-hardware-semaphores-assignment.pdf" target="_blank" rel="noopener">Assignment &darr;</a>
+            <a class="btn-sm ghost" href="../../competitive-exam/CS502/11-synchronization-hardware-semaphores-questions.pdf" target="_blank" rel="noopener">Practice &darr;</a>
+          </div>
           <div class="rail-body">
-            <h3 class="rail-title">Mutual-exclusion requirements; Peterson's solution</h3>
+            <h3 class="rail-title">Synchronization Hardware and Semaphores</h3>
+            <p class="rail-text">Test-and-set, compare-and-swap, atomic variables, spin vs block, semaphores, and their hazards.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 6 &sect;6.3 (pp.229&ndash;231); Stallings 6e App. A &sect;A.1</li></ul>
+              <ul><li>Silberschatz 8e Ch. 6 &sect;6.4&ndash;6.5 (pp.231&ndash;239); Stallings 6e Ch. 5 &sect;5.2&ndash;5.3; Bovet &amp; Cesati 3e Ch. 5</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-12" data-lecture="12" data-unit="2">
+        <div class="rail-item" id="lecture-12" data-lecture="12" data-unit="2">
           <span class="badge">Lecture 12</span>
-          <span class="badge badge-muted">In progress</span>
+          <span class="badge badge-accent">Published</span>
+          <div class="rail-actions">
+            <a class="btn-sm" href="../../slides/CS502/12-semaphore-patterns-ipc.pdf" target="_blank" rel="noopener">Slides &darr;</a>
+            <a class="btn-sm ghost" href="../../notes/CS502/12-semaphore-patterns-ipc-notes.pdf" target="_blank" rel="noopener">Notes &darr;</a>
+            <a class="btn-sm ghost" href="../../assignments/CS502/12-semaphore-patterns-ipc-assignment.pdf" target="_blank" rel="noopener">Assignment &darr;</a>
+            <a class="btn-sm ghost" href="../../competitive-exam/CS502/12-semaphore-patterns-ipc-questions.pdf" target="_blank" rel="noopener">Practice &darr;</a>
+          </div>
           <div class="rail-body">
-            <h3 class="rail-title">Synchronization hardware: test-and-set, compare-and-swap, atomic variables</h3>
+            <h3 class="rail-title">Semaphore Patterns and Inter-Process Communication</h3>
+            <p class="rail-text">Multiplex and barrier patterns; shared memory vs message passing; pipes, FIFOs, queues, sockets, and client&ndash;server.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 6 &sect;6.4 (pp.231&ndash;234); Stallings 6e Ch. 5 &sect;5.2</li></ul>
+              <ul><li>Silberschatz 8e Ch. 6 &sect;6.5 (pp.234&ndash;239), Ch. 3 &sect;3.4&ndash;3.6 (pp.116&ndash;140); Stallings 6e Ch. 5 &sect;5.5; Bovet &amp; Cesati 3e Ch. 19</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-13" data-lecture="13" data-unit="2">
+        <div class="rail-item" id="lecture-13" data-lecture="13" data-unit="2">
           <span class="badge">Lecture 13</span>
-          <span class="badge badge-muted">In progress</span>
+          <span class="badge badge-accent">Published</span>
+          <div class="rail-actions">
+            <a class="btn-sm" href="../../slides/CS502/13-classical-problems-monitors.pdf" target="_blank" rel="noopener">Slides &darr;</a>
+            <a class="btn-sm ghost" href="../../notes/CS502/13-classical-problems-monitors-notes.pdf" target="_blank" rel="noopener">Notes &darr;</a>
+            <a class="btn-sm ghost" href="../../assignments/CS502/13-classical-problems-monitors-assignment.pdf" target="_blank" rel="noopener">Assignment &darr;</a>
+            <a class="btn-sm ghost" href="../../competitive-exam/CS502/13-classical-problems-monitors-questions.pdf" target="_blank" rel="noopener">Practice &darr;</a>
+          </div>
           <div class="rail-body">
-            <h3 class="rail-title">Semaphores: counting vs binary, <code>wait</code>/<code>signal</code></h3>
+            <h3 class="rail-title">Classical Concurrency Problems and Monitors</h3>
+            <p class="rail-text">Bounded buffer, readers&ndash;writers, dining philosophers, and monitors with condition variables and Java.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 6 &sect;6.5 (pp.234&ndash;239); Stallings 6e Ch. 5 &sect;5.3; Bovet &amp; Cesati 3e Ch. 5</li></ul>
+              <ul><li>Silberschatz 8e Ch. 6 &sect;6.6&ndash;6.7 (pp.239&ndash;252); Stallings 6e Ch. 5 &sect;5.4, &sect;5.6, Ch. 6 &sect;6.6, App. A &sect;A.2&ndash;A.3</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-14" data-lecture="14" data-unit="2">
+        <div class="rail-item" id="lecture-14" data-lecture="14" data-unit="2">
           <span class="badge">Lecture 14</span>
-          <span class="badge badge-muted">In progress</span>
+          <span class="badge badge-accent">Published</span>
+          <div class="rail-actions">
+            <a class="btn-sm" href="../../slides/CS502/14-deadlock.pdf" target="_blank" rel="noopener">Slides &darr;</a>
+            <a class="btn-sm ghost" href="../../notes/CS502/14-deadlock-notes.pdf" target="_blank" rel="noopener">Notes &darr;</a>
+            <a class="btn-sm ghost" href="../../assignments/CS502/14-deadlock-assignment.pdf" target="_blank" rel="noopener">Assignment &darr;</a>
+            <a class="btn-sm ghost" href="../../competitive-exam/CS502/14-deadlock-questions.pdf" target="_blank" rel="noopener">Practice &darr;</a>
+          </div>
           <div class="rail-body">
-            <h3 class="rail-title">Semaphore usage patterns; IPC fundamentals: shared memory vs message passing</h3>
+            <h3 class="rail-title">Deadlock: Model, Prevention, Avoidance, Detection, Recovery</h3>
+            <p class="rail-text">RAG and the four conditions, prevention, safe states and Banker&rsquo;s algorithm, detection, and recovery.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 3 &sect;3.4 (pp.116&ndash;123); Stallings 6e Ch. 5 &sect;5.5; Bovet &amp; Cesati 3e Ch. 19</li></ul>
+              <ul><li>Silberschatz 8e Ch. 7 &sect;7.1&ndash;7.7 (pp.283&ndash;306); Stallings 6e Ch. 6 &sect;6.1&ndash;6.5</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-15" data-lecture="15" data-unit="2">
-          <span class="badge">Lecture 15</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">IPC in practice: pipes, message queues, sockets, client&ndash;server</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 3 &sect;3.5&ndash;3.6 (pp.123&ndash;140); Stallings 6e Ch. 5 &sect;5.5; Bovet &amp; Cesati 3e Ch. 19</li></ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="rail-item dim" id="lecture-16" data-lecture="16" data-unit="2">
-          <span class="badge">Lecture 16</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">Classical problem I: bounded-buffer producer&ndash;consumer</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 6 &sect;6.6 (pp.239&ndash;244); Stallings 6e App. A &sect;A.2&ndash;A.3</li></ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="rail-item dim" id="lecture-17" data-lecture="17" data-unit="2">
-          <span class="badge">Lecture 17</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">Classical problems II: readers&ndash;writers, dining philosophers; monitors</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 6 &sect;6.6&ndash;6.7 (pp.239&ndash;252); Stallings 6e Ch. 5 &sect;5.4, &sect;5.6, Ch. 6 &sect;6.6</li></ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="rail-item dim" id="lecture-18" data-lecture="18" data-unit="2">
-          <span class="badge">Lecture 18</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">Deadlock: system model, resource-allocation graph, four necessary conditions</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 7 &sect;7.1&ndash;7.3 (pp.283&ndash;290); Stallings 6e Ch. 6 &sect;6.1</li></ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="rail-item dim" id="lecture-19" data-lecture="19" data-unit="2">
-          <span class="badge">Lecture 19</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">Deadlock prevention, avoidance (Banker's), detection and recovery</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 7 &sect;7.4&ndash;7.7 (pp.291&ndash;306); Stallings 6e Ch. 6 &sect;6.2&ndash;6.5</li></ul>
-            </div>
-          </div>
-        </div>
-
         <div class="rail-item" id="unit-3" data-unit="3">
           <span class="badge badge-unit">Unit III</span>
-          <span class="badge badge-muted">10 lectures</span>
+          <span class="badge badge-muted">5 lectures (planned)</span>
           <div class="rail-body"><h3 class="rail-title">Memory Management & Virtual Memory</h3></div>
         </div>
 
-        <div class="rail-item dim" id="lecture-20" data-lecture="20" data-unit="3">
-          <span class="badge">Lecture 20</span>
-          <span class="badge badge-muted">In progress</span>
+        <div class="rail-item dim" id="lecture-15" data-lecture="15" data-unit="3">
+          <span class="badge">Lecture 15</span>
+          <span class="badge badge-muted">Planned</span>
           <div class="rail-body">
-            <h3 class="rail-title">Memory-management background: resident monitor, address binding, MMU</h3>
+            <h3 class="rail-title">Memory Management Background and Contiguous Allocation</h3>
+            <p class="rail-text">Address binding, the MMU, fixed and variable partitioning, fragmentation, and compaction.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 8 &sect;8.1 (pp.315&ndash;322), Ch. 23 &sect;23.2 (p.907); Stallings 6e Ch. 7 &sect;7.1</li></ul>
+              <ul><li>Silberschatz 8e Ch. 8 &sect;8.1&ndash;8.3 (pp.315&ndash;328), Ch. 23 &sect;23.2 (p.907); Stallings 6e Ch. 7 &sect;7.1&ndash;7.2</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-21" data-lecture="21" data-unit="3">
-          <span class="badge">Lecture 21</span>
-          <span class="badge badge-muted">In progress</span>
+        <div class="rail-item dim" id="lecture-16" data-lecture="16" data-unit="3">
+          <span class="badge">Lecture 16</span>
+          <span class="badge badge-muted">Planned</span>
           <div class="rail-body">
-            <h3 class="rail-title">Contiguous allocation: fixed (MFT) and variable (MVT) partitioning</h3>
+            <h3 class="rail-title">Allocation Strategies and Paging</h3>
+            <p class="rail-text">First/best/worst fit, then non-contiguous allocation with pages, frames, and address translation.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 8 &sect;8.1&ndash;8.3 (pp.315&ndash;328); Stallings 6e Ch. 7 &sect;7.2</li></ul>
+              <ul><li>Silberschatz 8e Ch. 8 &sect;8.3&ndash;8.4 (pp.324&ndash;337); Stallings 6e Ch. 7 &sect;7.2&ndash;7.3; Bovet &amp; Cesati 3e Ch. 2</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-22" data-lecture="22" data-unit="3">
-          <span class="badge">Lecture 22</span>
-          <span class="badge badge-muted">In progress</span>
+        <div class="rail-item dim" id="lecture-17" data-lecture="17" data-unit="3">
+          <span class="badge">Lecture 17</span>
+          <span class="badge badge-muted">Planned</span>
           <div class="rail-body">
-            <h3 class="rail-title">Allocation strategies (first/best/worst-fit), fragmentation, compaction</h3>
+            <h3 class="rail-title">TLB, Page Tables, and Segmentation</h3>
+            <p class="rail-text">Effective access time, hierarchical/hashed/inverted tables, segmentation, and segmentation with paging.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 8 &sect;8.3 (pp.324&ndash;328); Stallings 6e Ch. 7 &sect;7.2</li></ul>
+              <ul><li>Silberschatz 8e Ch. 8 &sect;8.4&ndash;8.7 (pp.333&ndash;349); Stallings 6e Ch. 8 &sect;8.1, Ch. 7 &sect;7.4; Bovet &amp; Cesati 3e Ch. 2</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-23" data-lecture="23" data-unit="3">
-          <span class="badge">Lecture 23</span>
-          <span class="badge badge-muted">In progress</span>
+        <div class="rail-item dim" id="lecture-18" data-lecture="18" data-unit="3">
+          <span class="badge">Lecture 18</span>
+          <span class="badge badge-muted">Planned</span>
           <div class="rail-body">
-            <h3 class="rail-title">Paging: concept and address translation</h3>
+            <h3 class="rail-title">Virtual Memory and Page Replacement</h3>
+            <p class="rail-text">Demand paging, page-fault handling, copy-on-write, FIFO, Optimal, LRU, and Belady&rsquo;s anomaly.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 8 &sect;8.4 (pp.328&ndash;337); Stallings 6e Ch. 7 &sect;7.3; Bovet &amp; Cesati 3e Ch. 2</li></ul>
+              <ul><li>Silberschatz 8e Ch. 9 &sect;9.1&ndash;9.4 (pp.357&ndash;382); Stallings 6e Ch. 8 &sect;8.1&ndash;8.2; Bovet &amp; Cesati 3e Ch. 9</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-24" data-lecture="24" data-unit="3">
-          <span class="badge">Lecture 24</span>
-          <span class="badge badge-muted">In progress</span>
+        <div class="rail-item dim" id="lecture-19" data-lecture="19" data-unit="3">
+          <span class="badge">Lecture 19</span>
+          <span class="badge badge-muted">Planned</span>
           <div class="rail-body">
-            <h3 class="rail-title">TLB, effective access time, and page-table structures</h3>
+            <h3 class="rail-title">Advanced Replacement, Frames, and Thrashing</h3>
+            <p class="rail-text">Clock and enhanced replacement, frame allocation, the working set, and thrashing control.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 8 &sect;8.4&ndash;8.5 (pp.333&ndash;342); Stallings 6e Ch. 8 &sect;8.1; Bovet &amp; Cesati 3e Ch. 2</li></ul>
+              <ul><li>Silberschatz 8e Ch. 9 &sect;9.4&ndash;9.6 (pp.378&ndash;390); Stallings 6e Ch. 8 &sect;8.2; Bovet &amp; Cesati 3e Ch. 17</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-25" data-lecture="25" data-unit="3">
-          <span class="badge">Lecture 25</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">Segmentation and segmentation with paging; Intel Pentium example</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 8 &sect;8.6&ndash;8.7 (pp.342&ndash;349); Stallings 6e Ch. 7 &sect;7.4</li></ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="rail-item dim" id="lecture-26" data-lecture="26" data-unit="3">
-          <span class="badge">Lecture 26</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">Virtual memory and demand paging; page-fault handling; copy-on-write</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 9 &sect;9.1&ndash;9.3 (pp.357&ndash;369); Stallings 6e Ch. 8 &sect;8.1&ndash;8.2; Bovet &amp; Cesati 3e Ch. 9</li></ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="rail-item dim" id="lecture-27" data-lecture="27" data-unit="3">
-          <span class="badge">Lecture 27</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">Page replacement: FIFO, Optimal, LRU; Belady's anomaly</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 9 &sect;9.4 (pp.369&ndash;382); Stallings 6e Ch. 8 &sect;8.2</li></ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="rail-item dim" id="lecture-28" data-lecture="28" data-unit="3">
-          <span class="badge">Lecture 28</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">Page replacement: clock/second-chance, enhanced, counting algorithms</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 9 &sect;9.4 (pp.378&ndash;382); Stallings 6e Ch. 8 &sect;8.2</li></ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="rail-item dim" id="lecture-29" data-lecture="29" data-unit="3">
-          <span class="badge">Lecture 29</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">Allocation of frames, thrashing, working-set model, page-fault frequency</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 9 &sect;9.5&ndash;9.6 (pp.382&ndash;390); Stallings 6e Ch. 8 &sect;8.2; Bovet &amp; Cesati 3e Ch. 17</li></ul>
-            </div>
-          </div>
-        </div>
-
         <div class="rail-item" id="unit-4" data-unit="4">
           <span class="badge badge-unit">Unit IV</span>
-          <span class="badge badge-muted">10 lectures</span>
+          <span class="badge badge-muted">5 lectures (planned)</span>
           <div class="rail-body"><h3 class="rail-title">I/O Management, Disk Scheduling & File Systems</h3></div>
         </div>
 
-        <div class="rail-item dim" id="lecture-30" data-lecture="30" data-unit="4">
-          <span class="badge">Lecture 30</span>
-          <span class="badge badge-muted">In progress</span>
+        <div class="rail-item dim" id="lecture-20" data-lecture="20" data-unit="4">
+          <span class="badge">Lecture 20</span>
+          <span class="badge badge-muted">Planned</span>
           <div class="rail-body">
-            <h3 class="rail-title">I/O hardware: devices, controllers, drivers, buses</h3>
+            <h3 class="rail-title">I/O Hardware and I/O Techniques</h3>
+            <p class="rail-text">Devices, controllers, drivers, buses, then polling, interrupts, and DMA.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 13 &sect;13.1&ndash;13.2 (pp.555&ndash;565); Stallings 6e Ch. 11 &sect;11.1&ndash;11.2; Bovet &amp; Cesati 3e Ch. 13</li></ul>
+              <ul><li>Silberschatz 8e Ch. 13 &sect;13.1&ndash;13.2 (pp.555&ndash;565); Stallings 6e Ch. 11 &sect;11.1&ndash;11.3; Bovet &amp; Cesati 3e Ch. 13</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-31" data-lecture="31" data-unit="4">
-          <span class="badge">Lecture 31</span>
-          <span class="badge badge-muted">In progress</span>
+        <div class="rail-item dim" id="lecture-21" data-lecture="21" data-unit="4">
+          <span class="badge">Lecture 21</span>
+          <span class="badge badge-muted">Planned</span>
           <div class="rail-body">
-            <h3 class="rail-title">I/O techniques: polling, interrupts, DMA</h3>
+            <h3 class="rail-title">I/O Interface, Kernel Subsystem, and Buffering</h3>
+            <p class="rail-text">Blocking/non-blocking/async I/O, the kernel I/O subsystem, buffering, caching, spooling, and performance.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 13 &sect;13.2 (pp.556&ndash;565); Stallings 6e Ch. 1 &sect;1.7, Ch. 11 &sect;11.3</li></ul>
+              <ul><li>Silberschatz 8e Ch. 13 &sect;13.3&ndash;13.4, &sect;13.7 (pp.565&ndash;585); Stallings 6e Ch. 11 &sect;11.3&ndash;11.4; Bovet &amp; Cesati 3e Ch. 15</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-32" data-lecture="32" data-unit="4">
-          <span class="badge">Lecture 32</span>
-          <span class="badge badge-muted">In progress</span>
+        <div class="rail-item dim" id="lecture-22" data-lecture="22" data-unit="4">
+          <span class="badge">Lecture 22</span>
+          <span class="badge badge-muted">Planned</span>
           <div class="rail-body">
-            <h3 class="rail-title">Application I/O interface and the kernel I/O subsystem</h3>
+            <h3 class="rail-title">Disk Structure and Disk Scheduling</h3>
+            <p class="rail-text">Seek, rotational latency, transfer time, and FCFS, SSTF, and SCAN scheduling.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 13 &sect;13.3&ndash;13.4 (pp.565&ndash;578); Stallings 6e Ch. 11 &sect;11.3</li></ul>
+              <ul><li>Silberschatz 8e Ch. 12 &sect;12.1&ndash;12.4 (pp.505&ndash;514); Stallings 6e Ch. 11 &sect;11.5, App. 11A; Bovet &amp; Cesati 3e Ch. 14</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-33" data-lecture="33" data-unit="4">
-          <span class="badge">Lecture 33</span>
-          <span class="badge badge-muted">In progress</span>
+        <div class="rail-item dim" id="lecture-23" data-lecture="23" data-unit="4">
+          <span class="badge">Lecture 23</span>
+          <span class="badge badge-muted">Planned</span>
           <div class="rail-body">
-            <h3 class="rail-title">I/O buffering, caching, spooling; transforming I/O; performance</h3>
+            <h3 class="rail-title">Disk Scheduling Variants, RAID, and File Concept</h3>
+            <p class="rail-text">C-SCAN, LOOK, C-LOOK, disk management, RAID levels, then file attributes, operations, and access methods.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 13 &sect;13.4, &sect;13.7 (pp.571&ndash;585); Stallings 6e Ch. 11 &sect;11.4; Bovet &amp; Cesati 3e Ch. 15</li></ul>
+              <ul><li>Silberschatz 8e Ch. 12 &sect;12.4&ndash;12.7 (pp.514&ndash;533), Ch. 10 &sect;10.1&ndash;10.2 (pp.421&ndash;433); Stallings 6e Ch. 11 &sect;11.5&ndash;11.6, Ch. 12 &sect;12.1&ndash;12.2</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-34" data-lecture="34" data-unit="4">
-          <span class="badge">Lecture 34</span>
-          <span class="badge badge-muted">In progress</span>
+        <div class="rail-item dim" id="lecture-24" data-lecture="24" data-unit="4">
+          <span class="badge">Lecture 24</span>
+          <span class="badge badge-muted">Planned</span>
           <div class="rail-body">
-            <h3 class="rail-title">Disk structure, attachment, and performance (seek/rotational/transfer)</h3>
+            <h3 class="rail-title">File Directories, Sharing, and Implementation</h3>
+            <p class="rail-text">Directory structures and mounting, sharing and protection, inodes, allocation methods, and free-space management.</p>
             <div class="rail-readings">
               <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 12 &sect;12.1&ndash;12.3 (pp.505&ndash;510); Stallings 6e Ch. 11 &sect;11.5, App. 11A</li></ul>
+              <ul><li>Silberschatz 8e Ch. 10 &sect;10.3&ndash;10.6 (pp.433&ndash;456), Ch. 11 &sect;11.1&ndash;11.4 (pp.461&ndash;479); Stallings 6e Ch. 12 &sect;12.3&ndash;12.9; Bovet &amp; Cesati 3e Ch. 12, Ch. 18</li></ul>
             </div>
           </div>
         </div>
-
-        <div class="rail-item dim" id="lecture-35" data-lecture="35" data-unit="4">
-          <span class="badge">Lecture 35</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">Disk scheduling: FCFS, SSTF, SCAN</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 12 &sect;12.4 (pp.510&ndash;514); Stallings 6e Ch. 11 &sect;11.5; Bovet &amp; Cesati 3e Ch. 14</li></ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="rail-item dim" id="lecture-36" data-lecture="36" data-unit="4">
-          <span class="badge">Lecture 36</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">Disk scheduling: C-SCAN, LOOK, C-LOOK; disk management; RAID overview</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 12 &sect;12.4&ndash;12.7 (pp.514&ndash;533); Stallings 6e Ch. 11 &sect;11.5&ndash;11.6; Bovet &amp; Cesati 3e Ch. 14</li></ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="rail-item dim" id="lecture-37" data-lecture="37" data-unit="4">
-          <span class="badge">Lecture 37</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">File concept, file attributes/operations, access methods</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 10 &sect;10.1&ndash;10.2 (pp.421&ndash;433); Stallings 6e Ch. 12 &sect;12.1&ndash;12.2</li></ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="rail-item dim" id="lecture-38" data-lecture="38" data-unit="4">
-          <span class="badge">Lecture 38</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">File directories and disk structure; file-system mounting</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 10 &sect;10.3&ndash;10.4 (pp.433&ndash;446); Stallings 6e Ch. 12 &sect;12.3&ndash;12.4</li></ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="rail-item dim" id="lecture-39" data-lecture="39" data-unit="4">
-          <span class="badge">Lecture 39</span>
-          <span class="badge badge-muted">In progress</span>
-          <div class="rail-body">
-            <h3 class="rail-title">File sharing, protection, and file-system implementation (FCB/inode, allocation, free space)</h3>
-            <div class="rail-readings">
-              <h5>Readings</h5>
-              <ul><li>Silberschatz 8e Ch. 10 &sect;10.5&ndash;10.6 (pp.446&ndash;456), Ch. 11 &sect;11.1&ndash;11.4 (pp.461&ndash;479); Stallings 6e Ch. 12 &sect;12.6&ndash;12.9; Bovet &amp; Cesati 3e Ch. 12, Ch. 18</li></ul>
-            </div>
-          </div>
-        </div>
-
       </div>
 <!-- publish-course-hub:rail:end -->
     </section>
@@ -705,7 +555,7 @@
           <tbody>
             <tr>
               <td>Neso Academy &mdash; Operating Systems</td>
-              <td>Topic-by-topic series; maps onto the 39 lectures</td>
+              <td>Topic-by-topic series; maps onto the 24 delivered lectures</td>
               <td><a href="https://www.youtube.com/results?search_query=neso+academy+operating+systems" target="_blank" rel="noopener">Search &rarr;</a></td>
             </tr>
             <tr>
@@ -794,6 +644,36 @@
               <td><span class="badge">9</span></td>
               <td>Priority, Round Robin, multilevel queue/feedback; multiprocessor scheduling</td>
               <td><a href="../../assignments/CS502/09-cpu-scheduling-advanced-assignment.pdf" target="_blank" rel="noopener">09-cpu-scheduling-advanced</a></td>
+              <td><a class="btn-sm ghost" href="#submit">Submit &uarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="badge">10</span></td>
+              <td>Concurrency and the Critical-Section Problem</td>
+              <td><a href="../../assignments/CS502/10-concurrency-critical-section-assignment.pdf" target="_blank" rel="noopener">10-concurrency-critical-section</a></td>
+              <td><a class="btn-sm ghost" href="#submit">Submit &uarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="badge">11</span></td>
+              <td>Synchronization Hardware and Semaphores</td>
+              <td><a href="../../assignments/CS502/11-synchronization-hardware-semaphores-assignment.pdf" target="_blank" rel="noopener">11-synchronization-hardware-semaphores</a></td>
+              <td><a class="btn-sm ghost" href="#submit">Submit &uarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="badge">12</span></td>
+              <td>Semaphore Patterns and Inter-Process Communication</td>
+              <td><a href="../../assignments/CS502/12-semaphore-patterns-ipc-assignment.pdf" target="_blank" rel="noopener">12-semaphore-patterns-ipc</a></td>
+              <td><a class="btn-sm ghost" href="#submit">Submit &uarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="badge">13</span></td>
+              <td>Classical Concurrency Problems and Monitors</td>
+              <td><a href="../../assignments/CS502/13-classical-problems-monitors-assignment.pdf" target="_blank" rel="noopener">13-classical-problems-monitors</a></td>
+              <td><a class="btn-sm ghost" href="#submit">Submit &uarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="badge">14</span></td>
+              <td>Deadlock: Model, Prevention, Avoidance, Detection, Recovery</td>
+              <td><a href="../../assignments/CS502/14-deadlock-assignment.pdf" target="_blank" rel="noopener">14-deadlock</a></td>
               <td><a class="btn-sm ghost" href="#submit">Submit &uarr;</a></td>
             </tr>
           </tbody>
@@ -888,11 +768,41 @@
               <td><a href="../../competitive-exam/CS502/09-cpu-scheduling-advanced-questions.pdf" target="_blank" rel="noopener">09-questions</a></td>
               <td><a href="../../competitive-exam/CS502/09-cpu-scheduling-advanced-answers.pdf" target="_blank" rel="noopener">09-answers</a></td>
             </tr>
+            <tr>
+              <td><span class="badge">10</span></td>
+              <td>Concurrency and the Critical-Section Problem</td>
+              <td><a href="../../competitive-exam/CS502/10-concurrency-critical-section-questions.pdf" target="_blank" rel="noopener">10-questions</a></td>
+              <td><a href="../../competitive-exam/CS502/10-concurrency-critical-section-answers.pdf" target="_blank" rel="noopener">10-answers</a></td>
+            </tr>
+            <tr>
+              <td><span class="badge">11</span></td>
+              <td>Synchronization Hardware and Semaphores</td>
+              <td><a href="../../competitive-exam/CS502/11-synchronization-hardware-semaphores-questions.pdf" target="_blank" rel="noopener">11-questions</a></td>
+              <td><a href="../../competitive-exam/CS502/11-synchronization-hardware-semaphores-answers.pdf" target="_blank" rel="noopener">11-answers</a></td>
+            </tr>
+            <tr>
+              <td><span class="badge">12</span></td>
+              <td>Semaphore Patterns and Inter-Process Communication</td>
+              <td><a href="../../competitive-exam/CS502/12-semaphore-patterns-ipc-questions.pdf" target="_blank" rel="noopener">12-questions</a></td>
+              <td><a href="../../competitive-exam/CS502/12-semaphore-patterns-ipc-answers.pdf" target="_blank" rel="noopener">12-answers</a></td>
+            </tr>
+            <tr>
+              <td><span class="badge">13</span></td>
+              <td>Classical Concurrency Problems and Monitors</td>
+              <td><a href="../../competitive-exam/CS502/13-classical-problems-monitors-questions.pdf" target="_blank" rel="noopener">13-questions</a></td>
+              <td><a href="../../competitive-exam/CS502/13-classical-problems-monitors-answers.pdf" target="_blank" rel="noopener">13-answers</a></td>
+            </tr>
+            <tr>
+              <td><span class="badge">14</span></td>
+              <td>Deadlock: Model, Prevention, Avoidance, Detection, Recovery</td>
+              <td><a href="../../competitive-exam/CS502/14-deadlock-questions.pdf" target="_blank" rel="noopener">14-questions</a></td>
+              <td><a href="../../competitive-exam/CS502/14-deadlock-answers.pdf" target="_blank" rel="noopener">14-answers</a></td>
+            </tr>
           </tbody>
         </table>
       </div>
 <!-- publish-course-hub:practice-table:end -->
-      <p class="text-muted" style="font-size:.9rem">Sets for lectures 10&ndash;39 will appear here as they are published. All questions are original GATE-pattern items; the repository holds no verified GATE OS past-year source.</p>
+      <p class="text-muted" style="font-size:.9rem">Sets for lectures 15&ndash;24 will appear here as they are published. All questions are original GATE-pattern items; the repository holds no verified GATE OS past-year source.</p>
     </section>
 
     <!-- ================= ASSESSMENT ================= -->

@@ -1,0 +1,52 @@
+% =============================================================================
+% CompetitiveExam/CS502/13-classical-problems-monitors-answers.tex
+% @@DOCTITLE@@
+%
+% ANSWER KEY. All questions are Original (GATE-pattern).
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/13-classical-problems-monitors.tex and Notes/CS502/13-classical-problems-monitors-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 13-classical-problems-monitors-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{13.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 13: Classical Concurrency Problems and Monitors\
+\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(A).} The runtime takes the monitor lock on entry and releases it on exit.
+
+\item[\textbf{Q2}] \textbf{(A).} A condition variable has no memory; the signal is lost.
+
+\item[\textbf{Q3}] \textbf{(B).} New readers keep entering, so a waiting writer can starve.
+
+\item[\textbf{Q4}] \textbf{(B).} A waiting writer closes the turnstile, so new readers queue behind it.
+
+\item[\textbf{Q5}] \textbf{(B).} The holds and waits form a circular wait.
+
+\item[\textbf{Q6}] \textbf{0.} After the phases: (1,3), (2,2), (0,4).
+
+\item[\textbf{Q7}] \textbf{6.} $5 + 0 + 1 = 6$.
+
+\item[\textbf{Q8}] \textbf{5.} Each holds one fork.
+
+\item[\textbf{Q9}] \textbf{4.} The counter equals the number of active readers.
+
+\item[\textbf{Q10}] \textbf{8.} The producer waits while the buffer is full; \texttt{count} is unchanged.
+\end{enumerate}
+\end{document}

@@ -100,51 +100,51 @@ weeks:
     stages:
       slides:     { status: built, score: 100, note: "25 pp; 5-lecture-per-unit format; covers source L10-L11; XeLaTeX 3-pass clean; no overfull boxes or undefined citations; quality score 100/100" }
       notes:      { status: built, score: null, note: "5 pp; derived from the deck; clean compile" }
-      assignment: { status: absent, score: null, note: "" }
+      assignment: { status: deployed, score: null, note: "assignment + solution key present; solutions gitignored and never published" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "10 original GATE-pattern questions (5 MCQ, 5 NAT) + worked answers; no unverified PYQ claims" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 14/24 published; Unit II rail shows 5 lectures" }
   "11":
     deck: "11-synchronization-hardware-semaphores"
     stages:
       slides:     { status: built, score: 100, note: "26 pp; covers source L12-L13; quality score 100/100" }
       notes:      { status: built, score: null, note: "5 pp; derived from the deck; clean compile" }
-      assignment: { status: absent, score: null, note: "" }
+      assignment: { status: deployed, score: null, note: "assignment + solution key present; solutions gitignored and never published" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "10 original GATE-pattern questions (5 MCQ, 5 NAT) + worked answers; no unverified PYQ claims" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 14/24 published; Unit II rail shows 5 lectures" }
   "12":
     deck: "12-semaphore-patterns-ipc"
     stages:
       slides:     { status: built, score: 100, note: "29 pp; covers source L14-L15; quality score 100/100" }
       notes:      { status: built, score: null, note: "5 pp; derived from the deck; clean compile" }
-      assignment: { status: absent, score: null, note: "" }
+      assignment: { status: deployed, score: null, note: "assignment + solution key present; solutions gitignored and never published" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "10 original GATE-pattern questions (5 MCQ, 5 NAT) + worked answers; no unverified PYQ claims" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 14/24 published; Unit II rail shows 5 lectures" }
   "13":
     deck: "13-classical-problems-monitors"
     stages:
       slides:     { status: built, score: 100, note: "37 pp; covers source L16-L17; quality score 100/100" }
       notes:      { status: built, score: null, note: "7 pp; derived from the deck; clean compile" }
-      assignment: { status: absent, score: null, note: "" }
+      assignment: { status: deployed, score: null, note: "assignment + solution key present; solutions gitignored and never published" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "10 original GATE-pattern questions (5 MCQ, 5 NAT) + worked answers; no unverified PYQ claims" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 14/24 published; Unit II rail shows 5 lectures" }
   "14":
     deck: "14-deadlock"
     stages:
       slides:     { status: built, score: 100, note: "33 pp; covers source L18-L19; quality score 100/100" }
       notes:      { status: built, score: null, note: "5 pp; derived from the deck; clean compile" }
-      assignment: { status: absent, score: null, note: "" }
+      assignment: { status: deployed, score: null, note: "assignment + solution key present; solutions gitignored and never published" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "10 original GATE-pattern questions (5 MCQ, 5 NAT) + worked answers; no unverified PYQ claims" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 14/24 published; Unit II rail shows 5 lectures" }
   "15":
     deck: "merged"
     stages:

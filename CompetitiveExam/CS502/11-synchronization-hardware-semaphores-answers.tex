@@ -1,0 +1,52 @@
+% =============================================================================
+% CompetitiveExam/CS502/11-synchronization-hardware-semaphores-answers.tex
+% @@DOCTITLE@@
+%
+% ANSWER KEY. All questions are Original (GATE-pattern).
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/11-synchronization-hardware-semaphores.tex and Notes/CS502/11-synchronization-hardware-semaphores-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 11-synchronization-hardware-semaphores-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{11.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 11: Synchronization Hardware and Semaphores\
+\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(B).} It returns the value before setting the target true.
+
+\item[\textbf{Q2}] \textbf{(B).} CAS is conditional on the value still being the expected one.
+
+\item[\textbf{Q3}] \textbf{(B).} The spinner can keep the lock holder from running until a timer interrupt forces a switch.
+
+\item[\textbf{Q4}] \textbf{(B).} A binary semaphore has no owner, so any process may signal it.
+
+\item[\textbf{Q5}] \textbf{(B).} Each holds one and waits for the other: circular wait.
+
+\item[\textbf{Q6}] \textbf{2.} $5 - 6 + 3 = 2$; the sixth wait blocked one process.
+
+\item[\textbf{Q7}] \textbf{$-3$.} Three processes remain blocked.
+
+\item[\textbf{Q8}] \textbf{80.} $q/(q+s) = 4/5 = 80\%$.
+
+\item[\textbf{Q9}] \textbf{100.} Atomic increments do not lose updates.
+
+\item[\textbf{Q10}] \textbf{2.} P2 and P3 both spin while P1 holds the lock.
+\end{enumerate}
+\end{document}

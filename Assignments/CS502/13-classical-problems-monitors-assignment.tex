@@ -1,0 +1,64 @@
+% =============================================================================
+% Assignments/CS502/13-classical-problems-monitors-assignment.tex
+% Assignment 13: Classical Concurrency Problems and Monitors
+%
+% Student set --- NO answers. Solution key: 13-classical-problems-monitors-solutions.tex (gitignored, never published).
+% Source of truth: Slides/CS502/13-classical-problems-monitors.tex and Notes/CS502/13-classical-problems-monitors-notes.tex.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 13-classical-problems-monitors-assignment.tex (x3)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{13.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 13: Classical Concurrency Problems and Monitors}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before the deadline if you need an extension (see the course policy).
+
+\noindent Answer every question. For numerical work, show the trace, table, or schedule; a bare final number earns partial credit only.
+
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~6 \S6.6--6.7 (pp.~239--252); Stallings, Ch.~5 \S5.4, \S5.6, Ch.~6 \S6.6, App.~A \S A.2--A.3.
+
+\section{Conceptual}
+
+\textbf{Q1.} For the bounded buffer, state the two invariants that must hold at every moment. Explain
+why the producer must take \texttt{empty} before \texttt{mutex}, and what deadlock follows if the
+order is reversed.
+
+\textbf{Q2.} Compare the two readers--writers variants. Which process can starve in each, and what
+mechanism in the second variant gives the writer its turn?
+
+\section{Numerical}
+
+\textbf{Q3.} A bounded buffer has capacity 4 and is empty. A producer inserts 3 items; a consumer
+removes 1; a producer inserts 2 more. Give \texttt{empty}, \texttt{full}, and \texttt{count} after
+each phase.
+
+\textbf{Q4.} In the first readers--writers solution, R1 and R2 are reading, W1 is waiting, and R3
+arrives. (a) Does R3 enter? (b) What is \texttt{read\_count}? (c) How many readers can be inside at
+once? (d) When does W1 enter? (e) What happens if a condition variable is signalled with no waiter?
+
+\section{Design}
+
+\textbf{Q5.} Five philosophers, five forks, naive left-then-right pickup. (a) Show the deadlock.
+(b) Give three different repairs and name the condition each one breaks. (c) Give the monitor
+solution in pseudocode: state array, \texttt{test(i)}, \texttt{pickup(i)}, \texttt{putdown(i)}.
+Explain why the monitor needs no explicit mutex.
+
+
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

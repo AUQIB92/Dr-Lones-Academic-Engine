@@ -1,0 +1,69 @@
+% =============================================================================
+% CompetitiveExam/CS502/13-classical-problems-monitors-questions.tex
+% @@DOCTITLE@@
+%
+% Student-facing --- NO answers. Answer key: 13-classical-problems-monitors-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/13-classical-problems-monitors.tex and Notes/CS502/13-classical-problems-monitors-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 13-classical-problems-monitors-questions.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{13.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 13: Classical Concurrency Problems and Monitors\
+\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT = Numerical Answer Type. \emph{All questions are original, written in the GATE pattern; none is claimed to be a past-year question.}
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A monitor provides:
+\begin{enumerate}
+  \item[(A)] an implicit lock around its methods \quad (B) a counting semaphore \quad (C) lock-free updates \quad (D) a network channel
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A condition-variable \texttt{signal} with no waiter:
+\begin{enumerate}
+  \item[(A)] is lost \quad (B) is stored for later \quad (C) blocks the signaller \quad (D) increments a counter
+\end{enumerate}
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} In the first readers--writers solution, which side can starve?
+\begin{enumerate}
+  \item[(A)] readers \quad (B) writers \quad (C) neither \quad (D) both equally
+\end{enumerate}
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} The second readers--writers variant gives priority to:
+\begin{enumerate}
+  \item[(A)] readers \quad (B) writers \quad (C) the process with the largest ID \quad (D) neither
+\end{enumerate}
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} The naive dining-philosophers solution deadlocks because:
+\begin{enumerate}
+  \item[(A)] forks are not mutually exclusive \quad (B) each holds the left fork and waits for the right, forming a cycle \quad (C) a monitor is missing \quad (D) the table is too small
+\end{enumerate}
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A capacity-4 buffer starts empty. Producer inserts 3; consumer removes 1; producer inserts 2. The final value of \texttt{empty} is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} For a capacity-5 buffer, the initial values \texttt{empty + full + mutex} sum to \underline{\hspace{2cm}}.
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} In the naive dining solution, the number of forks held when all five philosophers deadlock is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} Four readers are inside the first readers--writers solution. \texttt{read\_count} is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A monitor buffer has capacity 8 and \texttt{count = 8}. A producer calls \texttt{produce}; it blocks on \texttt{full}. The value of \texttt{count} when it blocks is \underline{\hspace{2cm}}.
+\end{enumerate}
+\end{document}

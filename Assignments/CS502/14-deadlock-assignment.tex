@@ -1,0 +1,74 @@
+% =============================================================================
+% Assignments/CS502/14-deadlock-assignment.tex
+% Assignment 14: Deadlock
+%
+% Student set --- NO answers. Solution key: 14-deadlock-solutions.tex (gitignored, never published).
+% Source of truth: Slides/CS502/14-deadlock.tex and Notes/CS502/14-deadlock-notes.tex.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 14-deadlock-assignment.tex (x3)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{14.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 14: Deadlock}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before the deadline if you need an extension (see the course policy).
+
+\noindent Answer every question. For numerical work, show the trace, table, or schedule; a bare final number earns partial credit only.
+
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~7 \S7.1--7.7 (pp.~283--306); Stallings, Ch.~6 \S6.1--6.5.
+
+\section{Conceptual}
+
+\textbf{Q1.} State the four necessary conditions for deadlock. Explain why a cycle in a
+resource-allocation graph is necessary and sufficient with single-instance resources, but only
+necessary with multiple instances.
+
+\textbf{Q2.} Distinguish prevention, avoidance, detection, and recovery. For each, name the
+information the OS needs and the price it pays.
+
+\section{Numerical}
+
+\textbf{Q3.} A system has resources A = 10, B = 5, C = 7 and the state below. Compute \texttt{Need},
+then run the safety algorithm and give a safe sequence.
+\begin{center}
+\begin{tabular}{l|ccc|ccc}
+ & \multicolumn{3}{c|}{Allocation} & \multicolumn{3}{c}{Max}\\
+Process & A & B & C & A & B & C \\ \hline
+P0 & 0 & 1 & 0 & 7 & 5 & 3\\
+P1 & 2 & 0 & 0 & 3 & 2 & 2\\
+P2 & 3 & 0 & 2 & 9 & 0 & 2\\
+P3 & 2 & 1 & 1 & 2 & 2 & 2\\
+P4 & 0 & 0 & 2 & 4 & 3 & 3\\
+\end{tabular}
+\end{center}
+\texttt{Available = (3,3,2)}.
+
+\textbf{Q4.} Using the state in Q3: (a) is P1's request (1,0,2) safe? (b) is P4's request (3,3,0)
+safe? Show the checks and the resulting \texttt{Available} for each.
+
+\section{Design}
+
+\textbf{Q5.} A database server runs transactions that lock rows in arbitrary order. Design a
+deadlock strategy: (a) a prevention rule that is practical, (b) a detection method suitable for
+single-instance row locks, and (c) a recovery policy that avoids starving the same transaction.
+Justify each choice in two sentences.
+
+
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

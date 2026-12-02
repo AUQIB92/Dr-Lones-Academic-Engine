@@ -1,0 +1,69 @@
+% =============================================================================
+% CompetitiveExam/CS502/12-semaphore-patterns-ipc-questions.tex
+% @@DOCTITLE@@
+%
+% Student-facing --- NO answers. Answer key: 12-semaphore-patterns-ipc-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/12-semaphore-patterns-ipc.tex and Notes/CS502/12-semaphore-patterns-ipc-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 12-semaphore-patterns-ipc-questions.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{12.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 12: Semaphore Patterns and Inter-Process Communication\
+\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT = Numerical Answer Type. \emph{All questions are original, written in the GATE pattern; none is claimed to be a past-year question.}
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} After \texttt{pipe(fd)}, the write end is:
+\begin{enumerate}
+  \item[(A)] \texttt{fd[0]} \quad (B) \texttt{fd[1]} \quad (C) both \quad (D) neither
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} Shared memory requires explicit synchronization because:
+\begin{enumerate}
+  \item[(A)] the kernel forbids concurrent reads \quad (B) it is slower than a pipe \quad (C) the kernel is not in the access path \quad (D) it cannot be mapped
+\end{enumerate}
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} Zero-capacity message passing forces:
+\begin{enumerate}
+  \item[(A)] a rendezvous between sender and receiver \quad (B) unbounded buffering \quad (C) datagram loss \quad (D) broadcast
+\end{enumerate}
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} Which socket type gives a reliable, ordered byte stream?
+\begin{enumerate}
+  \item[(A)] UDP \quad (B) TCP \quad (C) raw IP \quad (D) ICMP
+\end{enumerate}
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A message queue differs from a pipe because it:
+\begin{enumerate}
+  \item[(A)] preserves message boundaries and supports typed messages \quad (B) is always faster \quad (C) works only between parent and child \quad (D) cannot block
+\end{enumerate}
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} \texttt{printers = 3}. Seven jobs each call one \texttt{wait}. The number that block immediately is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A barrier waits for 6 processes. Just before the last process arrives, the number already blocked is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A pipe holds 4096 bytes. A writer tries to write 10{,}000 bytes before any read. The number of bytes buffered is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A 1 GB region is passed through shared memory. The number of kernel copies of the payload is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} Three messages are sent to a queue and one is received. The number left in the queue is \underline{\hspace{2cm}}.
+\end{enumerate}
+\end{document}

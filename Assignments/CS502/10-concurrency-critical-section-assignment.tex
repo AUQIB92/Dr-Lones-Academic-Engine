@@ -1,0 +1,72 @@
+% =============================================================================
+% Assignments/CS502/10-concurrency-critical-section-assignment.tex
+% Assignment 10: Concurrency and the Critical-Section Problem
+%
+% Student set --- NO answers. Solution key: 10-concurrency-critical-section-solutions.tex (gitignored, never published).
+% Source of truth: Slides/CS502/10-concurrency-critical-section.tex and Notes/CS502/10-concurrency-critical-section-notes.tex.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 10-concurrency-critical-section-assignment.tex (x3)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{10.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 10: Concurrency and the Critical-Section Problem}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before the deadline if you need an extension (see the course policy).
+
+\noindent Answer every question. For numerical work, show the trace, table, or schedule; a bare final number earns partial credit only.
+
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~6 \S6.1--6.3 (pp.~225--231); Stallings, Ch.~5 \S5.1 and App.~A \S A.1.
+
+\section{Conceptual}
+
+\textbf{Q1.} (a) Define a \emph{race condition} and a \emph{critical section}. (b) In the fragment
+\texttt{if (count > 0) count = count - 1;}, identify the critical section and explain why the
+\texttt{if} test alone is not enough. (c) Explain why a single C statement can race even though it
+looks atomic. (d) State the three requirements any critical-section protocol must satisfy.
+
+\textbf{Q2.} For each broken protocol, name the requirement it violates and give a two-process
+schedule that exposes the failure:
+(a) strict alternation with a shared \texttt{turn};
+(b) a single \texttt{lock} variable tested and then set;
+(c) disabling interrupts on a four-core machine.
+
+\section{Numerical}
+
+\textbf{Q3.} Two processes each execute \texttt{x = x + 1} three times. \texttt{x} starts at 0 and
+each statement is three atomic machine steps (load, add, store). (a) List every possible final value
+of \texttt{x}. (b) Give the minimum and maximum. (c) Draw one interleaving that produces the minimum.
+
+\textbf{Q4.} Peterson's solution has \texttt{flag[0]}, \texttt{flag[1]}, and \texttt{turn}. For each
+state, say who enters and who waits:
+(a) \texttt{flag = (T,F)}, \texttt{turn = 1};
+(b) \texttt{flag = (T,T)}, \texttt{turn = 0};
+(c) \texttt{flag = (T,T)}, \texttt{turn = 1}.
+Justify each answer from the wait condition.
+
+\section{Design}
+
+\textbf{Q5.} A ticket counter has two clerks. Each clerk runs the same function, which reads
+\texttt{seats}, checks it, and decrements it. Using only two shared variables (one per clerk and one
+tie-breaker), design an entry/exit protocol that gives mutual exclusion, progress, and bounded
+waiting. Give the code, then prove each property in two or three sentences. Finish by stating one
+reason the protocol does not scale to five clerks.
+
+
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}
