@@ -1,0 +1,52 @@
+% =============================================================================
+% CompetitiveExam/CS502/14-deadlock-answers.tex
+% @@DOCTITLE@@
+%
+% ANSWER KEY. All questions are Original (GATE-pattern).
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/14-deadlock.tex and Notes/CS502/14-deadlock-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 14-deadlock-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{14.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 14: Deadlock\
+\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(C).} Starvation is a fairness failure, not one of the four conditions.
+
+\item[\textbf{Q2}] \textbf{(A).} With one instance, every edge in the cycle is a real wait that no free instance can break.
+
+\item[\textbf{Q3}] \textbf{(B).} A free instance outside the cycle can let a process finish and break it.
+
+\item[\textbf{Q4}] \textbf{(A).} A safe state cannot deadlock; it may still starve a process.
+
+\item[\textbf{Q5}] \textbf{(B).} The edge points from the waiter to the holder.
+
+\item[\textbf{Q6}] \textbf{4.} $3(2-1)+1 = 4$.
+
+\item[\textbf{Q7}] \textbf{9.} $4(3-1)+1 = 9$.
+
+\item[\textbf{Q8}] \textbf{2.} $3 - 1 = 2$.
+
+\item[\textbf{Q9}] \textbf{1.} P1's request (0,0) fits, so P1 finishes first.
+
+\item[\textbf{Q10}] \textbf{2.} $3 - 1 = 2$.
+\end{enumerate}
+\end{document}

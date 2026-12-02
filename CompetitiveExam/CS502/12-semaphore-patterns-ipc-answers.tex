@@ -1,0 +1,52 @@
+% =============================================================================
+% CompetitiveExam/CS502/12-semaphore-patterns-ipc-answers.tex
+% @@DOCTITLE@@
+%
+% ANSWER KEY. All questions are Original (GATE-pattern).
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/12-semaphore-patterns-ipc.tex and Notes/CS502/12-semaphore-patterns-ipc-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 12-semaphore-patterns-ipc-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{12.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 12: Semaphore Patterns and Inter-Process Communication\
+\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(B).} \texttt{fd[1]} writes, \texttt{fd[0]} reads.
+
+\item[\textbf{Q2}] \textbf{(C).} After the mapping, reads and writes are ordinary memory accesses, so two writers can race.
+
+\item[\textbf{Q3}] \textbf{(A).} The sender must wait until the receiver is ready.
+
+\item[\textbf{Q4}] \textbf{(B).} TCP provides reliable, ordered delivery; UDP does not.
+
+\item[\textbf{Q5}] \textbf{(A).} A queue keeps message boundaries and types; a pipe is a byte stream.
+
+\item[\textbf{Q6}] \textbf{4.} Three pass, four wait for a printer.
+
+\item[\textbf{Q7}] \textbf{5.} Five have arrived and are waiting; the sixth releases them.
+
+\item[\textbf{Q8}] \textbf{4096.} The pipe buffer fills; the writer blocks.
+
+\item[\textbf{Q9}] \textbf{0.} The payload is mapped, not copied through the kernel.
+
+\item[\textbf{Q10}] \textbf{2.} Three sent minus one received.
+\end{enumerate}
+\end{document}

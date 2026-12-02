@@ -1,0 +1,69 @@
+% =============================================================================
+% CompetitiveExam/CS502/14-deadlock-questions.tex
+% @@DOCTITLE@@
+%
+% Student-facing --- NO answers. Answer key: 14-deadlock-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/14-deadlock.tex and Notes/CS502/14-deadlock-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 14-deadlock-questions.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{14.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 14: Deadlock\
+\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT = Numerical Answer Type. \emph{All questions are original, written in the GATE pattern; none is claimed to be a past-year question.}
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} Which is \textbf{NOT} one of the four necessary conditions for deadlock?
+\begin{enumerate}
+  \item[(A)] Mutual exclusion \quad (B) Hold and wait \quad (C) Starvation \quad (D) Circular wait
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} With one instance per resource, a cycle in the RAG is:
+\begin{enumerate}
+  \item[(A)] necessary and sufficient for deadlock \quad (B) necessary but not sufficient \quad (C) sufficient but not necessary \quad (D) unrelated
+\end{enumerate}
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} With multiple instances, a RAG cycle is:
+\begin{enumerate}
+  \item[(A)] sufficient \quad (B) necessary but not sufficient \quad (C) impossible \quad (D) irrelevant
+\end{enumerate}
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A safe state guarantees:
+\begin{enumerate}
+  \item[(A)] no deadlock \quad (B) no starvation \quad (C) maximum throughput \quad (D) no context switches
+\end{enumerate}
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} In a wait-for graph, an edge $P_i \to P_j$ means:
+\begin{enumerate}
+  \item[(A)] P$_i$ holds a resource P$_j$ wants \quad (B) P$_i$ waits for a resource P$_j$ holds \quad (C) P$_i$ and P$_j$ share a resource \quad (D) P$_i$ has finished
+\end{enumerate}
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} Three processes each need at most 2 instances of one resource. The minimum instances that prevent deadlock are \underline{\hspace{2cm}}.
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} Four processes each need at most 3 instances. The minimum instances that prevent deadlock are \underline{\hspace{2cm}}.
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} \texttt{Max = (5,3)}, \texttt{Allocation = (2,1)}. \texttt{Need} for the second resource is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} \texttt{Available = (0,0)}; P1 holds (1,1) and requests (0,0). In the first scan of the detection algorithm, the number of processes that can finish is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} \texttt{Available = (3,3,2)}. P1 requests (1,0,2) and the request is granted. The new \texttt{Available} for resource A is \underline{\hspace{2cm}}.
+\end{enumerate}
+\end{document}

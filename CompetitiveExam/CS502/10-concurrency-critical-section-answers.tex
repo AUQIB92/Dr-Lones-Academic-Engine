@@ -1,0 +1,52 @@
+% =============================================================================
+% CompetitiveExam/CS502/10-concurrency-critical-section-answers.tex
+% @@DOCTITLE@@
+%
+% ANSWER KEY. All questions are Original (GATE-pattern).
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/10-concurrency-critical-section.tex and Notes/CS502/10-concurrency-critical-section-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 10-concurrency-critical-section-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{10.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 10: Concurrency and the Critical-Section Problem\
+\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(B).} A race is defined by interleaving-dependent access to shared data.
+
+\item[\textbf{Q2}] \textbf{(D).} Atomicity of C statements is not a requirement; in fact the lack of it is the problem. The three requirements are mutual exclusion, progress, and bounded waiting.
+
+\item[\textbf{Q3}] \textbf{(B).} Interrupt control is per-CPU; another core still runs and reaches the shared variable.
+
+\item[\textbf{Q4}] \textbf{(B).} If the other process is in its remainder section, the process whose turn it is not cannot enter even though the section is free.
+
+\item[\textbf{Q5}] \textbf{(B).} Peterson's proof and variables encode exactly two contenders; the bakery algorithm generalizes it.
+
+\item[\textbf{Q6}] \textbf{2.} The possible final values are 1 (one lost update) and 2 (serial), so there are two.
+
+\item[\textbf{Q7}] \textbf{3.} The values are 1, 2, and 3.
+
+\item[\textbf{Q8}] \textbf{1.} Two updates can be lost; the last store leaves 1.
+
+\item[\textbf{Q9}] \textbf{0.} P0's wait condition is false because \texttt{turn = 0}; P1 sees \texttt{turn == 0} and waits.
+
+\item[\textbf{Q10}] \textbf{13.} If P2's store lands last, the value is 13; the lost P1 update is the minimum.
+\end{enumerate}
+\end{document}

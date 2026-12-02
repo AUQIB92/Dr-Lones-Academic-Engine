@@ -1,0 +1,75 @@
+% =============================================================================
+% CompetitiveExam/CS502/10-concurrency-critical-section-questions.tex
+% @@DOCTITLE@@
+%
+% Student-facing --- NO answers. Answer key: 10-concurrency-critical-section-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/10-concurrency-critical-section.tex and Notes/CS502/10-concurrency-critical-section-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 10-concurrency-critical-section-questions.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{10.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 10: Concurrency and the Critical-Section Problem\
+\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT = Numerical Answer Type. \emph{All questions are original, written in the GATE pattern; none is claimed to be a past-year question.}
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A race condition is best defined as:
+\begin{enumerate}
+  \item[(A)] a compiler error caused by two threads
+  \item[(B)] a result that depends on the interleaving of accesses to shared data
+  \item[(C)] a deadlock between two processes
+  \item[(D)] a hardware interrupt arriving during a critical section
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} Which is \textbf{NOT} a requirement for a critical-section solution?
+\begin{enumerate}
+  \item[(A)] Mutual exclusion \quad (B) Progress \quad (C) Bounded waiting \quad (D) Atomicity of every C statement
+\end{enumerate}
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} Disabling interrupts fails as a general mutual-exclusion solution on a multicore machine because:
+\begin{enumerate}
+  \item[(A)] interrupts cannot be disabled in hardware
+  \item[(B)] another CPU can still access the shared variable
+  \item[(C)] it makes every process wait forever
+  \item[(D)] it violates bounded waiting but not mutual exclusion
+\end{enumerate}
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} Strict alternation with a single \texttt{turn} variable violates:
+\begin{enumerate}
+  \item[(A)] mutual exclusion \quad (B) progress \quad (C) atomicity \quad (D) nothing
+\end{enumerate}
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} Peterson's solution is designed for:
+\begin{enumerate}
+  \item[(A)] any number of processes \quad (B) exactly two processes \quad (C) kernel threads only \quad (D) multicore only
+\end{enumerate}
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} Two processes each execute \texttt{x = x + 1} once, starting from 0. The number of distinct possible final values of \texttt{x} is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} Three processes each execute \texttt{x = x + 1} once. Starting from 0, the number of distinct possible final values is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} Three processes each execute \texttt{x = x + 1} once, starting from 0. The minimum possible final value is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} In Peterson's solution, both flags are true and \texttt{turn = 0}. The process that enters the critical section is P\underline{\hspace{1cm}}.
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} \texttt{x = 10}. P1 executes \texttt{x = x + 5}; P2 executes \texttt{x = x + 3}. Both read 10 before either stores. The minimum possible final value is \underline{\hspace{2cm}}.
+\end{enumerate}
+\end{document}

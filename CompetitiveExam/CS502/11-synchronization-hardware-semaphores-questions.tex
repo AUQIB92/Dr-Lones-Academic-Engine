@@ -1,0 +1,69 @@
+% =============================================================================
+% CompetitiveExam/CS502/11-synchronization-hardware-semaphores-questions.tex
+% @@DOCTITLE@@
+%
+% Student-facing --- NO answers. Answer key: 11-synchronization-hardware-semaphores-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/11-synchronization-hardware-semaphores.tex and Notes/CS502/11-synchronization-hardware-semaphores-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 11-synchronization-hardware-semaphores-questions.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{11.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 11: Synchronization Hardware and Semaphores\
+\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT = Numerical Answer Type. \emph{All questions are original, written in the GATE pattern; none is claimed to be a past-year question.}
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} \texttt{test\_and\_set(target)} returns:
+\begin{enumerate}
+  \item[(A)] the new value it wrote \quad (B) the old value before setting \quad (C) always true \quad (D) nothing
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} \texttt{compare\_and\_swap(v, expected, new)} writes \texttt{new} only when:
+\begin{enumerate}
+  \item[(A)] \texttt{*v == new} \quad (B) \texttt{*v == expected} \quad (C) always \quad (D) never
+\end{enumerate}
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} On a single CPU, a process spinning on a lock held by a ready process can:
+\begin{enumerate}
+  \item[(A)] speed up the holder \quad (B) starve the holder until a timer interrupt \quad (C) violate mutual exclusion \quad (D) corrupt the lock
+\end{enumerate}
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} Compared with a mutex, a binary semaphore:
+\begin{enumerate}
+  \item[(A)] has an owner \quad (B) has no owner and may be signalled by another process \quad (C) cannot block \quad (D) is always counting
+\end{enumerate}
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} Two semaphores \texttt{S = Q = 1}. P0 takes S then Q; P1 takes Q then S. The result is:
+\begin{enumerate}
+  \item[(A)] starvation \quad (B) deadlock by circular wait \quad (C) a race on S \quad (D) no problem
+\end{enumerate}
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A counting semaphore is 5. After 6 \texttt{wait} and 3 \texttt{signal} operations, its value is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A counting semaphore is 2. After 5 \texttt{wait} operations, its value is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} RR uses quantum 4 ms and a context switch costs 1 ms. For CPU-bound processes, the percentage of useful CPU time is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} 100 threads each perform one atomic increment on a shared counter starting at 0. The final value is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A TAS lock starts false. P1 enters; P2 and P3 are waiting. The number of processes spinning is \underline{\hspace{2cm}}.
+\end{enumerate}
+\end{document}

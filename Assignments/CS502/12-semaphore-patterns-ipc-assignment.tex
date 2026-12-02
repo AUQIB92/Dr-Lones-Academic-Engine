@@ -1,0 +1,64 @@
+% =============================================================================
+% Assignments/CS502/12-semaphore-patterns-ipc-assignment.tex
+% Assignment 12: Semaphore Patterns and Inter-Process Communication
+%
+% Student set --- NO answers. Solution key: 12-semaphore-patterns-ipc-solutions.tex (gitignored, never published).
+% Source of truth: Slides/CS502/12-semaphore-patterns-ipc.tex and Notes/CS502/12-semaphore-patterns-ipc-notes.tex.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 12-semaphore-patterns-ipc-assignment.tex (x3)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{12.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 12: Semaphore Patterns and Inter-Process Communication}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before the deadline if you need an extension (see the course policy).
+
+\noindent Answer every question. For numerical work, show the trace, table, or schedule; a bare final number earns partial credit only.
+
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~3 \S3.4--3.6 (pp.~116--140) and Ch.~6 \S6.5 (pp.~234--239); Stallings, Ch.~5 \S5.5; Bovet \& Cesati, Ch.~19.
+
+\section{Conceptual}
+
+\textbf{Q1.} (a) Define the multiplex pattern and give one concrete use. (b) Define a barrier and
+give one concrete use. (c) Why is a barrier harder to implement than a mutex?
+
+\textbf{Q2.} Contrast shared memory and message passing on four axes: speed, kernel involvement,
+protection, and network reach. Then define direct versus indirect naming, blocking versus non-blocking
+send, and zero versus bounded versus unbounded buffering.
+
+\section{Numerical}
+
+\textbf{Q3.} A counting semaphore \texttt{printers = 3} guards three printers. Seven jobs each execute
+one \texttt{wait} and one \texttt{signal}. (a) How many jobs pass immediately? (b) How many block?
+(c) What is the final value? (d) What is the maximum number of jobs inside at once?
+
+\textbf{Q4.} A pipe holds 4096 bytes. A writer tries to write 10{,}000 bytes before the reader reads.
+(a) How many bytes are buffered? (b) How many bytes has the writer not yet written? (c) If the reader
+then reads 1000 bytes, how many more bytes can the writer add before blocking again?
+
+\section{Design}
+
+\textbf{Q5.} A three-process simulation needs a barrier: no process may start step $k+1$ until all
+three finish step $k$. Design it with one mutex, one counter, and one semaphore. Give the code, trace
+the three arrivals, and identify the bug in the common variant that calls \texttt{signal(barrier)}
+once instead of three times.
+
+
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}
