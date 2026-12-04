@@ -1,0 +1,1623 @@
+% CS301 Week 12 -- Graph representations (adjacency matrix/list); graph
+% vocabulary (paths, cycles, trees, spanning trees, components, Euler's
+% formula); BFS and DFS with applications; minimum spanning trees (Prim,
+% Kruskal); Dijkstra's single-source shortest paths; course review.
+% Difficulty: intro (course-wide default per knowledge-base-CS301.md).
+% FINAL week: closes the course and pays off the expression-processor thread.
+%
+% Page-grounded in Sedgewick2011 Ch. 4 -- section starts verified from the
+% book's own Contents: 4.1 Undirected Graphs p.518, 4.2 Directed Graphs p.566,
+% 4.3 Minimum Spanning Trees p.604, 4.4 Shortest Paths p.638. Cited at
+% section granularity (section-start pages only, per the index's caution).
+% Karumanchi2017 Ch. 9 (Graph Algorithms, pp. 426-503 PDF) and Ch. 8
+% (Disjoint Sets, pp. 409-425 PDF) are chapter-range verified; cited that way.
+% Horowitz & Sahni Ch. 6 and Aho-Hopcroft-Ullman Ch. 6-7 are chapter-level
+% attribution only (not indexed) -- no page numbers are asserted for them.
+% Wirth2004 has NO graph coverage (its index says so) and is not cited here.
+%
+% Handoff: Week 11 closed on "a tree is a graph with no cycles and one root."
+% This deck opens by paying that off (a root is a drawing choice, not a
+% property of the graph) and closes the course: the calculator's pipeline is
+% itself a DAG, plus a how-to-choose-a-data-structure review table.
+%
+% Every trace below was re-derived mechanically (Kruskal, Prim, Dijkstra, BFS,
+% DFS all verified by exhaustive/algorithmic recomputation). All 29 spanning
+% trees of the running graph were enumerated: minimum 19, next 22, so the MST
+% is unique despite the repeated weight 5.
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS301}
+
+% Graph-drawing styles. Every node declares an explicit minimum size (P1), and
+% every diagram carries a coordinate-map comment (P2).
+\tikzset{
+  gnode/.style   = {circle, draw=primary-blue, fill=light-bg,
+                    minimum size=0.70cm, inner sep=0pt, font=\small},
+  gnodeg/.style  = {circle, draw=primary-gold, line width=1.2pt,
+                    fill=highlight-yellow!30, minimum size=0.70cm,
+                    inner sep=0pt, font=\small},
+  gnodesm/.style = {circle, draw=primary-blue, fill=light-bg,
+                    minimum size=0.58cm, inner sep=0pt, font=\scriptsize},
+  gnodesmg/.style= {circle, draw=primary-gold, line width=1pt,
+                    fill=highlight-yellow!30, minimum size=0.58cm,
+                    inner sep=0pt, font=\scriptsize},
+  gedge/.style   = {draw=neutral, thick},
+  gtree/.style   = {draw=primary-blue, line width=1.5pt},
+  gback/.style   = {draw=primary-gold, line width=1.2pt, dashed},
+  glight/.style  = {draw=neutral!45, line width=0.7pt},
+  glabel/.style  = {font=\scriptsize, text=jet, fill=white, inner sep=1pt},
+  gkeydot/.style = {rectangle, rounded corners=1pt, draw=primary-gold,
+                    fill=highlight-yellow!30, minimum width=0.46cm,
+                    minimum height=0.28cm, inner sep=0pt, font=\tiny,
+                    text=jet},
+  gcell/.style   = {draw=primary-blue, fill=light-bg, minimum width=0.62cm,
+                    minimum height=0.50cm, inner sep=0pt, font=\scriptsize},
+  gslot/.style   = {draw=primary-gold, fill=highlight-yellow!30,
+                    minimum width=0.52cm, minimum height=0.50cm,
+                    inner sep=0pt, font=\scriptsize},
+  gbox/.style    = {draw=primary-blue, fill=light-bg, rounded corners=2pt,
+                    minimum height=0.60cm, text width=2.30cm,
+                    align=center, font=\scriptsize, inner sep=2pt}
+}
+
+% The running graph: six vertices 0..5. Coordinates fixed once, reused by every
+% diagram in the deck so students recognise the same picture.
+%   0 (-3.6, 0) | 1 (-1.6, 1.4) | 2 (-1.6,-1.4)
+%   3 ( 0.6, 1.4) | 4 ( 0.6,-1.4) | 5 ( 2.6, 0)
+\newcommand{\sixnodes}{%
+  \node[gnode] (g0) at (-3.6,0.0)  {0};%
+  \node[gnode] (g1) at (-1.6,1.4)  {1};%
+  \node[gnode] (g2) at (-1.6,-1.4) {2};%
+  \node[gnode] (g3) at (0.6,1.4)   {3};%
+  \node[gnode] (g4) at (0.6,-1.4)  {4};%
+  \node[gnode] (g5) at (2.6,0.0)   {5};%
+}
+% \gew{from}{to}{weight}{label direction}{edge style}
+\newcommand{\gew}[5]{\draw[#5] (g#1) -- node[midway,#4,glabel] {#3} (g#2);}
+
+\title{Connections}
+\subtitle{Week 12 --- Graphs: Traversal, MST \& Shortest Paths}
+\author[Dr. Auqib Hamid Lone]{\textbf{Dr. Auqib Hamid Lone}}
+\institute[GCET Ganderbal]{PCC CS-301: Data Structures\\GCET, Ganderbal}
+\date[Week 12]{\small Week 12}
+
+\begin{document}
+
+\frame{\titlepage}
+
+% =============================================================================
+% ACT 0 --- MOTIVATION + HANDOFF
+% =============================================================================
+\section{Motivation and the Handoff}
+
+\begin{frame}{Today's Six Questions}
+  \begin{enumerate}
+    \item What is a graph, and how is it different from the trees we just
+      built?
+    \item How do we store a graph in a computer --- and which store is right?
+    \item How do we visit every vertex, and how fast can we do it?
+    \item What is the cheapest way to connect \emph{everything}?
+    \item What is the cheapest way to get from one vertex to another?
+    \item Twelve weeks of structures: which one do you reach for, and when?
+  \end{enumerate}
+  \vspace{0.1cm}
+  \begin{exampleblock}{Plan}
+    Learn the vocabulary on one small graph. Then write that graph down two
+    ways. Then walk it two ways. Then optimise it two ways. One graph, six
+    questions --- we will not change the picture once.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Handoff: What Week 11 Left Open}
+  \begin{itemize}
+    \item Week 11 closed with a sentence worth taking literally:
+      \key{a tree is a graph with no cycles and one root.}
+    \item Today we delete the second half. A \emph{graph} may have cycles,
+      many paths between the same pair, no root, and disconnected pieces.
+    \item A \key{root} is a choice of drawing, not a property of the graph.
+      The same tree drawn from another vertex is the same tree.
+    \item What trees could not answer, and graphs can:
+      \begin{itemize}
+        \item the cheapest network that connects six buildings;
+        \item the fastest route from one building to another;
+        \item the order in which a set of dependent jobs may run.
+      \end{itemize}
+    \item New words today: \key{vertex}, \key{edge}, \key{degree},
+      \key{path}, \key{cycle}, \key{connected}, \key{spanning tree}.
+  \end{itemize}
+  \muted{Trees become a special case today, not a separate topic. Every tree
+    is a graph; almost nothing we say about graphs is true of every tree.}
+\end{frame}
+
+\begin{frame}{One Graph, Six Stories}
+  \begin{center}
+  {\footnotesize
+  \begin{tabular}{l l l}
+    \toprule
+    \textbf{situation} & \textbf{vertices} & \textbf{edges} \\
+    \midrule
+    campus fibre cable       & six buildings      & possible cable runs \\
+    route planner            & road junctions     & road segments \\
+    web crawler              & pages              & links \\
+    build system             & compilation jobs   & ``needs output of'' \\
+    social network           & people             & ``knows'' \\
+    the calculator (Weeks 3--11) & processing stages & intermediate results \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.1cm}
+  \begin{itemize}
+    \item In every row, the \emph{shape} of the connections decides what we
+      can compute and what it costs.
+    \item So the first job is always the same: draw the graph, count its
+      vertices $n$ and its edges $m$, then ask what you need to know.
+  \end{itemize}
+  \muted{Running application (Weeks 3--12): the calculator. Its pipeline of
+    stages is a graph, and Week 12 is where that becomes visible.}
+\end{frame}
+
+\transitionslide{A tree is a line that branches. A graph is a web.}
+
+% =============================================================================
+% ACT 1 --- VOCABULARY
+% =============================================================================
+\section{Graph Vocabulary}
+
+\sectiondivider{Section 1}{Vertices, Edges, and What They Make}
+
+\begin{frame}{What Is a Graph?}
+  \begin{block}{Definition --- graph}
+    A \key{graph} $G = (V,E)$ is a set $V$ of \key{vertices} and a set $E$ of
+    \key{edges}; each edge joins two vertices. Write $|V| = n$ and
+    $|E| = m$.
+  \end{block}
+  \begin{center}
+    % Coordinate map: 0 (-3.6,0); 1 (-1.6,1.4); 2 (-1.6,-1.4);
+    % 3 (0.6,1.4); 4 (0.6,-1.4); 5 (2.6,0). Node size 0.70 cm.
+    % Weights 4,8,5,2,3,7,9,5 on 0-1,0-2,1-3,2-3,2-4,3-4,3-5,4-5.
+    \begin{tikzpicture}[scale=0.86, transform shape]
+      \sixnodes
+      \gew{0}{1}{4}{above left}{gedge}
+      \gew{0}{2}{8}{below left}{gedge}
+      \gew{1}{3}{5}{above}{gedge}
+      \gew{2}{3}{2}{above left}{gedge}
+      \gew{2}{4}{3}{below}{gedge}
+      \gew{3}{4}{7}{right}{gedge}
+      \gew{3}{5}{9}{above right}{gedge}
+      \gew{4}{5}{5}{below right}{gedge}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.15cm}
+  \footnotesize
+  \begin{itemize}
+    \item Here $n = 6$ vertices and $m = 8$ edges. The numbers on the edges
+      are \key{weights} (here, cable length in hundreds of metres).
+    \item The picture is not the graph: the same six vertices and eight edges
+      can be drawn a hundred ways. The sets $V$ and $E$ are the graph.
+  \end{itemize}
+  \muted{Definitions: \cite[\S4.1, p.~518]{Sedgewick2011_algorithms};
+    \cite[Ch.~9, pp.~426--503 (PDF)]
+    {Karumanchi2017_data_structures_algorithms_made_easy}.}
+\end{frame}
+
+\begin{frame}{Degree, and the Handshake Lemma}
+  \begin{itemize}
+    \item The \key{degree} $\deg(v)$ of a vertex is the number of edges that
+      touch it. (A loop would count twice; this course uses no loops.)
+    \item Read the degrees straight off the picture:
+  \end{itemize}
+  \begin{center}
+  {\footnotesize
+  \begin{tabular}{l c c c c c c c}
+    \toprule
+    vertex $v$   & 0 & 1 & 2 & 3 & 4 & 5 & total \\
+    \midrule
+    $\deg(v)$    & 2 & 2 & 3 & 4 & 3 & 2 & 16 \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \begin{block}{Handshake lemma}
+    For every graph, $\sum_{v \in V} \deg(v) = 2m$. Each edge has two ends,
+    so it is counted exactly twice.
+  \end{block}
+  \begin{itemize}
+    \item Check: $2+2+3+4+3+2 = 16 = 2 \times 8$ \good{$\checkmark$}
+    \item Two consequences worth memorising: the degree sum is always
+      \emph{even}, so the number of odd-degree vertices is even; and in a
+      directed graph in-degrees and out-degrees each sum to $m$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Directed or Undirected?}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \centering
+      % Coordinate map: 0 (-2.8,1.0); 1 (-1.4,-0.5); 2 (-4.0,-0.5);
+      % 3 (0.2,-0.5). Arrows 0->1, 1->2, 2->0, 1->3.
+      \begin{tikzpicture}[scale=1.0, transform shape]
+        \node[gnode] (d0) at (-2.8,1.0) {0};
+        \node[gnode] (d1) at (-1.4,-0.5) {1};
+        \node[gnode] (d2) at (-4.0,-0.5) {2};
+        \node[gnode] (d3) at (0.2,-0.5) {3};
+        \draw[-{Latex[length=2mm]}, neutral, thick] (d0) -- (d1);
+        \draw[-{Latex[length=2mm]}, neutral, thick] (d1) -- (d2);
+        \draw[-{Latex[length=2mm]}, neutral, thick] (d2) -- (d0);
+        \draw[-{Latex[length=2mm]}, neutral, thick] (d1) -- (d3);
+      \end{tikzpicture}\\[0.1cm]
+      {\scriptsize a \key{directed} graph (digraph)}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Undirected edge: a two-way street. Directed edge (an
+          \key{arc}): a one-way street.
+        \item Each vertex has an \key{in-degree} and \key{out-degree}:
+      \end{itemize}
+      \vspace{-0.1cm}
+      {\scriptsize
+      \begin{tabular}{l c c c c}
+        \toprule
+        vertex & 0 & 1 & 2 & 3 \\
+        \midrule
+        in  & 1 & 1 & 1 & 1 \\
+        out & 1 & 2 & 1 & 0 \\
+        \bottomrule
+      \end{tabular}}
+    \end{column}
+  \end{columns}
+  \vspace{0.15cm}
+  \begin{itemize}
+    \item Each row sums to $m = 4$: four arcs, four heads, four tails.
+    \item Everything today assumes an \key{undirected} graph unless a slide
+      says otherwise. Directed graphs return for one slide on ordering.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Paths, Walks, and Cycles}
+  \begin{center}
+    \begin{minipage}{0.48\textwidth}
+      \centering
+      % Same six-vertex layout, scoped to 0.78. Path 0-1-3-2 in blue.
+      \begin{tikzpicture}[scale=0.78, transform shape]
+        \sixnodes
+        \gew{0}{1}{4}{above left}{gtree}
+        \gew{1}{3}{5}{above}{gtree}
+        \gew{2}{3}{2}{above left}{gtree}
+        \gew{2}{4}{3}{below}{glight}
+        \gew{3}{4}{7}{right}{glight}
+        \gew{3}{5}{9}{above right}{glight}
+        \gew{4}{5}{5}{below right}{glight}
+        \gew{0}{2}{8}{below left}{glight}
+      \end{tikzpicture}\\[0.05cm]
+      {\scriptsize a path $0,1,3,2$ --- length 3}
+    \end{minipage}
+    \begin{minipage}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.78, transform shape]
+        \sixnodes
+        \gew{2}{3}{2}{above left}{gback}
+        \gew{3}{4}{7}{right}{gback}
+        \gew{2}{4}{3}{below}{gback}
+        \gew{0}{1}{4}{above left}{glight}
+        \gew{0}{2}{8}{below left}{glight}
+        \gew{1}{3}{5}{above}{glight}
+        \gew{3}{5}{9}{above right}{glight}
+        \gew{4}{5}{5}{below right}{glight}
+      \end{tikzpicture}\\[0.05cm]
+      {\scriptsize a cycle $2,3,4,2$ --- length 3}
+    \end{minipage}
+  \end{center}
+  \vspace{-0.1cm}
+  \footnotesize
+  \begin{itemize}
+    \item A \key{path} is a sequence of distinct vertices in which each
+      consecutive pair is an edge; its \key{length} is its edge count.
+    \item A \key{cycle} is a path that returns to its start, with at least
+      three edges. Our graph has cycles of length 3, 4 and 5.
+    \item There are several paths from 0 to 2: $0,2$ (length 1) and
+      $0,1,3,2$ (length 3). Which is ``best'' depends on what you measure.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Connected, and Connected Components}
+  \begin{center}
+    % Coordinate map: component A = {0,1,2} triangle on the left:
+    % 0 (-3.2,0.4), 1 (-3.2,-0.8), 2 (-4.4,-0.1).
+    % component B = {3,4,5,6}: 3 (0.9,0.5), 4 (2.0,0.5), 5 (3.1,0.5),
+    % 6 (2.0,-0.7). Edges 3-4, 4-5, 4-6. Node size 0.60 cm.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \node[gnodesm] (a0) at (-3.2,0.4)  {0};
+      \node[gnodesm] (a1) at (-3.2,-0.8) {1};
+      \node[gnodesm] (a2) at (-4.4,-0.1) {2};
+      \draw[gedge] (a0) -- (a1);
+      \draw[gedge] (a1) -- (a2);
+      \draw[gedge] (a2) -- (a0);
+      \node[gnodesm] (b3) at (0.9,0.5)  {3};
+      \node[gnodesm] (b4) at (2.0,0.5)  {4};
+      \node[gnodesm] (b5) at (3.1,0.5)  {5};
+      \node[gnodesm] (b6) at (2.0,-0.7) {6};
+      \draw[gedge] (b3) -- (b4);
+      \draw[gedge] (b4) -- (b5);
+      \draw[gedge] (b4) -- (b6);
+      \node[text=positive, font=\scriptsize] at (-3.2,-1.55) {\good{one component}};
+      \node[text=positive, font=\scriptsize] at (2.0,-1.55) {\good{another component}};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.1cm}
+  \footnotesize
+  \begin{block}{Definition --- connected, component}
+    A graph is \key{connected} if a path exists between every pair of
+    vertices. A \key{connected component} is a maximal connected piece.
+  \end{block}
+  \begin{itemize}
+    \item The picture has two components: $\{0,1,2\}$ and $\{3,4,5,6\}$.
+      Our weighted working graph is connected --- it has one component.
+    \item A single isolated vertex is a component of size 1. Finding the
+      components costs $\Theta(n+m)$ with either traversal, as we will see.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{A Tree Is a Graph With No Cycles}
+  \begin{itemize}
+    \item Week 11's trees are graphs with one extra promise. For a graph on
+      $n$ vertices, any two of these three force the third:
+      \begin{center}
+        \footnotesize
+        connected \quad$\cdot$\quad acyclic \quad$\cdot$\quad $m = n-1$
+      \end{center}
+    \item A \key{spanning tree} of a connected graph is a subgraph that is a
+      tree and contains all $n$ vertices. It has exactly $n-1$ edges here:
+      $5$ out of our $8$.
+    \item \good{That is the handoff paid off:} a root is not part of the
+      definition. It is where you happen to start drawing. A \emph{free}
+      tree becomes a rooted tree the moment you choose a vertex.
+  \end{itemize}
+  \begin{center}
+    % Coordinate map: same six vertices. Spanning tree edges 0-1, 1-3, 3-2,
+    % 2-4, 4-5 drawn bold; the other three edges pale.
+    \begin{tikzpicture}[scale=0.80, transform shape]
+      \sixnodes
+      \gew{0}{1}{4}{above left}{gtree}
+      \gew{1}{3}{5}{above}{gtree}
+      \gew{2}{3}{2}{above left}{gtree}
+      \gew{2}{4}{3}{below}{gtree}
+      \gew{4}{5}{5}{below right}{gtree}
+      \gew{0}{2}{8}{below left}{glight}
+      \gew{3}{4}{7}{right}{glight}
+      \gew{3}{5}{9}{above right}{glight}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2cm}
+  \footnotesize
+  \muted{Adding an edge to a spanning tree closes exactly one cycle;
+    deleting one edge of it disconnects the graph.}
+\end{frame}
+
+\begin{frame}{Euler's Formula for Planar Graphs}
+  \begin{block}{Theorem (Euler) --- hypotheses matter}
+    If a graph is \key{connected} and \key{planar} (drawable with no edge
+    crossings), then $n - m + f = 2$, where $f$ counts \key{faces}: the
+    regions the drawing cuts the plane into, \emph{including} the outside.
+  \end{block}
+  \begin{columns}[T]
+    \begin{column}{0.40\textwidth}
+      \centering
+      % Coordinate map: three inner faces marked f1 (0-1-3-2), f2 (2-3-4),
+      % f3 (3-4-5); the outside is f4. Label points chosen inside each face.
+      \begin{tikzpicture}[scale=0.66, transform shape]
+        \sixnodes
+        \gew{0}{1}{4}{above left}{gedge}
+        \gew{0}{2}{8}{below left}{gedge}
+        \gew{1}{3}{5}{above}{gedge}
+        \gew{2}{3}{2}{above left}{gedge}
+        \gew{2}{4}{3}{below}{gedge}
+        \gew{3}{4}{7}{right}{gedge}
+        \gew{3}{5}{9}{above right}{gedge}
+        \gew{4}{5}{5}{below right}{gedge}
+        \node[text=primary-gold, font=\scriptsize] at (-1.85,0.0) {$f_1$};
+        \node[text=primary-gold, font=\scriptsize] at (0.05,-0.35) {$f_2$};
+        \node[text=primary-gold, font=\scriptsize] at (1.65,-0.35) {$f_3$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Check on our graph: $n=6$, $m=8$, and $f=4$
+          (three inner faces plus the outside), so
+          $6 - 8 + 4 = 2$ \good{$\checkmark$}
+        \item Rearranged: $f = m - n + 2$.
+        \item Sanity check: a tree has $m = n-1$, so $f = 1$ --- only the
+          outside face. Correct: a tree encloses nothing.
+      \end{itemize}
+      \muted{Bonus fact (a standard GATE question): a simple planar graph
+        with $n \ge 3$ satisfies $m \le 3n-6$. Here $12 \ge 8$.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Check Yourself: Count on the Picture}
+  \begin{block}{Four one-line questions}
+    Answer from the definitions, not from memory.
+  \end{block}
+  \begin{enumerate}
+    \item $K_5$ is the complete graph on 5 vertices (every pair joined). How
+      many edges does it have?
+    \item A connected planar graph has $n = 8$ and $m = 12$. How many faces?
+    \item A tree has 20 vertices. How many edges? How many faces?
+    \item Our six-vertex graph: how many edges must be deleted to leave a
+      spanning tree?
+  \end{enumerate}
+  \muted{Answers. (1) Each of the 5 vertices has degree 4, so
+    $\sum \deg = 20 = 2m$, giving $m = 10$. (2) $f = m-n+2 = 12-8+2 = 6$.
+    (3) $m = n-1 = 19$ edges, and $f = 1$: a tree has no inner face.
+    (4) $m - (n-1) = 8 - 5 = 3$ edges.}
+\end{frame}
+
+% =============================================================================
+% ACT 2 --- REPRESENTATIONS
+% =============================================================================
+\section{Representations}
+
+\sectiondivider{Section 2}{Two Ways to Write a Graph Down}
+
+\begin{frame}{The Adjacency Matrix}
+  \begin{block}{Definition --- adjacency matrix}
+    Number the vertices $0,\dots,n-1$. Set $A[i][j] = 1$ when edge $i$--$j$
+    exists, and $0$ otherwise. Row $i$ lists the neighbours of $i$.
+  \end{block}
+  \begin{center}
+    % Coordinate map: 6x6 cell grid, cell 0.50 cm, centred at
+    % (j*0.54, -i*0.54) for i,j = 1..6; row/column headers in gold at x=0
+    % and y=0.54. A is symmetric because the graph is undirected.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \foreach \j/\v in {1/0,2/1,3/2,4/3,5/4,6/5}
+        \node[text=primary-gold, font=\scriptsize] at ({\j*0.54},0.54) {\v};
+      \foreach \i/\u in {1/0,2/1,3/2,4/3,5/4,6/5}
+        \node[text=primary-gold, font=\scriptsize] at (0,{-\i*0.54}) {\u};
+      \foreach \i/\row in {1/{0,1,1,0,0,0}, 2/{1,0,0,1,0,0},
+                           3/{1,0,0,1,1,0}, 4/{0,1,1,0,1,1},
+                           5/{0,0,1,1,0,1}, 6/{0,0,0,1,1,0}}{
+        \foreach \val [count=\j] in \row{
+          \ifnum\val=1
+            \node[draw=primary-blue, fill=primary-blue!25, minimum size=0.50cm,
+                  inner sep=0pt, font=\tiny] at ({\j*0.54},{-\i*0.54}) {1};
+          \else
+            \node[draw=neutral!30, fill=white, minimum size=0.50cm,
+                  inner sep=0pt, font=\tiny, text=neutral]
+                  at ({\j*0.54},{-\i*0.54}) {0};
+          \fi}}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.1cm}
+  \footnotesize
+  \begin{itemize}
+    \item Row sums are the degrees $2,2,3,4,3,2$: the handshake lemma again,
+      read off the rows.
+    \item Space is $\Theta(n^2)$ whatever $m$ is --- at $n = 10^6$ that is
+      $10^{12}$ cells, about one terabyte.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The Adjacency List}
+  \begin{block}{Definition --- adjacency list}
+    Keep one chain per vertex: \texttt{adj[v]} is the head of the list of
+    $v$'s neighbours. Every chain ends in \texttt{NULL}.
+  \end{block}
+  \begin{center}
+    % Coordinate map: row r at y = -0.62*r (r = 0..5); vertex slot at x = 0;
+    % chain cells at x = 0.96 + 0.95*(k-1); every chain ends in NULL.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \foreach \r/\vals in {0/{1,2}, 1/{0,3}, 2/{0,3,4},
+                            3/{1,2,4,5}, 4/{2,3,5}, 5/{3,4}}{
+        \node[gslot] at (0,{-\r*0.62}) {\r};
+        \draw[-{Latex[length=1.2mm]}, neutral]
+          (0.30,{-\r*0.62}) -- (0.62,{-\r*0.62});
+        \foreach \v [count=\k] in \vals{
+          \node[gcell] at ({0.96+(\k-1)*0.95},{-\r*0.62}) {\v};
+          \ifnum\k>1
+            \draw[-{Latex[length=1.2mm]}, neutral]
+              ({0.96+(\k-2)*0.95+0.33},{-\r*0.62}) --
+              ({0.96+(\k-1)*0.95-0.33},{-\r*0.62});
+          \fi}
+      }
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.1cm}
+  \footnotesize
+  \begin{itemize}
+    \item Count the cells: $6$ head slots $+ 16$ chain cells $= n + 2m$.
+      For an undirected graph every edge appears twice, once at each end.
+    \item You pay only for the edges that exist --- which is why real graphs,
+      where $m$ is usually close to $n$, are stored this way.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Matrix or List? The Trade-off}
+  \begin{center}
+  {\footnotesize
+  \begin{tabular}{l c c}
+    \toprule
+    \textbf{question} & \textbf{adjacency matrix} & \textbf{adjacency list} \\
+    \midrule
+    space                    & $\Theta(n^2)$      & $\Theta(n+m)$ \\
+    is $(u,v)$ an edge?      & $O(1)$ worst case  & $O(\deg u)$ \\
+    enumerate $u$'s neighbours & $\Theta(n)$      & $\Theta(\deg u)$ \\
+    BFS / DFS over all       & $\Theta(n^2)$      & $\Theta(n+m)$ \\
+    memory access pattern    & one array, friendly & pointer chasing \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{itemize}
+    \item $n = 1{,}000$, $m = 3{,}000$: the matrix needs $10^6$ cells; the
+      list needs $n + 2m = 7{,}000$. That is a factor of $140$.
+    \item \key{Dense} graph ($m$ close to $n^2$): the matrix wastes nothing
+      and answers edge queries in $O(1)$ --- use it.
+    \item \key{Sparse} graph ($m = O(n)$): the list is linear --- use it.
+      Almost every graph that comes from real data is sparse.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{The Adjacency List in C}
+  \scriptsize
+\begin{verbatim}
+#define MAXV 1000
+struct edge { int to; int w; struct edge *next; };
+struct edge *adj[MAXV];   /* adj[v] = head of v's neighbour chain */
+
+/* build one undirected edge u--v of weight w */
+struct edge *e = malloc(sizeof *e);
+e->to = v; e->w = w; e->next = adj[u]; adj[u] = e;   /* prepend to u */
+
+e = malloc(sizeof *e);
+e->to = u; e->w = w; e->next = adj[v]; adj[v] = e;   /* and to v */
+\end{verbatim}
+  \vspace{0.05cm}
+  \footnotesize
+  \begin{itemize}
+    \item Each \texttt{malloc} has a partner \texttt{free}: when you are
+      done with the graph, walk every chain and free every node (Week 1's
+      ownership rule, now repeated $2m$ times).
+    \item Prepending is $O(1)$ and needs no tail pointer, so the build is
+      $\Theta(n+m)$ --- the same order as the storage itself.
+  \end{itemize}
+\end{frame}
+
+\transitionslide{Visit everything once, in rings.}
+
+% =============================================================================
+% ACT 3 --- BREADTH-FIRST SEARCH
+% =============================================================================
+\section{Breadth-First Search}
+
+\sectiondivider{Section 3}{Breadth-First Search}
+
+\begin{frame}{Breadth-First Search: The Idea}
+  \begin{itemize}
+    \item BFS explores in \key{rings}: the source first, then everything one
+      edge away, then everything two edges away, and so on.
+    \item The engine is the queue from Week 5: discover at the \key{rear},
+      expand from the \key{front}. First discovered is first expanded.
+    \item Keep one array: \texttt{dist[v] = -1} until $v$ is discovered,
+      then \texttt{dist[v]} is the fewest edges from the source to $v$.
+    \item The invariant that makes it work: \emph{the queue never holds
+      vertices whose distances differ by more than one}. So we finish ring
+      $d$ before we start ring $d+1$.
+    \item Every vertex enters the queue at most once; every edge is examined
+      at most twice $\Rightarrow$ $\Theta(n+m)$ with adjacency lists.
+  \end{itemize}
+  \muted{Compare level-order traversal in Week 11: the same algorithm on a
+    tree. BFS is level order for graphs, where ``level'' is edge distance
+    from the start. \cite[\S4.1, p.~518]{Sedgewick2011_algorithms}.}
+\end{frame}
+
+\begin{frame}{BFS on Our Graph: Three Rings}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \centering
+      % Coordinate map: same six-vertex layout at scale 0.78. Dashed band
+      % separators placed at x = -2.45, -1.05, 1.45, clear of every node box
+      % (edges at +-3.25, +-1.95, 0.25, 0.95, 2.25) and of the weight labels
+      % at (-2.75, +-0.85), (-0.65, 0.15), (1.75, +-0.85).
+      \begin{tikzpicture}[scale=1.0, transform shape]
+        \foreach \x in {-2.45,-1.05,1.45}
+          \draw[dotted, neutral!45, line width=0.8pt] (\x,-2.15) -- (\x,1.95);
+        \sixnodes
+        \gew{0}{1}{4}{above left}{gtree}
+        \gew{0}{2}{8}{below left}{gtree}
+        \gew{1}{3}{5}{above}{gtree}
+        \gew{2}{4}{3}{below}{gtree}
+        \gew{3}{5}{9}{above right}{gtree}
+        \gew{2}{3}{2}{above left}{glight}
+        \gew{3}{4}{7}{right}{glight}
+        \gew{4}{5}{5}{below right}{glight}
+        \foreach \x/\t in {-3.4/0, -1.6/1, 0.6/2, 2.6/3}
+          \node[text=primary-gold, font=\scriptsize] at (\x,2.10) {$\delta=\t$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \scriptsize
+      \begin{tabular}{c c l}
+        \toprule
+        \textbf{step} & \textbf{dequeue} & \textbf{enqueue} \\
+        \midrule
+        1 & 0 & 1, 2 \\
+        2 & 1 & 3 \\
+        3 & 2 & 4 \\
+        4 & 3 & 5 \\
+        5 & 4 & --- \\
+        6 & 5 & --- \\
+        \bottomrule
+      \end{tabular}\\[0.15cm]
+      {\scriptsize ring $\delta=0$: $\{0\}$; $\delta=1$: $\{1,2\}$;
+        $\delta=2$: $\{3,4\}$; $\delta=3$: $\{5\}$.}
+    \end{column}
+  \end{columns}
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{itemize}
+    \item Visit order: $0,1,2,3,4,5$. Bold edges are the BFS tree.
+      The pale edges ($2$--$3$, $3$--$4$, $4$--$5$) join vertices already
+      discovered --- BFS never uses them.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The BFS Tree and the Distance Array}
+  \begin{center}
+  {\footnotesize
+  \begin{tabular}{l c c c c c c}
+    \toprule
+    vertex $v$   & 0 & 1 & 2 & 3 & 4 & 5 \\
+    \midrule
+    \texttt{dist[v]} & 0 & 1 & 1 & 2 & 2 & 3 \\
+    \texttt{parent}  & --- & 0 & 0 & 1 & 2 & 3 \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{itemize}
+    \item The BFS tree has $n-1 = 5$ edges: $0$--$1$, $0$--$2$, $1$--$3$,
+      $2$--$4$, $3$--$5$. It is a spanning tree of the graph.
+    \item Every non-tree edge joins two vertices whose distances differ by at
+      most $1$ ($2$--$3$: $1$ vs $2$; $3$--$4$: $2$ vs $2$; $4$--$5$: $2$ vs
+      $3$). That is what ``no shortcut was missed'' means.
+    \item Distances count \emph{edges}, not weights: \texttt{dist[5]} $= 3$
+      because $0,1,3,5$ is three edges --- but its cable length is
+      $4+5+9 = 18$. Section 5 fixes that; BFS never will.
+  \end{itemize}
+  \begin{exampleblock}{The property to quote in an exam}
+    In an unweighted graph, BFS from $s$ gives the fewest-edge path from
+    $s$ to every reachable vertex. It says nothing about weighted cost.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{What BFS Is Good For}
+  \begin{itemize}
+    \item \key{Fewest-edge paths} in an unweighted graph --- the
+      \texttt{dist} and \texttt{parent} arrays above. Fewest roads between
+      two towns when every road costs the same.
+    \item \key{Connected components}: run BFS from each unvisited vertex;
+      each run colours one component. Total $\Theta(n+m)$ for the whole
+      graph, because each vertex is discovered once.
+    \item \key{Bipartite test (2-colouring)}: colour the source 0 and every
+      newly discovered vertex the opposite colour of its parent. If a
+      non-tree edge joins two vertices of the same colour, the graph has an
+      odd cycle. Colouring by \texttt{dist[v] mod 2} does the same job.
+    \item \key{Flood fill and crawling}: image pixels or web pages form a
+      graph you never store; BFS explores it ring by ring. A tracing garbage
+      collector finds every reachable object the same way.
+  \end{itemize}
+  \muted{Socratic check: our graph is connected --- so how many times do we
+    run BFS to label every component? Once. On the two-component picture in
+    Section 1 it would be twice.}
+\end{frame}
+
+\begin{frame}{BFS: What It Costs, and With Which Structure}
+  \begin{center}
+  {\footnotesize
+  \begin{tabular}{l l l}
+    \toprule
+    \textbf{graph stored as} & \textbf{BFS time (worst case)} & \textbf{why} \\
+    \midrule
+    adjacency list  & $\Theta(n+m)$ & each vertex once, each edge twice \\
+    adjacency matrix & $\Theta(n^2)$ & scan $n$ columns per vertex \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.15cm}
+  \footnotesize
+  \begin{itemize}
+    \item With a list the bound is the same in the best and the worst case:
+      BFS must touch every reachable vertex and every edge out of it. What
+      varies is only \emph{how many} vertices are reachable.
+    \item Extra space: $\Theta(n)$ for the queue and the \texttt{dist} array
+      with a list, plus the graph itself. A matrix needs $\Theta(n^2)$ just
+      to exist.
+    \item The sentence to memorise, structure and case attached:
+      \emph{BFS is $\Theta(n+m)$ worst case on adjacency lists, and
+      $\Theta(n^2)$ on an adjacency matrix.}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{BFS in C}
+  \scriptsize
+\begin{verbatim}
+void bfs(int s) {
+    int dist[MAXV], q[MAXV], front = 0, rear = 0;
+    for (int v = 0; v < n; v++) dist[v] = -1;
+    dist[s] = 0;
+    q[rear++] = s;                           /* enqueue the source */
+    while (front < rear) {
+        int u = q[front++];                  /* dequeue */
+        for (struct edge *e = adj[u]; e != NULL; e = e->next)
+            if (dist[e->to] == -1) {         /* not seen yet */
+                dist[e->to] = dist[u] + 1;
+                q[rear++] = e->to;           /* enqueue */
+            }
+    }
+}
+\end{verbatim}
+  \vspace{0.05cm}
+  \footnotesize
+  \begin{itemize}
+    \item The \texttt{dist} array doubles as the ``visited'' mark: $-1$
+      means unseen, anything else means seen. One array, two jobs.
+    \item The queue is a plain array here because each vertex is enqueued at
+      most once: at most $n$ slots are ever used --- Week 5's queue, used at
+      its simplest.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Check Yourself: BFS Questions}
+  \begin{block}{Three questions, three answers}
+    Say your answer out loud before you read the muted line.
+  \end{block}
+  \begin{enumerate}
+    \item Run BFS from vertex 3 on our graph. Give the visit order and the
+      distance array.
+    \item A graph has $n = 10^5$ vertices and $m = 10^5$ edges, stored as an
+      adjacency matrix. How long does BFS take, and what would you change?
+    \item Is the BFS tree unique? Are the distances unique?
+  \end{enumerate}
+  \muted{Answers. (1) Order $3,1,2,4,5,0$. Distances: $0$ for vertex 3,
+    $1$ for $1,2,4,5$, and $2$ for vertex 0 (two edges away via 1 or via 2).
+    (2) $\Theta(n^2) = 10^{10}$ steps: hopeless. Use adjacency lists and it
+    becomes $\Theta(n+m) = 2 \times 10^5$. (3) The tree depends on the order
+    of neighbours in each list; the distances are unique --- they belong to
+    the graph, not to the run.}
+\end{frame}
+
+\transitionslide{Go deep first. Come back only when you must.}
+
+% =============================================================================
+% ACT 4 --- DEPTH-FIRST SEARCH
+% =============================================================================
+\section{Depth-First Search}
+
+\sectiondivider{Section 4}{Depth-First Search}
+
+\begin{frame}{Depth-First Search: The Idea}
+  \begin{itemize}
+    \item BFS spreads out; DFS commits. From the current vertex, take the
+      first edge to an unseen vertex and keep going. Back up only when there
+      is nowhere new to go.
+    \item The engine is a \key{stack} --- either Week 3's explicit stack or,
+      more usually, the \key{recursion stack}: \texttt{dfs(u)} calls
+      \texttt{dfs(v)} and only returns when $v$'s subtree is finished.
+    \item Three colours replace BFS's distance array:
+      \key{white} (unseen), \key{grey} (on the stack, still being explored),
+      \key{black} (finished).
+    \item Why grey matters: if we meet a grey vertex, we have found an edge
+      back into our own current path --- a \key{back edge}, and therefore a
+      cycle.
+    \item Cost is $\Theta(n+m)$ with adjacency lists: each vertex is entered
+      once, each edge examined at most twice.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{DFS on Our Graph: The Stack Never Shrinks Until the End}
+  \begin{columns}[T]
+    \begin{column}{0.30\textwidth}
+      \centering
+      % Coordinate map: stack cells 1.0 x 0.42 cm, centred at (0, -0.55*k)
+      % for k = 0..5; the top cell (k=0) holds 5, the bottom cell holds 0.
+      \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+        \foreach \k/\v in {0/5, 1/4, 2/2, 3/3, 4/1, 5/0}
+          \node[draw=primary-blue, fill=light-bg, minimum width=1.0cm,
+                minimum height=0.42cm, inner sep=0pt]
+                at (0,{-\k*0.55}) {\v};
+        \node[text=neutral, font=\tiny, anchor=east] at (-0.62,0) {top};
+        \node[text=neutral, font=\tiny, anchor=east] at (-0.62,-2.75) {bottom};
+        \draw[-{Latex[length=1.6mm]}, neutral] (0.72,-2.6) -- (0.72,-0.15);
+      \end{tikzpicture}\\[0.05cm]
+      {\scriptsize deepest moment: all six on the stack}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \centering
+      % Coordinate map: same six-vertex layout at scale 0.72; DFS tree
+      % 0-1,1-3,3-2,2-4,4-5 bold; back edges 0-2,3-4,3-5 dashed gold.
+      \begin{tikzpicture}[scale=0.72, transform shape]
+        \sixnodes
+        \gew{0}{1}{4}{above left}{gtree}
+        \gew{1}{3}{5}{above}{gtree}
+        \gew{2}{3}{2}{above left}{gtree}
+        \gew{2}{4}{3}{below}{gtree}
+        \gew{4}{5}{5}{below right}{gtree}
+        \gew{0}{2}{8}{below left}{gback}
+        \gew{3}{4}{7}{right}{gback}
+        \gew{3}{5}{9}{above right}{gback}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \vspace{0.05cm}
+  \footnotesize
+  \begin{itemize}
+    \item Neighbours are taken in increasing order. Visit order:
+      $0,1,3,2,4,5$; the bold path is the DFS tree.
+    \item At vertex 5 both neighbours (3 and 4) are already grey or black,
+      so the recursion unwinds all the way to 0. Depth reached: 5 edges ---
+      the worst case for a graph on 6 vertices.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The DFS Tree and the Back Edges}
+  \begin{itemize}
+    \item The DFS tree is $0$--$1$, $1$--$3$, $3$--$2$, $2$--$4$, $4$--$5$:
+      $n-1 = 5$ edges, so the DFS tree is also a spanning tree.
+    \item The other three edges are \key{back edges}: $0$--$2$, $3$--$4$,
+      $3$--$5$. Each joins a vertex to one of its own descendants.
+    \item In an \emph{undirected} graph every non-tree edge is a back edge
+      --- there are no ``cross edges''. That is why undirected DFS is
+      simpler than the directed version.
+    \item Each back edge closes exactly one cycle: $0$--$2$ closes
+      $0,1,3,2,0$; $3$--$4$ closes $3,2,4,3$; $3$--$5$ closes
+      $3,2,4,5,3$.
+  \end{itemize}
+  \begin{exampleblock}{The theorem to quote}
+    An undirected graph is a forest (has no cycle) if and only if DFS finds
+    no back edge. One DFS pass, $\Theta(n+m)$, answers ``is this a tree?''
+    --- provided it also reaches every vertex.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{What DFS Is Good For}
+  \begin{itemize}
+    \item \key{Cycle detection}: a back edge means a cycle. One pass, no
+      extra memory beyond the colours.
+    \item \key{Connected components}: the same loop as BFS --- call DFS on
+      each white vertex; each call colours one component.
+    \item \key{Topological order}: on a \emph{directed} acyclic graph, list
+      the vertices in reverse order of finishing time (black). That order
+      respects every dependency --- build systems, course prerequisites,
+      spreadsheet recalculation.
+    \item \key{Bridges and articulation points}: an edge or vertex whose
+      removal disconnects the graph. DFS numbers the discovery and low-link
+      times; a network engineer's ``single point of failure'' report.
+    \item \key{Maze solving and backtracking}: DFS \emph{is} backtracking
+      (Week 4's eight queens and Hanoi are DFS over configurations).
+  \end{itemize}
+  \muted{One algorithm, five jobs. When a problem says ``explore all
+    possibilities and undo'', the shape of the solution is DFS.
+    Chapter-level treatment: \cite[Ch.~6--7]
+    {AhoHopcroftUllman1983_data_structures_algorithms}.}
+\end{frame}
+
+\begin{frame}[fragile]{DFS in C, and What It Costs}
+  \scriptsize
+\begin{verbatim}
+int colour[MAXV];          /* 0 = white, 1 = grey, 2 = black */
+
+void dfs(int u) {
+    colour[u] = 1;                        /* grey: on the stack */
+    printf("%d ", u);
+    for (struct edge *e = adj[u]; e != NULL; e = e->next)
+        if (colour[e->to] == 0)           /* white: unseen */
+            dfs(e->to);
+        /* colour[e->to] == 1 here would mean a back edge */
+    colour[u] = 2;                        /* black: finished */
+}
+\end{verbatim}
+  \vspace{0.05cm}
+  \footnotesize
+  \begin{itemize}
+    \item Time: $\Theta(n+m)$ worst case with adjacency lists --- each
+      vertex entered once, each edge scanned twice (once from each end).
+      With a matrix it degrades to $\Theta(n^2)$, as BFS does.
+    \item Space: $\Theta(n)$ for the colours, plus the recursion stack.
+      That stack can be $n$ frames deep (our $0,1,3,2,4,5$ chain is exactly
+      that), which is why a $10^6$-vertex chain can overflow the C stack ---
+      an explicit array-based stack avoids it.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{BFS and DFS: Same Cost, Different Shape}
+  \begin{center}
+  {\footnotesize
+  \begin{tabular}{l l l}
+    \toprule
+     & \textbf{BFS} & \textbf{DFS} \\
+    \midrule
+    engine            & queue           & stack / recursion \\
+    order             & ring by ring    & deep first \\
+    tree shape        & short and wide  & long and thin \\
+    distances         & fewest edges    & not computed \\
+    extra space       & $\Theta(n)$ queue & $\Theta(n)$ stack, worst case \\
+    finds             & shortest in edges, bipartite & cycles, order, bridges \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.15cm}
+  \footnotesize
+  \begin{itemize}
+    \item Both are $\Theta(n+m)$ worst case on adjacency lists and
+      $\Theta(n^2)$ on a matrix. Neither is ``faster'': they answer
+      different questions.
+    \item \key{Socratic check:} you are handed a graph and asked ``is it a
+      tree?''. Which traversal do you run, and what do you check?
+    \item \muted{Answer: DFS. Check (a) every vertex was reached and (b) no
+      back edge was found. Equivalently $m = n-1$ and connected.}
+  \end{itemize}
+\end{frame}
+
+\transitionslide{Connect everything. Pay as little as possible.}
+
+% =============================================================================
+% ACT 5 --- MINIMUM SPANNING TREES
+% =============================================================================
+\section{Minimum Spanning Trees}
+
+\sectiondivider{Section 5}{Minimum Spanning Trees}
+
+\begin{frame}{The Cable Problem}
+  \begin{itemize}
+    \item Six campus buildings must all be connected by fibre. The eight
+      possible runs, with their lengths in hundreds of metres, are the
+      weighted graph we have been using.
+    \item We must choose $n-1 = 5$ of the 8 runs so that everything is
+      connected, and the total length must be as small as possible.
+    \item Two obvious answers are both wrong:
+      \begin{itemize}
+        \item take all 8 edges --- connected, but you paid for 3 cables you
+          do not need;
+        \item take a shortest path --- that connects two buildings, not six.
+      \end{itemize}
+    \item The right object is a \key{spanning tree} of least total weight.
+  \end{itemize}
+  \begin{exampleblock}{Why a tree, and not just any connected subgraph?}
+    If the chosen edges contained a cycle, you could delete the heaviest
+    edge of that cycle and stay connected --- so a minimum solution never
+    contains a cycle. Minimum $\Rightarrow$ acyclic $\Rightarrow$ a tree.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{The Minimum Spanning Tree}
+  \begin{block}{Definition --- MST}
+    A \key{minimum spanning tree} of a connected weighted graph is a
+    spanning tree of least total weight. If the graph is disconnected, take
+    one MST per component: a \key{minimum spanning forest}.
+  \end{block}
+  \begin{itemize}
+    \item Our graph has \key{29} spanning trees (a fact you can check by
+      enumerating all $\binom{8}{5} = 56$ five-edge subsets). Exactly one of
+      them has the minimum weight \key{19}, and the next cheapest costs
+      \key{22}.
+    \item So here the MST is \key{unique} --- even though the weight 5
+      appears twice. Equal weights \emph{can} give several different MSTs;
+      that is a property of the graph, not a bug in the algorithm.
+    \item The MST edges are $0$--$1$ $(4)$, $1$--$3$ $(5)$, $2$--$3$ $(2)$,
+      $2$--$4$ $(3)$, $4$--$5$ $(5)$, totalling $4+5+2+3+5 = 19$.
+  \end{itemize}
+  \muted{Both algorithms below return this same five-edge tree. You should
+    be able to say \emph{why} a greedy choice cannot go wrong --- that is
+    the next slide. \cite[\S4.3, p.~604]{Sedgewick2011_algorithms};
+    \cite[Ch.~6]{HorowitzSahni2008_fundamentals_data_structures}.}
+\end{frame}
+
+\begin{frame}{Why Greedy Is Safe: The Cut Property}
+  \begin{block}{The cut property}
+    A \key{cut} splits $V$ into two non-empty parts. An edge that crosses
+    the cut and has the least weight among all crossing edges is called
+    \key{light}. For any cut, a light edge belongs to \emph{some} MST (and
+    to every MST when its weight is unique).
+  \end{block}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \centering
+      % Coordinate map: same layout at scale 0.66; the cut {0} | rest is
+      % drawn as a dashed gold ellipse centred on vertex 0 (-3.6,0) with
+      % radii 0.62 x 0.95, clear of node 0's rim (0.35) and of the weight
+      % labels at (-2.75, +-0.85).
+      \begin{tikzpicture}[scale=0.66, transform shape]
+        \draw[dashed, primary-gold, line width=1pt] (-3.6,0) ellipse
+          (0.62 and 0.95);
+        \sixnodes
+        \gew{0}{1}{4}{above left}{gtree}
+        \gew{0}{2}{8}{below left}{gedge}
+        \gew{1}{3}{5}{above}{gedge}
+        \gew{2}{3}{2}{above left}{gedge}
+        \gew{2}{4}{3}{below}{gedge}
+        \gew{3}{4}{7}{right}{gedge}
+        \gew{3}{5}{9}{above right}{gedge}
+        \gew{4}{5}{5}{below right}{gedge}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Take the cut $S = \{0\}$. The crossing edges are $0$--$1$
+          (weight 4) and $0$--$2$ (weight 8). The light edge is $0$--$1$.
+        \item The exchange argument: let $T$ be any MST. If it already
+          contains $0$--$1$, done. If not, adding $0$--$1$ to $T$ makes a
+          cycle that must cross the cut again via some edge $e$ with
+          $w(e) \ge 4$. Swap $0$--$1$ in and $e$ out: still a spanning
+          tree, weight no larger.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.1cm}
+  \footnotesize
+  \muted{Prim and Kruskal are the same idea applied to different cuts:
+    Prim fixes the cut (current tree vs.\ the rest) and picks the lightest
+    edge out; Kruskal keeps growing every component's cut at once.}
+\end{frame}
+
+\begin{frame}{Prim: Grow One Tree}
+  \begin{itemize}
+    \item Start at any vertex; the tree grows one vertex at a time.
+    \item Keep \texttt{key[v]} = the cheapest edge from $v$ to the current
+      tree ($\infty$ if $v$ has no edge to it), and \texttt{parent[v]} = the
+      tree end of that edge.
+    \item Repeat $n-1$ times: add the vertex with the smallest key, using
+      its \texttt{parent} edge; then relax the keys of its neighbours.
+    \item Correctness in one line: at every step the added edge is the light
+      edge across the cut (tree, rest), so the cut property says it is safe.
+  \end{itemize}
+  \begin{center}
+  {\footnotesize
+  \begin{tabular}{l l l}
+    \toprule
+    \textbf{structure for the minimum} & \textbf{Prim's time} & \textbf{when to use it} \\
+    \midrule
+    array + linear scan & $\Theta(n^2)$ worst case & dense graph ($m \approx n^2$) \\
+    binary heap         & $O(m \log n)$ worst case & sparse graph ($m = O(n)$) \\
+    Fibonacci heap      & $O(m + n\log n)$ & theory only, in practice never \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \muted{Space: $\Theta(n)$ for \texttt{key}, \texttt{parent} and the
+    tree mark. State the structure whenever you state the bound.}
+\end{frame}
+
+\begin{frame}{Prim on Our Graph, From Vertex 0}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \centering
+      % Coordinate map: same layout at scale 0.78. Bold = tree so far after
+      % adding 0, 1, 3. Gold tags show key[v] for frontier vertices:
+      % 2 -> 2, 4 -> 7, 5 -> 9, placed clear of each rim.
+      \begin{tikzpicture}[scale=0.78, transform shape]
+        \sixnodes
+        \gew{0}{1}{4}{above left}{gtree}
+        \gew{1}{3}{5}{above}{gtree}
+        \gew{2}{3}{2}{above left}{gedge}
+        \gew{2}{4}{3}{below}{gedge}
+        \gew{3}{4}{7}{right}{gedge}
+        \gew{3}{5}{9}{above right}{gedge}
+        \gew{4}{5}{5}{below right}{gedge}
+        \gew{0}{2}{8}{below left}{gedge}
+        \node[gkeydot] at (-1.6,-2.08) {2};
+        \node[gkeydot] at (0.6,-2.08)  {7};
+        \node[gkeydot] at (3.28,0.0)   {9};
+      \end{tikzpicture}\\[0.05cm]
+      {\scriptsize gold tag $=$ \texttt{key[v]} for a frontier vertex}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \scriptsize
+      \begin{tabular}{c c c c c}
+        \toprule
+        \textbf{step} & \textbf{add} & \textbf{edge} & \textbf{key} & \textbf{total} \\
+        \midrule
+        1 & 0 & ---          & 0 & 0 \\
+        2 & 1 & 0--1         & 4 & 4 \\
+        3 & 3 & 1--3         & 5 & 9 \\
+        4 & 2 & 3--2         & 2 & 11 \\
+        5 & 4 & 2--4         & 3 & 14 \\
+        6 & 5 & 4--5         & 5 & 19 \\
+        \bottomrule
+      \end{tabular}\\[0.12cm]
+      {\scriptsize keys after step 3: $2 \to 2$, $4 \to 7$, $5 \to 9$.}
+    \end{column}
+  \end{columns}
+  \vspace{0.08cm}
+  \footnotesize
+  \begin{itemize}
+    \item Watch the keys fall: $4$'s key starts at $7$ (edge $3$--$4$) and
+      is replaced by $3$ once vertex 2 joins (edge $2$--$4$). That is the
+      relaxation step, and it is why Prim is greedy but not naive.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Kruskal: Sort the Edges, Join the Components}
+  \begin{itemize}
+    \item Sort all $m$ edges by weight: $O(m \log m)$. Walk the sorted list
+      and take an edge whenever its two endpoints lie in \emph{different}
+      components; skip it when they are already joined (it would close a
+      cycle).
+    \item The bookkeeping is the \key{disjoint-set (union--find)} structure
+      from Karumanchi Ch.~8: \texttt{find(x)} returns $x$'s component label,
+      \texttt{unite(a,b)} merges two components.
+    \item With path compression and union by rank the unions cost
+      $O(m\,\alpha(n))$ --- effectively linear. The sort dominates, so the
+      total is $O(m\log m)$, which is also written $O(m\log n)$ because
+      $m \le n^2$. Stop after $n-1$ accepted edges.
+  \end{itemize}
+  \begin{center}
+    % Coordinate map: eight cards at y=0, centred at x = -5.6 + 1.6*i
+    % (i = 0..7); weight above each card at y=+0.46; verdict at y=-0.52.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \foreach \i/\e/\w in {0/{2--3}/2, 1/{2--4}/3, 2/{0--1}/4, 3/{1--3}/5,
+                            4/{4--5}/5, 5/{3--4}/7, 6/{0--2}/8, 7/{3--5}/9}{
+        \node[draw=primary-blue, fill=light-bg, minimum width=1.05cm,
+              minimum height=0.44cm, inner sep=0pt]
+              at ({-5.6+1.6*\i},0) {\e};
+        \node[text=primary-gold, font=\scriptsize]
+              at ({-5.6+1.6*\i},0.48) {\w};
+      }
+      \foreach \i/\ok in {0/1, 1/1, 2/1, 3/1, 4/1, 5/0, 6/0, 7/0}{
+        \ifnum\ok=1
+          \node[text=positive, font=\scriptsize] at ({-5.6+1.6*\i},-0.50)
+            {$\checkmark$};
+        \else
+          \node[text=negative, font=\scriptsize] at ({-5.6+1.6*\i},-0.50)
+            {$\times$};
+        \fi}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.15cm}
+  \footnotesize
+  \muted{Edges in weight order with the greedy verdict: the five check marks
+    are the MST, each cross means ``both ends already joined''. Union--find:
+    \cite[Ch.~8, pp.~409--425 (PDF)]
+    {Karumanchi2017_data_structures_algorithms_made_easy}.}
+\end{frame}
+
+\begin{frame}{Kruskal on Our Graph, Step by Step}
+  \begin{center}
+  {\scriptsize
+  \begin{tabular}{c c c l l}
+    \toprule
+    \textbf{\#} & \textbf{edge} & \textbf{weight} & \textbf{components before} & \textbf{action} \\
+    \midrule
+    1 & 2--3 & 2 & $\{2\}\ \{3\}$ & take \\
+    2 & 2--4 & 3 & $\{2,3\}\ \{4\}$ & take \\
+    3 & 0--1 & 4 & $\{0\}\ \{1\}$ & take \\
+    4 & 1--3 & 5 & $\{0,1\}\ \{2,3,4\}$ & take \\
+    5 & 4--5 & 5 & $\{0,1,2,3,4\}\ \{5\}$ & take (5 edges: stop) \\
+    6 & 3--4 & 7 & all joined & skip: cycle 3--2--4--3 \\
+    7 & 0--2 & 8 & all joined & skip: cycle 0--1--3--2--0 \\
+    8 & 3--5 & 9 & all joined & skip: cycle 3--2--4--5--3 \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{itemize}
+    \item Total: $2+3+4+5+5 = 19$ \good{$\checkmark$} --- the same five
+      edges Prim chose, in a different order.
+    \item Count check: $8$ edges sorted, $5$ taken, $3$ skipped, and
+      $m - (n-1) = 8-5 = 3$. The number of rejects is forced, not a
+      coincidence.
+    \item Note the tie at weight 5: $1$--$3$ and $4$--$5$ are both safe
+      here, and either order gives the same tree. A tie is not a
+      contradiction --- but you should say which tie-break rule you used.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Two Algorithms, One Answer}
+  \begin{center}
+  {\footnotesize
+  \begin{tabular}{l l l}
+    \toprule
+     & \textbf{Prim} & \textbf{Kruskal} \\
+    \midrule
+    grows            & one tree from a start vertex & a forest, merged \\
+    needs            & adjacency structure + key array & all edges sorted + DSU \\
+    time             & $\Theta(n^2)$ array; $O(m\log n)$ heap
+                     & $O(m \log m)$ \\
+    best for         & dense graphs & sparse graphs \\
+
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.15cm}
+  \footnotesize
+  \begin{itemize}
+    \item Both are greedy and both are correct, because both only ever add
+      a light edge across some cut.
+    \item Both return weight 19 here. In an exam, either is accepted ---
+      what is marked is the trace and the reason the greedy step is safe.
+    \item \key{Socratic check:} the graph is disconnected. What does each
+      algorithm return, and which one needed no change at all?
+  \end{itemize}
+  \muted{Answer: both return a minimum spanning forest. Prim needs an outer
+    loop over the components (restart at any unvisited vertex); Kruskal
+    needs no change --- it simply stops when all edges are used.}
+\end{frame}
+
+% =============================================================================
+% ACT 6 --- SHORTEST PATHS
+% =============================================================================
+\section{Shortest Paths}
+
+\sectiondivider{Section 6}{Shortest Paths From One Source}
+
+\begin{frame}{The Route Problem, and the One Operation That Solves It}
+  \begin{itemize}
+    \item New question: not ``connect everything cheaply'' but ``from
+      building 0, how far is every other building, and by which route?''
+    \item Input: a weighted graph with \emph{non-negative} weights and a
+      source $s$. Output: \texttt{d[v]}, the least total weight from $s$ to
+      $v$, and \texttt{parent[v]} to rebuild the path.
+  \end{itemize}
+  \begin{block}{Relaxation --- the only operation}
+    If the route through $u$ beats the current estimate ---
+    \texttt{d[u] + w(u,v) < d[v]} --- then set
+    \texttt{d[v] = d[u] + w(u,v)} and \texttt{parent[v] = u}.
+  \end{block}
+  \begin{itemize}
+    \item Start: \texttt{d[s]}$=0$, all others $\infty$. From the source,
+      relax the two out-edges: \texttt{d[1]}$=4$ (via $0$--$1$) and
+      \texttt{d[2]}$=8$ (via $0$--$2$).
+    \item Every shortest-path algorithm is a different \emph{order} of
+      relaxations: Bellman--Ford repeats them blindly $n-1$ times, Dijkstra
+      chooses a clever order.
+  \end{itemize}
+  \muted{Definitions: \cite[\S4.4, p.~638]{Sedgewick2011_algorithms};
+    \cite[Ch.~9, pp.~426--503 (PDF)]
+    {Karumanchi2017_data_structures_algorithms_made_easy}.}
+\end{frame}
+
+\begin{frame}{Dijkstra: Always Settle the Nearest Unsettled Vertex}
+  \begin{itemize}
+    \item Repeat $n$ times: among the vertices not yet \key{settled}, take
+      the one with the smallest \texttt{d[u]}; mark it settled; relax all of
+      its out-edges.
+    \item Why settling is safe (this is the whole proof): suppose $u$ is the
+      unsettled vertex with the smallest estimate. Any other route to $u$
+      must leave the settled set through some unsettled vertex $x$, and
+      $\texttt{d[x]} \ge \texttt{d[u]}$ by choice of $u$. Since every edge
+      weight is $\ge 0$, that route already costs at least
+      $\texttt{d[x]} \ge \texttt{d[u]}$. So no shorter route exists ---
+      \texttt{d[u]} is final.
+    \item That argument is exactly where negative weights break the
+      algorithm (two slides ahead).
+    \item The ``take the smallest'' step needs a \key{priority queue}
+      (Week 5's idea, now keyed by \texttt{d}): a binary heap gives
+      $O(\log n)$ per extraction.
+  \end{itemize}
+  \begin{exampleblock}{The invariant to remember}
+    Settled vertices never change again; unsettled estimates only ever fall.
+    Relaxation is monotone --- that is what makes the greedy choice safe.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Dijkstra on Our Graph, From Vertex 0}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \centering
+      % Coordinate map: same layout at scale 0.66; shortest-path tree
+      % 0-1, 0-2, 1-3, 2-4, 4-5 bold; gold tags hold d[v] placed clear of
+      % each rim (above for 1,3; below for 0,2,4; right for 5).
+      \begin{tikzpicture}[scale=0.66, transform shape]
+        \sixnodes
+        \gew{0}{1}{4}{above left}{gtree}
+        \gew{0}{2}{8}{below left}{gtree}
+        \gew{1}{3}{5}{above}{gtree}
+        \gew{2}{4}{3}{below}{gtree}
+        \gew{4}{5}{5}{below right}{gtree}
+        \gew{2}{3}{2}{above left}{glight}
+        \gew{3}{4}{7}{right}{glight}
+        \gew{3}{5}{9}{above right}{glight}
+        \node[gkeydot] at (-3.6,-0.78) {0};
+        \node[gkeydot] at (-1.6,2.05)  {4};
+        \node[gkeydot] at (-1.6,-2.08) {8};
+        \node[gkeydot] at (0.6,2.05)   {9};
+        \node[gkeydot] at (0.6,-2.08)  {11};
+        \node[gkeydot] at (3.28,0.0)   {16};
+      \end{tikzpicture}\\[0.05cm]
+      {\scriptsize gold tag $=$ final \texttt{d[v]}}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \scriptsize
+      \begin{tabular}{c c c l}
+        \toprule
+        \textbf{step} & \textbf{settle} & \texttt{d[u]} & \textbf{relaxations} \\
+        \midrule
+        1 & 0 & 0  & \texttt{d[1]}$=4$, \texttt{d[2]}$=8$ \\
+        2 & 1 & 4  & \texttt{d[3]}$=9$ \\
+        3 & 2 & 8  & \texttt{d[3]}$=10$ (no), \texttt{d[4]}$=11$ \\
+        4 & 3 & 9  & \texttt{d[5]}$=18$ \\
+        5 & 4 & 11 & \texttt{d[5]}$=16$ (\good{improved}) \\
+        6 & 5 & 16 & none \\
+        \bottomrule
+      \end{tabular}\\[0.12cm]
+      {\scriptsize final: \texttt{d} $= [0,4,8,9,11,16]$; sum $=48$.}
+    \end{column}
+  \end{columns}
+  \vspace{0.08cm}
+  \footnotesize
+  \begin{itemize}
+    \item The one improvement is the point of the algorithm: \texttt{d[5]}
+      is first set to $18$ via $3$, then beaten to $16$ via $4$. A vertex's
+      estimate is provisional until it is settled.
+    \item Path to 5: $0 \to 2 \to 4 \to 5$, weight $8+3+5 = 16$
+      \good{$\checkmark$}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Two Trees, Two Questions}
+  \begin{center}
+  {\footnotesize
+  \begin{tabular}{l l l}
+    \toprule
+     & \textbf{MST} (Section 5) & \textbf{shortest-path tree} (here) \\
+    \midrule
+    objective & least total weight & least distance from the source \\
+    edges chosen & $0$--$1$, $1$--$3$, $2$--$3$, $2$--$4$, $4$--$5$
+                 & $0$--$1$, $0$--$2$, $1$--$3$, $2$--$4$, $4$--$5$ \\
+    total weight & $4+5+2+3+5 = 19$ & $4+8+5+3+5 = 25$ \\
+    distance $0 \to 2$ & $11$ (via $0,1,3,2$) & $8$ (direct) \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.12cm}
+  \footnotesize
+  \begin{itemize}
+    \item They differ in exactly one edge: the MST takes $2$--$3$ (weight
+      $2$) because it is cheap; the shortest-path tree takes $0$--$2$
+      (weight $8$) because it is \emph{near the source}.
+    \item Consequence: the shortest-path tree is a \emph{worse} cable
+      network ($25 > 19$), and the MST gives a \emph{worse} route to
+      building 2 ($11 > 8$). Neither is ``better''; they answer different
+      questions.
+    \item An MST is not a shortest-path tree and a shortest-path tree is not
+      an MST. This is a standard exam trap, and now you can prove it with
+      five numbers.
+  \end{itemize}
+  \muted{Socratic check: which one would you compute to plan the fibre, and
+    which to plan the delivery van's route from the depot?}
+\end{frame}
+
+\begin{frame}{Dijkstra: What It Costs, and With Which Structure}
+  \begin{center}
+  {\footnotesize
+  \begin{tabular}{l l l}
+    \toprule
+    \textbf{priority queue} & \textbf{Dijkstra's time (worst case)} & \textbf{note} \\
+    \midrule
+    array + linear scan & $\Theta(n^2)$ & good for dense graphs \\
+    binary heap         & $O((n+m)\log n)$ & the default choice \\
+    Fibonacci heap      & $O(m + n\log n)$ & theory only \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.12cm}
+  \footnotesize
+  \begin{itemize}
+    \item Where the terms come from: $n$ extract-min operations at
+      $O(\log n)$, plus at most one decrease-key per edge, also
+      $O(\log n)$ --- so $O((n+m)\log n)$.
+    \item Space: $\Theta(n)$ for \texttt{d}, \texttt{parent}, the settled
+      mark and the heap --- plus the graph itself.
+    \item Say it with the structure attached: \emph{Dijkstra is
+      $O((n+m)\log n)$ worst case with a binary heap and $\Theta(n^2)$ with
+      a plain array.}
+    \item Reading the graph is already $\Omega(n+m)$, so no shortest-path
+      algorithm can be cheaper than its own input.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Where Dijkstra Breaks: Negative Edges}
+  \begin{columns}[T]
+    \begin{column}{0.40\textwidth}
+      \centering
+      % Coordinate map: 0 (-2.6,0); 1 (1.4,1.1); 2 (1.4,-1.1). Arcs
+      % 0->1 (2), 0->2 (3), 2->1 (-4). Node size 0.70 cm.
+      \begin{tikzpicture}[every node/.style={font=\small}]
+        \node[gnode] (n0) at (-2.6,0)   {0};
+        \node[gnode] (n1) at (1.4,1.1)  {1};
+        \node[gnode] (n2) at (1.4,-1.1) {2};
+        \draw[-{Latex[length=2mm]}, neutral, thick] (n0) --
+          node[midway, above left, glabel] {2} (n1);
+        \draw[-{Latex[length=2mm]}, neutral, thick] (n0) --
+          node[midway, below left, glabel] {3} (n2);
+        \draw[-{Latex[length=2mm]}, primary-gold, thick] (n2) --
+          node[midway, right, glabel] {$-4$} (n1);
+      \end{tikzpicture}\\[0.05cm]
+      {\scriptsize true distance $0 \to 1$ is $3-4=-1$}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Dijkstra settles 0 (\texttt{d} $=0$), then 1 with
+          \texttt{d[1]} $=2$ --- the smallest unsettled estimate --- then 2
+          with \texttt{d[2]} $=3$.
+        \item Relaxing $2 \to 1$ gives $3-4 = -1 < 2$, but vertex 1 is
+          already settled and is never revisited. Dijkstra reports $2$;
+          the truth is $-1$. \bad{Wrong answer, no warning.}
+        \item The settling proof needed ``extending a path never lowers its
+          cost''. A negative edge is exactly the case where that fails.
+        \item In an \emph{undirected} graph a negative edge is worse than a
+          wrong answer: go back and forth along it and the total falls for
+          ever, so no shortest path exists.
+        \item Use \key{Bellman--Ford} instead: relax all edges $n-1$ times,
+          $O(nm)$, and detect negative cycles with one extra pass.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% ACT 7 --- COURSE CLOSE
+% =============================================================================
+\section{One Program, Twelve Weeks}
+
+\sectiondivider{Section 7}{One Program, Twelve Weeks}
+
+\begin{frame}{The Calculator Is a Graph}
+  \begin{center}
+    % Coordinate map: five stage boxes (2.30 x 0.60 cm) at y = 0.80,
+    % x = -5.6, -2.8, 0, 2.8, 5.6; the symbol-table box (4.0 x 0.60 cm)
+    % sits at (2.8,-1.0), joined to "evaluate" by a dashed two-way edge.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \node[gbox] (t1) at (-5.6,0.80) {tokenize};
+      \node[gbox] (t2) at (-2.8,0.80) {check ( )};
+      \node[gbox] (t3) at (0,0.80)    {infix $\to$ postfix};
+      \node[gbox] (t4) at (2.8,0.80)  {evaluate};
+      \node[gbox] (t5) at (5.6,0.80)  {answer};
+      \draw[-{Latex[length=2mm]}, primary-blue, thick] (t1.east) -- (t2.west);
+      \draw[-{Latex[length=2mm]}, primary-blue, thick] (t2.east) -- (t3.west);
+      \draw[-{Latex[length=2mm]}, primary-blue, thick] (t3.east) -- (t4.west);
+      \draw[-{Latex[length=2mm]}, primary-blue, thick] (t4.east) -- (t5.west);
+      \node[draw=primary-gold, fill=highlight-yellow!20, rounded corners=2pt,
+            minimum width=4.0cm, minimum height=0.60cm, align=center,
+            font=\scriptsize] (sym) at (2.8,-1.0)
+            {symbol table: AVL tree, 2{,}000 identifiers};
+      \draw[<->, dashed, primary-gold, thick] (sym.north) -- (t4.south);
+      \node[text=primary-gold, font=\tiny, anchor=west] at (2.95,-0.28)
+        {lookup / insert};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{itemize}
+    \item This is a \key{directed acyclic graph}: stages are vertices,
+      intermediate results are arcs. There is no cycle --- a stage can never
+      need its own output.
+    \item A \key{topological order} (DFS finishing times, reversed) is
+      exactly the order in which the stages may run. Add a stage and the
+      algorithm recomputes the order for you.
+    \item Twelve weeks, one program: stack (Weeks 3--4) for the postfix
+      conversion, queue (Week 5) for level order, lists (6--7) for the
+      chains, sorting (8--9) to order a report, hashing (10) then the AVL
+      tree (11) for the symbol table, and graphs (today) for the pipeline
+      itself.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{How to Choose a Data Structure}
+  \begin{center}
+  {\footnotesize
+  \begin{tabular}{l l l}
+    \toprule
+    \textbf{the question you are asking} & \textbf{reach for} & \textbf{cost} \\
+    \midrule
+    find one key, order irrelevant & hash table & $O(1)$ expected \\
+    sorted order, next key, range   & AVL tree & $O(\log n)$ \\
+    last in, first out              & stack & $O(1)$ \texttt{push}/\texttt{pop} \\
+    first in, first out             & queue & $O(1)$ \texttt{enqueue}/\texttt{dequeue} \\
+    insert/delete at a known node   & linked list & $O(1)$ pointer surgery \\
+    visit arbitrary connections once & graph + adjacency list & $\Theta(n+m)$ \\
+    connect everything, cheapest    & MST: Prim or Kruskal & $\Theta(n^2)$ / $O(m\log n)$ \\
+    best route from one source      & Dijkstra & $O((n+m)\log n)$, weights $\ge 0$ \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.12cm}
+  \footnotesize
+  \begin{itemize}
+    \item The method, in three steps: (1) name the operation, (2) name the
+      case --- best, average, worst, (3) name the implementation, because
+      the cost belongs to the implementation, not to the ADT.
+    \item ``Which is fastest?'' is not a question. ``Fastest at what, on
+      which input, in which representation?'' is.
+  \end{itemize}
+  \muted{Everything in this table is a claim you should be able to defend
+    with one trace and one sentence of proof.}
+\end{frame}
+
+\begin{frame}{The Whole Course on One Page}
+  \begin{center}
+  {\tiny
+  \begin{tabular}{c l l l}
+    \toprule
+    \textbf{week} & \textbf{structure / idea} & \textbf{key cost} & \textbf{the trap} \\
+    \midrule
+    1  & pointers, \texttt{malloc}/\texttt{free}, ADT & $O(1)$ per operation
+       & leaking, dangling pointers \\
+    2  & analysis: $T(n)$, $\Theta$, best/worst & growth classes $1 \dots n^3$
+       & comparing bounds with cases \\
+    3  & arrays, stacks & $O(1)$ \texttt{push}/\texttt{pop} & 0-based indexing, overflow \\
+    4  & infix/postfix/prefix, recursion & $O(n)$ per string & operands vs.\ operators \\
+    5  & queues, circular queue, priority queue & $O(1)$ & wraparound, full vs.\ empty \\
+    6  & singly linked lists & $O(1)$ head insert & search is still $O(n)$ \\
+    7  & doubly, circular, polynomials & $O(1)$ both ends & the two-link invariant \\
+    8  & linear/binary search, elementary sorts & $\log n$; $n^2$ & binary search needs sorted data \\
+    9  & merge/quick/shell/radix/heap sort & $n\log n$; $d(n+b)$ & quicksort is $n^2$ on sorted input \\
+    10 & files, hashing, collisions & $O(1)$ expected & order lost; tombstones on delete \\
+    11 & trees, BST, AVL, rotations & $O(\log n)$ if balanced & a plain BST becomes a chain \\
+    12 & graphs: BFS, DFS, MST, Dijkstra & $n+m$; $m\log n$ & pick the right representation \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.08cm}
+  \muted{One sentence for the whole course: \emph{the cost of an operation
+    is decided by the shape and the representation of the data, never by the
+    name of the structure.}}
+\end{frame}
+
+\begin{frame}{Six Traps That Cost Marks}
+  \begin{itemize}
+    \item \bad{``A tree is a graph, so anything true of graphs is true of
+      trees.''} Only one way round. A tree is connected and acyclic; a graph
+      need not be either.
+    \item \bad{``BFS finds the shortest path.''} It finds the fewest-edge
+      path, and only in an unweighted graph. BFS reaches vertex 5 in 3 edges
+      costing $18$; the cheapest route costs $16$.
+    \item \bad{``$\Theta(n+m)$ is the cost of BFS.''} Only with adjacency
+      lists. With a matrix it is $\Theta(n^2)$, because every vertex scans
+      $n$ columns.
+    \item \bad{``Prim's algorithm is Dijkstra's algorithm.''} Prim minimises
+      the total tree; Dijkstra minimises distance from one source. Their
+      trees differ here: total weight $19$ against $25$.
+    \item \bad{``Dijkstra handles negative edges if you are careful.''} It
+      does not: settled vertices are never revisited. Use Bellman--Ford,
+      $O(nm)$.
+    \item \bad{``The MST is unique.''} Only when the weights force it. Equal
+      weights can give several MSTs of the same total; say which tie-break
+      you used.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Before You Go: Predict}
+  \begin{block}{Three predictions, then the answers}
+    Work them out from the rules; do not run the algorithms blindly.
+  \end{block}
+  \begin{enumerate}
+    \item Add one edge to our graph: $0$--$5$ with weight $1$. What is the
+      new MST weight, and which edge leaves the MST?
+    \item With that same edge added, which entries of \texttt{d[]} change
+      under Dijkstra from vertex 0?
+    \item $K_4$ has 4 vertices and 6 edges. Stored as adjacency lists, how
+      many list cells does BFS touch, and what is the MST weight when every
+      edge weighs 1?
+  \end{enumerate}
+  \muted{Answers. (1) $15$: the new edge closes the cycle
+    $0,1,3,2,4,5,0$, where the heaviest edges are $1$--$3$ and $4$--$5$
+    (both $5$); drop either, so $19 + 1 - 5 = 15$ --- and now the MST is
+    \emph{not} unique. (2) \texttt{d[5]} $= 1$ and \texttt{d[4]} $= 6$
+    (via $5$); \texttt{d[1]}, \texttt{d[2]}, \texttt{d[3]} are unchanged.
+    (3) $2m = 12$ cells --- each edge appears in two chains --- and the MST
+    is any $3$ edges, weight $3$.}
+\end{frame}
+
+\begin{frame}{References}
+  \tiny
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

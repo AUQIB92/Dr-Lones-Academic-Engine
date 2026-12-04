@@ -1,0 +1,1448 @@
+% CS301 Week 12b -- SUPPLEMENT to Week 12. The two machines Week 12 named
+% but did not build:
+%   (a) topological order -- Week 12 slide "What DFS Is Good For" gave it one
+%       bullet ("reverse order of finishing time") and no trace;
+%   (b) disjoint sets / union--find -- Week 12 cited Karumanchi Ch.8 inside
+%       Kruskal ("effectively linear") and never showed why.
+% The institute syllabus requires "applications of BFS and DFS" and Kruskal's
+% algorithm; this deck supplies the applications at teaching depth.
+% Taught AFTER 12-graphs-traversal-mst-shortest-path.tex; do not edit that deck.
+%
+% Page-grounded citations:
+%   Sedgewick2011 -- Sec.4.2 Directed Graphs, printed p.566 (section-start,
+%     from the book's own Contents; index.md verified); Sec.1.5 Case Study:
+%     Union-Find, printed p.216 (section-start, same source).
+%   Karumanchi2017 -- Ch.9 Graph Algorithms, pp.426-503 (PDF) and Ch.8
+%     Disjoint Sets, pp.409-425 (PDF): chapter-range verified, cited that way.
+%   HorowitzSahni2008 Ch.6, AhoHopcroftUllman1983 Ch.6-7: chapter-level
+%     attribution only (not indexed) -- no page numbers asserted.
+%
+% Every trace in this deck was re-derived mechanically:
+%   DFS timestamps, reverse postorder, Kahn-FIFO and Kahn-heap orders, the
+%   longest-path DP, and the union-find parent/rank arrays were all computed
+%   by brute-force/algorithmic recomputation. The DAG has exactly 36 valid
+%   topological orders (counted twice: permutation filter and subset DP).
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\usepackage{array}   % >{\raggedright\arraybackslash}p{...} column specifiers
+\coursecode{CS301}
+
+% -----------------------------------------------------------------------------
+% TikZ styles. Every boxed node declares an explicit minimum size (P1); every
+% diagram carries a coordinate map (P2); every edge label carries a direction
+% keyword (P4); every scaled picture uses transform shape (P3).
+% -----------------------------------------------------------------------------
+\tikzset{
+  dnode/.style  = {circle, draw=primary-blue, fill=light-bg,
+                   minimum size=0.66cm, inner sep=0pt, font=\small},
+  dnodeg/.style = {circle, draw=primary-gold, line width=1.2pt,
+                   fill=highlight-yellow!30, minimum size=0.66cm,
+                   inner sep=0pt, font=\small},
+  dedge/.style  = {draw=neutral, thick, -{Latex[length=1.8mm]}},
+  dtree/.style  = {draw=primary-blue, line width=1.5pt,
+                   -{Latex[length=1.8mm]}},
+  dhot/.style   = {draw=primary-gold, line width=1.6pt,
+                   -{Latex[length=2mm]}},
+  dcold/.style  = {draw=neutral!45, line width=0.7pt},
+  dlbl/.style   = {font=\scriptsize, text=jet, fill=white, inner sep=1pt},
+  dbox/.style   = {rectangle, rounded corners=2pt, draw=primary-blue,
+                   fill=light-bg, minimum height=0.62cm, text width=1.70cm,
+                   align=center, font=\scriptsize, inner sep=2pt},
+  dboxg/.style  = {rectangle, rounded corners=2pt, draw=primary-gold,
+                   fill=highlight-yellow!25, minimum height=0.62cm,
+                   text width=1.70cm, align=center, font=\scriptsize,
+                   inner sep=2pt},
+  cell/.style   = {rectangle, draw=primary-blue, fill=light-bg,
+                   minimum width=0.60cm, minimum height=0.52cm, inner sep=0pt,
+                   font=\scriptsize},
+  cellg/.style  = {rectangle, draw=primary-gold, fill=highlight-yellow!30,
+                   minimum width=0.60cm, minimum height=0.52cm, inner sep=0pt,
+                   font=\scriptsize},
+  ufnode/.style = {circle, draw=primary-blue, fill=light-bg,
+                   minimum size=0.58cm, inner sep=0pt, font=\scriptsize},
+  ufnodeg/.style= {circle, draw=primary-gold, line width=1pt,
+                   fill=highlight-yellow!30, minimum size=0.58cm, inner sep=0pt,
+                   font=\scriptsize}
+}
+
+% The running DAG of Part A: vertices 0..6, arcs
+%   0->1, 0->3, 0->4, 1->5, 3->2, 2->6, 5->6    (7 arcs)
+% Coordinates (fixed once, reused by every Part A diagram):
+%   0 (-5.0, 0.0) | 1 (-2.6, 1.9) | 3 (-2.6, 0.0) | 4 (-2.6,-1.9)
+%   5 ( 0.0, 1.9) | 2 ( 0.0, 0.0) | 6 ( 2.6, 0.9)
+\newcommand{\dagnodes}{%
+  \node[dnode] (v0) at (-5.0,0.0)  {0};%
+  \node[dnode] (v1) at (-2.6,1.9)  {1};%
+  \node[dnode] (v3) at (-2.6,0.0)  {3};%
+  \node[dnode] (v4) at (-2.6,-1.9) {4};%
+  \node[dnode] (v5) at (0.0,1.9)   {5};%
+  \node[dnode] (v2) at (0.0,0.0)   {2};%
+  \node[dnode] (v6) at (2.6,0.9)   {6};%
+}
+% \darc{from}{to}{style}
+\newcommand{\darc}[3]{\draw[#3] (v#1) -- (v#2);}
+
+\title{Order and Membership}
+\subtitle{Week 12b --- Graph Applications: Topological Sort \& Union--Find}
+\author[Dr. Auqib Hamid Lone]{\textbf{Dr. Auqib Hamid Lone}}
+\institute[GCET Ganderbal]{PCC CS-301: Data Structures\\GCET, Ganderbal}
+\date[Week 12b]{\small Week 12b --- supplement to Week 12}
+
+\begin{document}
+
+\frame{\titlepage}
+
+% =============================================================================
+% ACT 0 --- WHY THIS DECK EXISTS
+% =============================================================================
+\section{Why This Deck Exists}
+
+\begin{frame}{Two Sentences From Week 12 That Did Too Much Work}
+  \begin{itemize}
+    \item Week 12, slide \emph{What DFS Is Good For}, said this in one bullet:
+      \muted{``\key{Topological order}: list the vertices in reverse order of
+        finishing time.''} No definition, no trace, no proof. Today we build
+      the whole machine.
+    \item Week 12, inside Kruskal, said this in one clause:
+      \muted{``\texttt{find(x)} returns $x$'s component label,
+        \texttt{unite(a,b)} merges two components --- \key{disjoint-set
+        structure}.''} That structure is an entire chapter of Karumanchi.
+      Today we build it.
+    \item Why it matters: the syllabus asks for \emph{applications of BFS and
+      DFS} and for \emph{Kruskal's algorithm}. Neither can be examined
+      properly without these two.
+  \end{itemize}
+  \begin{exampleblock}{What this deck is}
+    A supplement, taught after Week 12. Same graph vocabulary, two new
+    machines, one graph each, every trace done by hand.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{The Five Questions of Today}
+  \begin{enumerate}
+    \item In what order may a set of dependent jobs run --- and what makes the
+      question unanswerable?
+    \item How does a depth-first search hand us that order for free?
+    \item What is the second, queue-based way --- the one you can do on paper
+      in an exam?
+    \item How do we answer ``are these two things in the same group?'' when
+      the groups keep merging?
+    \item Why is that second machine what makes Kruskal's $O(m\log m)$ honest?
+  \end{enumerate}
+  \vspace{0.1cm}
+  \begin{block}{Plan}
+    Part A: order, one 7-vertex DAG, three algorithms, four applications.
+    Part B: membership, one 8-element union--find, four applications.
+    Standalone: nothing here needs Week 12's file open beside it.
+  \end{block}
+\end{frame}
+
+\transitionslide{Part A. Dependencies are not distances.}
+
+% =============================================================================
+% PART A --- TOPOLOGICAL ORDER
+% =============================================================================
+\section{Topological Order}
+
+\sectiondivider{Part A}{Ordering What Depends on What}
+
+\begin{frame}{Start With the Smallest Example: Three Courses}
+  \begin{center}
+    % Coordinate map: MATH101 (-3.4,0); CS201 (0,0); CS301 (3.4,0).
+    % Boxes 1.70 x 0.62 cm; arrows run box-rim to box-rim along y = 0.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \node[dbox] (m) at (-3.4,0) {MATH101};
+      \node[dbox] (c2) at (0,0)  {CS201};
+      \node[dbox] (c3) at (3.4,0) {CS301};
+      \draw[dedge] (m.east) -- (c2.west);
+      \draw[dedge] (c2.east) -- (c3.west);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.1cm}
+  \begin{itemize}
+    \item CS201 needs MATH101. CS301 needs CS201. In what order may a student
+      take the three?
+    \item \good{MATH101, CS201, CS301.} One order out of the $3! = 6$
+      arrangements --- and five of the six are wrong.
+    \item Look at what the question is \emph{not}. It is not ``how far'' and
+      not ``how cheap''. It is a promise about \emph{every arrow}: the tail
+      must come first.
+    \item A \key{topological order} of a directed graph is a listing of all
+      vertices in which every arc points forward --- from earlier to later.
+  \end{itemize}
+  \muted{Nobody says ``the topological order''. The graph may allow many. Our
+    three-course chain allows exactly one.}
+\end{frame}
+
+\begin{frame}[fragile]{Second Example: \texttt{make}}
+  \begin{itemize}
+    \item A \texttt{Makefile} is a list of rules, each saying what a target
+      needs before it can be built:
+\begin{verbatim}
+prog:  main.o util.o
+main.o: main.c defs.h
+util.o: util.c defs.h
+\end{verbatim}
+    \item \texttt{prog} needs both objects; both objects need \texttt{defs.h}.
+      So \texttt{defs.h} has in-degree 2, \texttt{prog} has out-degree 0.
+    \item A build is correct exactly when it compiles each file after
+      everything it includes. One valid order:
+      \key{\texttt{defs.h}, \texttt{main.c}, \texttt{main.o},
+      \texttt{util.c}, \texttt{util.o}, \texttt{prog}}.
+    \item The same shape appears in \texttt{apt}, \texttt{npm}, \texttt{pip}:
+      install the dependency first. A cycle in that list is a broken package,
+      not a slow one.
+    \item And in Week 12's calculator: \texttt{tokenize} $\to$ check
+      parentheses $\to$ infix-to-postfix $\to$ evaluate. A stage never needs
+      its own output.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Third Example: A Spreadsheet Recalculates in Order}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \footnotesize
+      {\scriptsize
+      \begin{tabular}{l l}
+        \toprule
+        cell & formula \\
+        \midrule
+        B1 & 12 \\
+        C1 & 7 \\
+        D1 & \texttt{=B1+C1} \\
+        E1 & \texttt{=D1*2} \\
+        F1 & \texttt{=D1+E1} \\
+        \bottomrule
+      \end{tabular}}
+      \vspace{0.15cm}
+      \begin{itemize}
+        \item Which cell may be recomputed first?
+        \item Only B1 or C1.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Arrows go from a cell to every cell that reads it:
+          B1$\to$D1, C1$\to$D1, D1$\to$E1, D1$\to$F1, E1$\to$F1.
+        \item A recalculation pass is just a topological order of that graph:
+          B1, C1, D1, E1, F1. Each cell computed \good{once}.
+        \item Type \texttt{=F1+1} into F1 and the program refuses:
+          ``\bad{circular reference}''. That is a cycle, and no order exists.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.15cm}
+  \begin{block}{The pattern behind all three}
+    Vertices are \emph{things to do}; an arc $u \to v$ means ``$u$ before
+    $v$''. A valid order turns a web of promises into one straight line.
+  \end{block}
+\end{frame}
+
+\begin{frame}{What a DAG Is, and Why Cycles Are Fatal}
+  \begin{block}{Definition --- directed acyclic graph (DAG)}
+    A \key{directed graph} has arcs with a direction. A \key{DAG} is a
+    directed graph with no \key{directed cycle} --- no sequence
+    $v_0 \to v_1 \to \dots \to v_k \to v_0$.
+  \end{block}
+  \begin{itemize}
+    \item A DAG may still contain \emph{undirected} cycles. Our running graph
+      has the six-vertex undirected cycle
+      $0,1,5,6,2,3,0$ --- and it is a perfectly good DAG.
+    \item Only a directed cycle is fatal, and fatal is the right word. Suppose
+      $a \to b \to c \to a$. Any order must put $a$ before $b$, $b$ before
+      $c$, and $c$ before $a$. So $a$ must come before $a$.
+      \bad{No order exists.}
+    \item Consequence for the algorithms: a correct one must \emph{report}
+      failure on a cyclic graph. Printing some order anyway is a bug, not a
+      best effort.
+    \item A DAG always has at least one vertex with in-degree 0 (a source) and
+      at least one with out-degree 0 (a sink). Proof: walk backwards from any
+      vertex; a DAG cannot make you loop. That single fact is Kahn's
+      algorithm.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The Graph We Will Use for All of Part A}
+  \begin{center}
+    % Coordinate map (P2): 0 (-5.0,0); 1 (-2.6,1.9); 3 (-2.6,0);
+    % 4 (-2.6,-1.9); 5 (0,1.9); 2 (0,0); 6 (2.6,0.9). Node diameter 0.66.
+    % Seven arcs: 0-1, 0-3, 0-4, 1-5, 3-2, 2-6, 5-6. No directed cycle.
+    \begin{tikzpicture}[scale=1.0, transform shape]
+      \dagnodes
+      \darc{0}{1}{dedge}
+      \darc{0}{3}{dedge}
+      \darc{0}{4}{dedge}
+      \darc{1}{5}{dedge}
+      \darc{3}{2}{dedge}
+      \darc{2}{6}{dedge}
+      \darc{5}{6}{dedge}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.1cm}
+  \footnotesize
+  \begin{itemize}
+    \item Seven tasks, seven dependencies, $n = 7$ and $m = 7$. Task 0
+      depends on nothing; task 6 depends on 2 and on 5.
+    \item In-degrees: $(0,1,1,1,1,1,2)$ for vertices $0..6$. Out-degrees:
+      $(3,1,1,0,0,1,0)$.
+    \item Check: $\sum \text{in} = 0+1+1+1+1+1+2 = 7 = m$ and
+      $\sum \text{out} = 3+1+1+0+0+1+0 = 7 = m$. Every arc has one head and
+      one tail.
+    \item Read it as a project: 0 is the kick-off, 6 is the deadline, 4 is a
+      leaf task nothing depends on.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{One Extra Arc, and the Problem Dies}
+  \begin{center}
+    % Coordinate map: same seven-vertex layout at scale 0.92. Solid neutral
+    % arcs = the DAG of the previous slide; the gold dashed arc 6->3 is the
+    % one addition, bent up so it clears vertex 2 (0,0) below and the 5->6
+    % arc above. Its label sits in the gap between arc and vertex 5's rim.
+    \begin{tikzpicture}[scale=0.92, transform shape]
+      \dagnodes
+      \darc{0}{1}{dedge}
+      \darc{0}{3}{dedge}
+      \darc{0}{4}{dedge}
+      \darc{1}{5}{dedge}
+      \darc{3}{2}{dedge}
+      \darc{2}{6}{dedge}
+      \darc{5}{6}{dedge}
+      \draw[dhot, dashed, bend right=20] (v6) to (v3);
+      \node[font=\scriptsize, text=primary-gold] at (1.15,-1.55)
+        {dashed gold $=$ the added arc $6 \to 3$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.15cm}
+  \footnotesize
+  \begin{itemize}
+    \item The new arc closes $3 \to 2 \to 6 \to 3$. Now every order must
+      satisfy $3 < 2 < 6 < 3$ --- impossible.
+    \item Notice how hard this is to see by eye: seven vertices, eight arcs,
+      and the whole answer changed. A program must \emph{test} for this, not
+      hope.
+    \item Both algorithms in this part end with the same verdict on this
+      graph: \bad{``cyclic --- no order''}. Neither guesses.
+  \end{itemize}
+\end{frame}
+
+\transitionslide{The first method is a by-product of a traversal you already own.}
+
+\begin{frame}{Method 1: Depth-First Search Tells You When a Task Is Done}
+  \begin{itemize}
+    \item Give every vertex two timestamps, from one counter that only ever
+      increases:
+      \begin{itemize}
+        \item $d[v]$ --- \key{discovery time}: the moment DFS first enters
+          $v$ (it turns grey);
+        \item $f[v]$ --- \key{finish time}: the moment DFS leaves $v$ for
+          good, all its descendants explored (it turns black).
+      \end{itemize}
+    \item With $n$ vertices there are $2n$ timestamps, so
+      $1 \le d[v] < f[v] \le 2n$.
+    \item The key sentence: \key{a vertex finishes only after everything
+      reachable from it has finished.}
+    \item So sort the vertices by \emph{decreasing} finish time. Equivalently:
+      record each vertex when it turns black, then reverse that list. The
+      result is a topological order.
+    \item Cost: $\Theta(n+m)$, exactly as plain DFS --- the counter adds two
+      \texttt{int} writes per vertex.
+  \end{itemize}
+  \begin{exampleblock}{Why the timestamps must be a single shared counter}
+    Two separate counters would let $d$ and $f$ interleave wrongly, and
+    ``decreasing finish time'' would stop meaning anything. One counter, no
+    resets --- not even between components.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{The Full Trace on Our DAG}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \centering
+      % Coordinate map: same layout at scale 0.62, transform shape. Bold blue
+      % = DFS tree arcs; gold dashed = the one non-tree arc 2->6, which points
+      % at an already-black vertex.
+      \begin{tikzpicture}[scale=0.62, transform shape]
+        \dagnodes
+        \darc{0}{1}{dtree}
+        \darc{1}{5}{dtree}
+        \darc{5}{6}{dtree}
+        \darc{0}{3}{dtree}
+        \darc{3}{2}{dtree}
+        \darc{0}{4}{dtree}
+        \darc{2}{6}{dhot}
+      \end{tikzpicture}\\[0.05cm]
+      {\scriptsize bold $=$ tree arc (6 of them); gold $=$ non-tree arc}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \scriptsize
+      \begin{tabular}{c c c}
+        \toprule
+        $v$ & $d[v]$ & $f[v]$ \\
+        \midrule
+        0 & 1  & 14 \\
+        1 & 2  & 7  \\
+        2 & 9  & 10 \\
+        3 & 8  & 11 \\
+        4 & 12 & 13 \\
+        5 & 3  & 6  \\
+        6 & 4  & 5  \\
+        \bottomrule
+      \end{tabular}\\[0.12cm]
+      {\scriptsize finish order: $6,5,1,2,3,4,0$\\
+       reversed: \key{$0,4,3,2,1,5,6$}}
+    \end{column}
+  \end{columns}
+  \vspace{0.05cm}
+  \footnotesize
+  \begin{itemize}
+    \item Neighbours are taken in increasing order. The walk: $0\to1\to5\to6$
+      (6 has no out-arc, so $f[6]=5$), unwind to $f[5]=6$, $f[1]=7$; then
+      $0\to3\to2$, whose only out-arc goes to the \emph{black} 6, so
+      $f[2]=10$, $f[3]=11$; then $0\to4$, so $f[4]=13$; finally $f[0]=14$.
+    \item Arc $2 \to 6$ is not in the tree because 6 was already black. In a
+      DAG a non-tree arc always points at a black vertex --- never at a grey
+      one. A grey target would be a back arc, hence a cycle.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The Order, Written Out}
+  \begin{center}
+    % Coordinate map: seven cells 1.10 x 0.52 cm, centres at x = -4.8+1.6*i
+    % for i = 0..6, all at y = 0. Arrows join east rim to west rim.
+    % Position labels sit at y = -0.55, clear of the cells' bottom edge -0.26.
+    \begin{tikzpicture}[every node/.style={font=\small}]
+      \foreach \i/\v/\s in {0/0/1, 1/4/2, 2/3/3, 3/2/4, 4/1/5, 5/5/6, 6/6/7}{
+        \node[cell, minimum width=1.10cm] (s\i) at ({-4.8+1.6*\i},0) {\v};
+        \node[font=\tiny, text=neutral] at ({-4.8+1.6*\i},-0.55) {\s};
+      }
+      \foreach \i in {0,...,5}{
+        \pgfmathtruncatemacro{\j}{\i+1}
+        \draw[-{Latex[length=1.4mm]}, neutral] (s\i.east) -- (s\j.west);
+      }
+      \node[font=\scriptsize, text=neutral, anchor=east] at (-5.55,0)
+        {order:};
+      \node[font=\scriptsize, text=neutral, anchor=east] at (-5.55,-0.55)
+        {step:};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.15cm}
+  \footnotesize
+  \begin{itemize}
+    \item Check the promise, arc by arc --- this is the whole definition:
+      $0\to1$ ($1<5$), $0\to3$ ($1<3$), $0\to4$ ($1<2$), $1\to5$ ($5<6$),
+      $3\to2$ ($3<4$), $2\to6$ ($4<7$), $5\to6$ ($6<7$).
+      \good{All seven point forward.}
+    \item Note how little the answer resembles the picture's left-to-right
+      layout: 4 comes \emph{second}. The order is a consequence of the arcs,
+      not of how we drew them.
+    \item If you dislike recursion, prepend each finished vertex to a linked
+      list (Week 6): the list is reverse postorder with no reverse pass.
+  \end{itemize}
+  \muted{Chapter-level treatment of directed graphs and topological sort:
+    \cite[Ch.~9, pp.~426--503 (PDF)]
+    {Karumanchi2017_data_structures_algorithms_made_easy}.}
+\end{frame}
+
+\begin{frame}{Why Reverse Finish Order Works: The Three Cases}
+  \begin{block}{Claim}
+    For every arc $u \to v$ in a DAG, $f[v] < f[u]$. So decreasing $f$ puts
+    every arc's tail earlier than its head --- a topological order.
+  \end{block}
+  \begin{itemize}
+    \item Fix an arc $u \to v$. When DFS is at $u$ and looks at $v$, exactly
+      three things can be true:
+  \end{itemize}
+  \vspace{-0.05cm}
+  {\footnotesize
+  \begin{tabular}{l l l}
+    \toprule
+    colour of $v$ & what it means & consequence for the timestamps \\
+    \midrule
+    white (unseen) & DFS enters $v$ from $u$ & $v$ is a descendant: $f[v] < f[u]$ \\
+    grey (on stack) & $v$ is an ancestor of $u$ & cycle --- impossible in a DAG \\
+    black (finished) & $v$ finished before this arc was scanned & $f[v] < f[u]$ \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.1cm}
+  \begin{itemize}
+    \item Two cases give $f[v] < f[u]$; the third cannot happen. That is the
+      entire proof, and it is worth being able to reproduce it in three lines.
+    \item Note what the proof did \emph{not} need: no mention of the source,
+      no assumption that the graph is connected. The outer loop over all
+      vertices handles the components, and the timestamps keep rising.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Method 2: Kahn's Algorithm --- Count Your Unfinished Prerequisites}
+  \begin{itemize}
+    \item Forget timestamps. Ask the question the scheduler actually cares
+      about: \emph{how many prerequisites does this task still have?} That
+      number is its in-degree.
+    \item A task with in-degree 0 has nothing left to wait for. Do it.
+    \item Doing it removes its out-arcs, so each successor's in-degree drops
+      by one. When a successor reaches 0, it becomes runnable.
+  \end{itemize}
+  \begin{block}{Kahn's algorithm}
+    \texttt{indeg[v]} $=$ number of in-arcs. Put every vertex with
+    \texttt{indeg[v]}$\,= 0$ in a queue.
+    Repeat: dequeue $u$, output it, and for each out-arc $u \to w$ set
+    \texttt{indeg[w]}$\,\mathrel{-}= 1$; if it becomes 0, enqueue $w$.
+    Stop when the queue is empty. If fewer than $n$ vertices were output,
+    the graph has a cycle.
+  \end{block}
+  \begin{itemize}
+    \item Correctness in one sentence: when $u$ is dequeued its in-degree is
+      0, so every predecessor was already output --- the promise holds for
+      every arc.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Kahn on Our DAG: Seven Steps, Nothing Guessed}
+  \begin{center}
+  {\scriptsize
+  \begin{tabular}{c c l l}
+    \toprule
+    \textbf{step} & \textbf{output} & \textbf{queue after} & \textbf{in-degrees changed} \\
+    \midrule
+    1 & 0 & $1,3,4$   & $1\!:1\to0$, $3\!:1\to0$, $4\!:1\to0$ \\
+    2 & 1 & $3,4,5$   & $5\!:1\to0$ \\
+    3 & 3 & $4,5,2$   & $2\!:1\to0$ \\
+    4 & 4 & $5,2$     & none (4 has no out-arc) \\
+    5 & 5 & $2$       & $6\!:2\to1$ \\
+    6 & 2 & $6$       & $6\!:1\to0$ \\
+    7 & 6 & empty     & none (6 has no out-arc) \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{itemize}
+    \item Result: \key{$0,1,3,4,5,2,6$} --- seven outputs for seven vertices,
+      so no cycle. Different from DFS's $0,4,3,2,1,5,6$, and both are correct.
+    \item The initial queue was built by scanning $0..6$ in order; that is why
+      it starts $1,3,4$ rather than some other arrangement of the same three.
+    \item Cost: each vertex enters the queue once and leaves once, each arc is
+      examined once when its tail is output. $\Theta(n+m)$ with adjacency
+      lists, $\Theta(n)$ extra space. With an adjacency matrix it becomes
+      $\Theta(n^2)$ --- same trade-off as BFS in Week 12.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Asking for the Lexicographically Smallest Order}
+  \begin{itemize}
+    \item Exams often say ``give \emph{the} smallest topological order''. A
+      FIFO queue does not give it: the order depends on the order the
+      zero-in-degree vertices happened to be enqueued.
+    \item Replace the queue with a \key{min-heap} keyed by vertex number
+      (Week 9's binary heap, used as Week 5's priority queue). Extract the
+      smallest runnable task every time.
+  \end{itemize}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \footnotesize
+      {\scriptsize
+      \begin{tabular}{l l}
+        \toprule
+        \textbf{FIFO queue} & \textbf{min-heap} \\
+        \midrule
+        $0,1,3,4,5,2,6$ & $0,1,3,2,4,5,6$ \\
+        \bottomrule
+      \end{tabular}}
+      \vspace{0.1cm}
+      \begin{itemize}
+        \item They differ at step 4. Task 2 becomes runnable only after 3 is
+          output --- by then 4 and 5 are already queued ahead of it.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item The heap sees 2 sitting there and takes it, because $2 < 4$.
+        \item Cost: $n$ insertions and $n$ extractions at $O(\log n)$, plus
+          $m$ decrements and at most $n$ pushes.
+          \key{$O(m + n\log n)$} --- slightly worse than $\Theta(n+m)$, and
+          that is the price of ``smallest''.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.1cm}
+  \muted{The heap changes \emph{which} valid order you get, never \emph{whether}
+    it is valid. Validity is a property of the arcs alone.}
+\end{frame}
+
+\begin{frame}{Cycle Detection, Two Ways}
+  \begin{columns}[T]
+    \begin{column}{0.40\textwidth}
+      \centering
+      % Coordinate map: 0 (-2.9,0.9); 1 (-0.3,0.9); 2 (-1.6,-1.0); 3 (2.1,-1.0).
+      % Arcs 0->1, 1->2, 2->0 (gold: the back arc), 2->3. Node diameter 0.66.
+      \begin{tikzpicture}[scale=0.86, transform shape]
+        \node[dnode] (c0) at (-2.9,0.9)  {0};
+        \node[dnode] (c1) at (-0.3,0.9)  {1};
+        \node[dnode] (c2) at (-1.6,-1.0) {2};
+        \node[dnode] (c3) at (2.1,-1.0)  {3};
+        \draw[dedge] (c0) -- (c1);
+        \draw[dedge] (c1) -- (c2);
+        \draw[dhot, dashed, bend right=18] (c2) to (c0);
+        \draw[dedge] (c2) -- (c3);
+      \end{tikzpicture}\\[0.05cm]
+      {\scriptsize $0\to1\to2\to0$ plus a harmless tail $2\to3$}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \key{DFS test}: while $u$ is grey, look at each out-arc $u\to v$.
+          If $v$ is grey, $v$ is an ancestor of $u$ --- an arc back into the
+          current path, hence a cycle. Here DFS is at 2 (grey), 0 is grey:
+          back arc found. \good{$\Theta(n+m)$, and it names the cycle.}
+        \item \key{Kahn test}: run it and count outputs. Here in-degrees are
+          $(1,1,1,1)$ --- no vertex has in-degree 0, so the queue is empty
+          before the first step. Zero of four output: \bad{cyclic}.
+        \item Same cost class, different gifts: DFS hands you the offending
+          cycle; Kahn only tells you the leftovers contain one (a cycle can
+          then be found by following any out-arc inside the leftover set).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The Order Is Not Unique --- and ``Valid'' Is Cheap to Check}
+  \begin{itemize}
+    \item Our one DAG has \key{36} valid orders. Three of them, each produced
+      by a different honest algorithm:
+  \end{itemize}
+  \vspace{-0.05cm}
+  {\footnotesize
+  \begin{tabular}{l l}
+    \toprule
+    \textbf{method} & \textbf{order produced} \\
+    \midrule
+    DFS, reverse finish time & $0,4,3,2,1,5,6$ \\
+    Kahn with a FIFO queue  & $0,1,3,4,5,2,6$ \\
+    Kahn with a min-heap    & $0,1,3,2,4,5,6$ \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.12cm}
+  \begin{itemize}
+    \item To \emph{check} a proposed order in $\Theta(n+m)$: store each
+      vertex's position in an array \texttt{pos}, then scan every arc once and
+      test \texttt{pos[u] < pos[v]}.
+    \item Worked check of $0,4,3,2,1,5,6$: \texttt{pos} $= [1,5,4,3,2,6,7]$.
+      Arc $1\to5$: $5<6$ \good{\checkmark}. Arc $3\to2$: $3<4$
+      \good{\checkmark}. All seven pass.
+    \item Because checking is cheap and order is not unique, exam wording
+      matters: ``\emph{a} topological order'', never ``the''. If a question
+      wants one specific answer it must add a rule --- smallest first, or
+      output order of the traversal.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Check Yourself: Three Ordering Questions}
+  \begin{block}{Answer before you read the muted line}
+    Everything below is about the 7-task DAG on the earlier slide.
+  \end{block}
+  \begin{enumerate}
+    \item Is $0,4,1,3,2,5,6$ a valid order? If not, which arc breaks it?
+    \item Suppose the input had two separate components. What changes in each
+      algorithm?
+    \item How many vertex pairs does Kahn's algorithm compare, and why is that
+      not $n^2$?
+  \end{enumerate}
+  \muted{Answers. (1) Yes. \texttt{pos} $= [1,3,5,4,2,6,7]$, and every arc
+    points forward: $0\to4$ ($1<2$), $3\to2$ ($4<5$), $1\to5$ ($3<6$), and the
+    other four likewise. (2) DFS: the outer loop over all vertices; the
+    counter keeps rising. Kahn: seed the queue with \emph{every} in-degree-0
+    vertex, not just one. Cost unchanged. (3) Kahn compares nothing: it
+    inspects each arc once as its tail is output, $m$ inspections total. The
+    $n^2$ appears only if the graph is stored as a matrix.}
+\end{frame}
+
+\begin{frame}{Application: Scheduling With Dependencies}
+  \begin{itemize}
+    \item \key{One machine, dependent jobs.} A topological order is an
+      execution plan: every job starts only after the jobs it needs.
+    \item \key{Parallel machines.} The same order drives the greedy scheduler:
+      scan it left to right, start each job on any free machine whose
+      dependencies are all finished. Topological order is the input, not the
+      output, of the harder problem.
+    \item \key{Dependency resolution} (\texttt{apt}, \texttt{npm}, \texttt{cargo},
+      \texttt{pip}). Install in topological order. If the resolver reports a
+      cycle, you have two packages that each require the other --- and no
+      installation order exists, no matter how long you wait.
+    \item \key{Build systems.} \texttt{make} does not compute the order
+      globally; it runs DFS from the requested target and builds on the way
+      back up. That is reverse postorder in disguise, and it is why a
+      \texttt{Makefile} cycle produces
+      ``\bad{Circular dependency dropped}''.
+    \item \key{Deadlock}. In an operating-system wait-for graph, vertices are
+      processes and an arc means ``waiting for''. A cycle is a deadlock ---
+      the topological order does not exist, and that absence is the alarm.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Application: Instruction Scheduling in a Compiler}
+  \begin{itemize}
+    \item A basic block is a straight-line list of instructions. Two
+      instructions that share a register or memory location are dependent;
+      the dependence graph is a DAG.
+    \item A load has a long latency. If the next instruction needs the loaded
+      value, the pipeline stalls. Any topological order is a \emph{correct}
+      reordering; the compiler then picks a good one.
+  \end{itemize}
+  \vspace{0.05cm}
+  {\footnotesize
+  \begin{tabular}{l l l}
+    \toprule
+    \textbf{source order} & \textbf{dependency} & \textbf{reordered} \\
+    \midrule
+    \texttt{r1 = load A}  & ---                & \texttt{r1 = load A} \\
+    \texttt{r2 = r1 + r1} & needs \texttt{r1}  & \texttt{r3 = load B} \\
+    \texttt{r3 = load B}  & ---                & \texttt{r2 = r1 + r1} \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{itemize}
+    \item The third line has no dependence on the first two, so it may move
+      up. The load latency is then hidden behind useful work.
+    \item Why a DAG and not a cycle: if instruction $x$ writes what $y$ reads
+      and $y$ writes what $x$ reads, no reordering can satisfy both --- the
+      program has no schedule, and hardware must serialise it.
+    \item This is where topological order earns its keep in real compilers:
+      list scheduling is Kahn's algorithm with a priority function instead of
+      a FIFO queue.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Application: Dynamic Programming Needs an Order}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Longest path in a \emph{general} graph is hard --- the longest
+          simple path has no known polynomial algorithm. In a \key{DAG} it is
+          one pass, because the graph hands you the order.
+        \item Recurrence on a weighted DAG with source $0$:
+          \[
+            \texttt{dist}[v] = \max_{u \to v}\big(\texttt{dist}[u] + w(u,v)\big)
+          \]
+        \item Process the vertices in \emph{any} topological order. Every
+          predecessor's answer is final before you need it --- exactly what a
+          recurrence requires and what a general graph cannot promise.
+        \item Same relaxation as Week 12's Dijkstra; different order (given,
+          not heap-chosen) and different objective (max, not min).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      {\scriptsize
+      \setlength{\tabcolsep}{3pt}
+      \begin{tabular}{c c l}
+        \toprule
+        \textbf{vertex} & \texttt{dist} & \textbf{from} \\
+        \midrule
+        0 & 0  & start \\
+        1 & 3  & $0\to1$ (3) \\
+        3 & 2  & $0\to3$ (2) \\
+        2 & 8  & $3\to2$ ($2+6$) \\
+        4 & 5  & $0\to4$ (5) \\
+        5 & 7  & $1\to5$ ($3+4$) \\
+        6 & 11 & $2\to6$ ($8+3$) \\
+        \bottomrule
+      \end{tabular}\\[0.06cm]
+      {\tiny $2\to6$ beats $5\to6$}}
+    \end{column}
+  \end{columns}
+  \vspace{-0.1cm}
+  \begin{itemize}
+    \item Longest path: \key{$0\to3\to2\to6$, total $2+6+3=11$} --- the
+      project's \key{critical path}, the number that decides the deadline.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Part A in Five Lines}
+  \begin{enumerate}
+    \item A \key{topological order} lists every vertex so that every arc points
+      forward. It exists \emph{iff} the graph is a DAG.
+    \item \key{DFS} gives one in $\Theta(n+m)$: sort by decreasing finish time
+      (reverse postorder). Proof: for each arc, the head is a descendant or
+      already black --- never grey.
+    \item \key{Kahn} gives one in $\Theta(n+m)$ with in-degrees and a queue;
+      unprocessed vertices at the end $\Rightarrow$ a cycle.
+    \item Orders are \key{not unique} --- 36 on our 7-task DAG. Validity is
+      checked in $\Theta(n+m)$; a min-heap gives the lexicographically
+      smallest in $O(m + n\log n)$.
+    \item Applications: scheduling, dependency resolution, instruction
+      reordering, deadlock detection, and \key{topological DP} (longest path
+      in linear time).
+  \end{enumerate}
+  \muted{Directed graphs and topological sort: \cite[\S4.2, p.~566]
+    {Sedgewick2011_algorithms}; \cite[Ch.~9, pp.~426--503 (PDF)]
+    {Karumanchi2017_data_structures_algorithms_made_easy}. Graph chapter
+    (\emph{not} page-verified): \cite[Ch.~6]{HorowitzSahni2008_fundamentals_data_structures}.}
+\end{frame}
+
+\transitionslide{Part B. Membership is not order.}
+
+% =============================================================================
+% PART B --- DISJOINT SETS
+% =============================================================================
+\section{Disjoint Sets}
+
+\sectiondivider{Part B}{Keeping Track of Who Belongs With Whom}
+
+\begin{frame}{Motivation: Groups That Keep Merging}
+  \begin{itemize}
+    \item Eight students arrive. At first nobody knows anybody, so there are
+      eight groups of one.
+    \item Friendships arrive one at a time: ``1 and 0 became friends'',
+      ``3 and 2 became friends'', $\dots$ Each announcement \key{merges} two
+      groups into one, permanently.
+    \item One question is asked over and over: \key{are $a$ and $b$ in the
+      same group now?}
+    \item This is not a search and not an ordering. It is a bookkeeping
+      problem about \emph{equivalence}: same group is reflexive, symmetric and
+      transitive, so the groups form a partition of the eight.
+  \end{itemize}
+  \begin{exampleblock}{Why the naive answer is too expensive}
+    Answer each query with BFS over the friendship graph: $\Theta(n+m)$ per
+    query. At $10^5$ edges and $10^5$ queries that is $10^{10}$ steps. We
+    want an answer that costs almost nothing --- and we are allowed to spend
+    the money at \emph{merge} time instead.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{The Same Question Inside Kruskal (Week 12)}
+  \begin{itemize}
+    \item Week 12's Kruskal sorted eight edges and walked them, taking an edge
+      when its ends were in different components and skipping it otherwise.
+    \item Look at what each step actually asks: \key{are these two endpoints
+      already joined?} Eight edges $\Rightarrow$ eight such questions, and
+      each accepted edge merges two components.
+    \item If each question were answered by BFS, Kruskal would cost
+      $O(m\,(n+m))$ --- which destroys the $O(m\log m)$ we claimed. The sort
+      would no longer dominate.
+    \item So Week 12's complexity claim was a promissory note: ``with path
+      compression and union by rank the unions cost $O(m\,\alpha(n))$''.
+      This part of the deck pays that note.
+  \end{itemize}
+  \begin{block}{The shape of the fix}
+    Three operations, each near-constant: \texttt{makeSet}, \texttt{find},
+    \texttt{union}. Everything else --- the forest, the ranks, the
+    compression --- is implementation detail behind those three.
+  \end{block}
+\end{frame}
+
+\begin{frame}{The ADT: Three Operations, One Invariant}
+  \begin{block}{Definition --- disjoint sets (union--find)}
+    Maintain a partition of $\{0,1,\dots,n-1\}$ under three operations:
+    \begin{itemize}
+      \item \texttt{makeSet(x)}: create the singleton set $\{x\}$;
+      \item \texttt{find(x)}: return the \key{canonical representative} of
+        $x$'s set --- equal for two elements \emph{iff} they are in the same
+        set;
+      \item \texttt{union(x,y)}: replace the two sets containing $x$ and $y$
+        by their union.
+    \end{itemize}
+  \end{block}
+  \vspace{-0.25cm}
+  \begin{itemize}
+    \item The contract is only about \texttt{find}. Nothing outside may assume
+      anything about the internal shape --- and the shape is exactly what we
+      are about to optimise.
+    \item Naming trap: \key{union--find}, \key{disjoint sets} and
+      \key{merge--find} are three names for one ADT. ``Union'' is a verb here,
+      not the C keyword. And \texttt{union} is irreversible, so if you need
+      splitting this is the wrong structure.
+    \item \texttt{find} takes an \emph{element} and returns a
+      \emph{representative}; often the same vertex, which is why
+      ``\texttt{find} on a representative'' is a favourite exam question.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{First Attempt: Quick-Find, a Label in Every Cell}
+  \begin{itemize}
+    \item Store an array \texttt{id[0..n-1]} where \texttt{id[x]} is the name
+      of $x$'s set. Then \texttt{find(x)} is one array read: $O(1)$.
+    \item \texttt{union(x,y)} must relabel \emph{every} element of one set, so
+      it scans all $n$ cells: $\Theta(n)$.
+  \end{itemize}
+  \begin{center}
+    % Coordinate map: header digits at y=0.95; id cells at y=0.40 (x =
+    % -4.6+1.15*i, i=0..7, cell 0.60 x 0.52); second row cells at y=-0.45;
+    % row labels anchored east of x=-5.0.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \foreach \i in {0,...,7}{
+        \node[font=\tiny, text=neutral] at ({-4.6+1.15*\i},0.95) {\i};
+        \node[cell] (a\i) at ({-4.6+1.15*\i},0.40) {\i};
+        \node[cell] (b\i) at ({-4.6+1.15*\i},-0.45) {\i};
+      }
+      \node[font=\scriptsize, text=neutral, anchor=east] at (-5.35,0.40)
+        {before:};
+      \node[font=\scriptsize, text=neutral, anchor=east] at (-5.35,-0.45)
+        {after:};
+      \node[cellg] at ({-4.6+1.15*3},-0.45) {2};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.05cm}
+  \footnotesize
+  \begin{itemize}
+    \item After \texttt{union(2,3)}: cell 3 changes from 3 to 2. One write ---
+      but only because the other set had one member. Relabelling a set of
+      size $k$ costs $k$ writes.
+    \item $n$ unions cost $\Theta(n^2)$ in the worst case (keep merging into
+      the big set). A sequence of $m$ operations can cost $\Theta(mn)$.
+    \item \good{Fast find, slow union.} The other attempt has the opposite
+      disease --- and that one is more interesting.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Second Attempt: Quick-Union, a Forest of Parents}
+  \begin{itemize}
+    \item Give up on a label in every cell. Keep only a \key{parent} pointer
+      per element: \texttt{parent[x]} is the next step towards the
+      representative, and a \key{root} is an element with
+      \texttt{parent[x] == x}.
+    \item \texttt{find(x)}: follow parents until a root. \texttt{union(x,y)}:
+      find both roots, then set one root's parent to the other. That is
+      $O(1)$ pointer work \emph{after} the two finds.
+  \end{itemize}
+  \begin{center}
+    % Coordinate map: chain 0..7 in one row, x = -4.6+1.15*i (i = 0..7), y = 0.
+    % Nodes 0.58 cm. Each arrow runs from a child's west rim to its parent's
+    % east rim, so all seven arrows point left (child -> parent).
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \foreach \i in {0,...,7}{
+        \pgfmathsetmacro{\cx}{-4.6+1.15*\i}
+        \node[ufnode] (c\i) at (\cx,0) {\i};
+      }
+      \foreach \i in {0,...,6}{
+        \pgfmathtruncatemacro{\j}{\i+1}
+        \draw[-{Latex[length=1.3mm]}, neutral, thick] (c\j) -- (c\i);
+      }
+      \node[font=\scriptsize, text=negative] at (-0.6,-0.75)
+        {$\texttt{find}(7)$ walks 7 links: $7\to6\to\dots\to0$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.05cm}
+  \footnotesize
+  \begin{itemize}
+    \item This chain is what \texttt{union(0,1)}, \texttt{union(1,2)},
+      $\dots$, \texttt{union(6,7)} produces if the second root is always hung
+      under the first. $n-1$ unions cost $O(n)$ in total --- then one
+      \texttt{find(7)} costs $O(n)$, and $n$ finds cost $\Theta(n^2)$.
+    \item Nothing in the rule prevented the chain. The rule was arbitrary, and
+      an adversary can exploit any arbitrary rule. So: fix the rule.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Fix One: Union by Size or Rank --- Keep Trees Shallow}
+  \small
+  \begin{itemize}
+    \item \key{Rule}: hang the root of the \emph{smaller} tree under the root
+      of the larger one. Size is the element count; the \key{rank} is a cheap
+      stand-in for height (start at 0, raise it only when two equal ranks
+      merge). Only the smaller tree's nodes get deeper --- and they land under
+      a tree at least as large as their own.
+  \end{itemize}
+  \begin{block}{Height bound (proof sketch)}
+    When a node's depth increases by 1, its tree at least doubles in size.
+    From 1 node, after $k$ increases it holds $\ge 2^k$ nodes, so
+    $k \le \log_2 n$. Height $\le \log_2 n$ and \texttt{find} is $O(\log n)$
+    worst case.
+  \end{block}
+  \vspace{-0.2cm}
+  \begin{center}
+    % Coordinate map: three panels at scale 0.80.
+    %   Panel A (4 nodes): root 0 (-4.3,0.85); children 1 (-5.3,-0.1),
+    %     2 (-4.3,-0.1), 3 (-3.3,-0.1). Caption at (-4.3,-0.62).
+    %   Panel B (2 nodes): root 4 (-1.0,0.45); child 5 (-1.0,-0.45).
+    %     Caption at (-1.0,-0.95).
+    %   Union arrow from (0.15,0.40) to (0.85,0.40), label above at (0.50,0.72).
+    %   Panel C (6 nodes): root 0 (2.5,0.85); children 1 (1.1,-0.1),
+    %     2 (2.1,-0.1), 3 (3.1,-0.1), 4 (4.1,-0.1); 5 under 4 at (4.1,-1.0).
+    %     Caption at (2.2,-0.78). Node diameter 0.58 cm.
+    \begin{tikzpicture}[scale=0.80, transform shape]
+      \node[ufnode] (ra) at (-4.3,0.85) {0};
+      \node[ufnode] (c1) at (-5.3,-0.1) {1};
+      \node[ufnode] (c2) at (-4.3,-0.1) {2};
+      \node[ufnode] (c3) at (-3.3,-0.1) {3};
+      \draw[thick, neutral] (c1) -- (ra);
+      \draw[thick, neutral] (c2) -- (ra);
+      \draw[thick, neutral] (c3) -- (ra);
+      \node[font=\scriptsize, text=neutral] at (-4.3,-0.62) {4 nodes, h = 1};
+
+      \node[ufnode] (rb) at (-1.0,0.45) {4};
+      \node[ufnode] (c5) at (-1.0,-0.45) {5};
+      \draw[thick, neutral] (c5) -- (rb);
+      \node[font=\scriptsize, text=neutral] at (-1.0,-0.95) {2 nodes, h = 1};
+
+      \draw[-{Latex[length=1.8mm]}, primary-gold, line width=1.2pt]
+        (0.15,0.40) -- (0.85,0.40);
+      \node[font=\scriptsize, text=primary-gold] at (0.50,0.72)
+        {\texttt{union(0,4)}};
+
+      \node[ufnodeg] (r2) at (2.5,0.85) {0};
+      \node[ufnode] (d1) at (1.1,-0.1) {1};
+      \node[ufnode] (d2) at (2.1,-0.1) {2};
+      \node[ufnode] (d3) at (3.1,-0.1) {3};
+      \node[ufnode] (d4) at (4.1,-0.1) {4};
+      \node[ufnode] (d5) at (4.1,-1.0) {5};
+      \draw[thick, neutral] (d1) -- (r2);
+      \draw[thick, neutral] (d2) -- (r2);
+      \draw[thick, neutral] (d3) -- (r2);
+      \draw[thick, neutral] (d4) -- (r2);
+      \draw[thick, neutral] (d5) -- (d4);
+      \node[font=\scriptsize, text=neutral] at (2.2,-0.78)
+        {6 nodes, h = 2 --- not 3};
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Fix Two: Path Compression --- Flatten While You Walk}
+  \begin{itemize}
+    \item \texttt{find(x)} already walks from $x$ up to the root. That walk
+      touches every intermediate node --- so make it pay: point each of them
+      \emph{directly} at the root.
+    \item One line after the walk: \texttt{for each y on the path:
+      parent[y] = root;}. The answer is unchanged; the tree becomes flatter
+      for every future call.
+  \end{itemize}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \centering
+      % Coordinate map: root 0 (0,0); children 1 (-2.5,-1.1), 2 (-0.9,-1.1),
+      % 4 (1.3,-1.1); 2's child 3 (-0.5,-2.2); 4's children 5 (0.7,-2.2) and
+      % 6 (2.1,-2.2); 6's child 7 (2.1,-3.3). Nodes 0.58 cm. Gold edges
+      % overdraw exactly the three links of the find(7) path.
+      \begin{tikzpicture}[scale=0.80, transform shape]
+        \node[ufnode] (b0) at (0,0) {0};
+        \node[ufnode] (b1) at (-2.5,-1.1) {1};
+        \node[ufnode] (b2) at (-0.9,-1.1) {2};
+        \node[ufnode] (b4) at (1.3,-1.1) {4};
+        \node[ufnode] (b3) at (-0.5,-2.2) {3};
+        \node[ufnode] (b5) at (0.7,-2.2) {5};
+        \node[ufnode] (b6) at (2.1,-2.2) {6};
+        \node[ufnode] (b7) at (2.1,-3.3) {7};
+        \draw[thick, neutral] (b1) -- (b0);
+        \draw[thick, neutral] (b2) -- (b0);
+        \draw[thick, neutral] (b4) -- (b0);
+        \draw[thick, neutral] (b3) -- (b2);
+        \draw[thick, neutral] (b5) -- (b4);
+        \draw[thick, neutral] (b6) -- (b4);
+        \draw[thick, neutral] (b7) -- (b6);
+        \draw[primary-gold, line width=1.8pt] (b7) -- (b6);
+        \draw[primary-gold, line width=1.8pt] (b6) -- (b4);
+        \draw[primary-gold, line width=1.8pt] (b4) -- (b0);
+        \node[font=\scriptsize, text=primary-gold, anchor=west]
+          at (2.70,-3.05) {path of \texttt{find(7)}};
+      \end{tikzpicture}\\[0.05cm]
+      {\scriptsize before: depth 3 under 0}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \centering
+      % Same eight nodes after compression, one level deep: 0 (0,0);
+      % 1 (-3.0,-1.2), 2 (-1.8,-1.2), 3 (-0.6,-1.2), 4 (0.6,-1.2),
+      % 6 (1.8,-1.2), 7 (3.0,-1.2); 5 hangs from 4 at (0.6,-2.3).
+      % Node diameter 0.58 cm.
+      \begin{tikzpicture}[scale=0.80, transform shape]
+        \node[ufnodeg] (a0) at (0,0) {0};
+        \node[ufnode] (a1) at (-3.0,-1.2) {1};
+        \node[ufnode] (a2) at (-1.8,-1.2) {2};
+        \node[ufnode] (a3) at (-0.6,-1.2) {3};
+        \node[ufnode] (a4) at (0.6,-1.2) {4};
+        \node[ufnode] (a6) at (1.8,-1.2) {6};
+        \node[ufnode] (a7) at (3.0,-1.2) {7};
+        \node[ufnode] (a5) at (0.6,-2.3) {5};
+        \draw[thick, neutral] (a1) -- (a0);
+        \draw[thick, neutral] (a2) -- (a0);
+        \draw[thick, neutral] (a3) -- (a0);
+        \draw[thick, neutral] (a4) -- (a0);
+        \draw[thick, neutral] (a6) -- (a0);
+        \draw[thick, neutral] (a7) -- (a0);
+        \draw[thick, neutral] (a5) -- (a4);
+        \node[font=\scriptsize, text=neutral] at (0.0,0.60)
+          {\texttt{parent[7] = 0}, \texttt{parent[6] = 0}};
+        \node[font=\scriptsize, text=neutral] at (0.0,-2.95)
+          {depth 1 --- except 5, which still needs \texttt{find(5)}};
+      \end{tikzpicture}\\[0.05cm]
+      {\scriptsize after the two compressed finds}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Both Together: $\alpha(n)$, and the Sentence to Say Exactly}
+  \begin{block}{The theorem (state it with its hypotheses)}
+    With \emph{both} union by rank (or size) \emph{and} path compression, any
+    sequence of $m$ operations on $n$ elements costs $O(m\,\alpha(n))$ in the
+    worst case, where $\alpha$ is the inverse Ackermann function.
+  \end{block}
+  \begin{itemize}
+    \item $\alpha(n) \le 4$ for every $n$ that can be written down
+      ($\alpha(n) \le 4$ once $n < 2^{65536}$), so in practice it is a
+      constant. But say it correctly: $\alpha(n)$ is \emph{not} a constant ---
+      the honest phrase is ``$O(m\,\alpha(n))$, effectively linear''.
+  \end{itemize}
+  \vspace{-0.1cm}
+  {\footnotesize
+  \begin{tabular}{l l l}
+    \toprule
+    \textbf{variant} & \textbf{per operation} & \textbf{$m$ operations} \\
+    \midrule
+    quick-find                & $\Theta(1)$ find, $\Theta(n)$ union & $\Theta(mn)$ worst \\
+    quick-union, no weighting & $O(n)$ worst & $O(mn)$ worst \\
+    weighting only            & $O(\log n)$ & $O(m\log n)$ \\
+    compression only          & $O(\log n)$ amortized & $O(m\log n)$ \\
+    weighting $+$ compression & $O(\alpha(n))$ amortized & $O(m\,\alpha(n))$ \\
+    \bottomrule
+  \end{tabular}}\par
+  \vspace{0.1cm}
+  \footnotesize
+  \muted{Read the fourth row carefully: \bad{path compression alone is
+    $O(\log n)$ amortized, not $O(1)$}. The $\alpha$ needs both fixes.}
+\end{frame}
+
+\begin{frame}{Full Trace, Part 1: Seven Unions on Eight Elements}
+  \begin{itemize}
+    \item \texttt{makeSet(0)}$\dots$\texttt{makeSet(7)}: eight singletons,
+      every rank 0, \texttt{parent[x] = x}.
+    \item Union by rank; on a tie the first argument's root wins. Ties are
+      decided by that rule, so the trace is reproducible.
+  \end{itemize}
+  \vspace{0.05cm}
+  {\scriptsize
+  \begin{tabular}{c c c c c l}
+    \toprule
+    \textbf{\#} & \texttt{union} & \textbf{roots (rank)} & \textbf{action} & \texttt{parent} & \textbf{rank} \\
+    \midrule
+    1 & (0,1) & $0(0)$, $1(0)$ & tie: $1\to0$ & \texttt{p[1]=0}   & \texttt{rank[0]=1} \\
+    2 & (2,3) & $2(0)$, $3(0)$ & tie: $3\to2$ & \texttt{p[3]=2}   & \texttt{rank[2]=1} \\
+    3 & (4,5) & $4(0)$, $5(0)$ & tie: $5\to4$ & \texttt{p[5]=4}   & \texttt{rank[4]=1} \\
+    4 & (6,7) & $6(0)$, $7(0)$ & tie: $7\to6$ & \texttt{p[7]=6}   & \texttt{rank[6]=1} \\
+    5 & (0,2) & $0(1)$, $2(1)$ & tie: $2\to0$ & \texttt{p[2]=0}   & \texttt{rank[0]=2} \\
+    6 & (4,6) & $4(1)$, $6(1)$ & tie: $6\to4$ & \texttt{p[6]=4}   & \texttt{rank[4]=2} \\
+    7 & (0,4) & $0(2)$, $4(2)$ & tie: $4\to0$ & \texttt{p[4]=0}   & \texttt{rank[0]=3} \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.12cm}
+  \footnotesize
+  \begin{itemize}
+    \item Final state before any compression: \texttt{parent} $=$
+      $[0,0,0,2,0,4,4,6]$, one set of eight elements, root 0.
+    \item The forest: 0 has children 1, 2, 4; 2 has child 3; 4 has children 5
+      and 6; 6 has child 7. Depths 0, 1, 2, 3 --- the depth-3 path is
+      $7\to6\to4\to0$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Full Trace, Part 2: Two Finds Compress the Forest}
+  \begin{itemize}
+    \item \texttt{find(7)}: walk $7 \to 6 \to 4 \to 0$, root is 0.
+      Then set \texttt{parent[7] = 0} and \texttt{parent[6] = 0} (4 already
+      points at 0).
+    \item \texttt{find(3)}: walk $3 \to 2 \to 0$, root is 0. Then set
+      \texttt{parent[3] = 0}.
+    \item \texttt{union(1,5)}: \texttt{find(1)} $= 0$ and
+      \texttt{find(5)} $= 0$ (5 $\to$ 4 $\to$ 0). Same root ---
+      \bad{nothing to do}. This is exactly Kruskal's ``skip, it would close a
+      cycle''.
+  \end{itemize}
+  \vspace{0.05cm}
+  {\footnotesize
+  \begin{tabular}{l l l}
+    \toprule
+    \textbf{stage} & \texttt{parent[0..7]} & \textbf{root heights} \\
+    \midrule
+    after the seven unions & $0,0,0,2,0,4,4,6$ & 3 (path $7,6,4,0$) \\
+    after \texttt{find(7)}, \texttt{find(3)} & $0,0,0,0,0,4,0,0$ & 2 (path $5,4,0$) \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.1cm}
+  \begin{itemize}
+    \item Read the second row: 0's children are now 1, 2, 3, 4, 6, 7; only 5
+      still sits at depth 2. One more \texttt{find(5)} flattens it to depth 1.
+    \item \key{The trap on this slide}: \texttt{rank[4]} is still 2, while
+      4's actual height is now 1. Rank is an \emph{upper bound} on height,
+      maintained as a cheap proxy --- compression lowers heights without ever
+      lowering ranks. Never write ``rank equals the height''.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Why This Makes Kruskal's $O(m\log m)$ Honest}
+  \begin{itemize}
+    \item Revisit Week 12's six-vertex graph: eight edges, five accepted, three
+      skipped, total weight 19. Every accept/skip decision was one
+      \texttt{find} on each endpoint.
+  \end{itemize}
+  \vspace{0.05cm}
+  {\footnotesize
+  \begin{tabular}{l l l}
+    \toprule
+    \textbf{phase} & \textbf{cost} & \textbf{why} \\
+    \midrule
+    make $n$ singleton sets & $O(n)$ & $n$ array writes, all ranks 0 \\
+    sort $m$ edges          & $O(m\log m)$ & comparison sort (Week 9) \\
+    $2m$ finds              & $O(m\,\alpha(n))$ & two per edge, both optimisations \\
+    $\le n-1$ unions        & $O(n\,\alpha(n))$ & only for accepted edges \\
+    scan for $n-1$ accepts  & $O(m)$ & the same pass over sorted edges \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{itemize}
+    \item Total: $O(m\log m + m\,\alpha(n)) = O(m\log m)$, because
+      $\alpha(n)$ is $O(\log n)$ and a connected graph has $m \ge n-1$. Now
+      the sort really does dominate --- the claim is a derivation, not a
+      slogan.
+    \item Space: $\Theta(n)$ for \texttt{parent} and \texttt{rank}, plus
+      $\Theta(m)$ for the edge list.
+    \item Bonus: with union--find, Kruskal needs \emph{no} graph traversal at
+      all. It never looks at adjacency --- that is why it handles an edge list
+      streamed off disk, and why it is the right choice for a sparse graph too
+      big to hold as a matrix.
+  \end{itemize}
+  \muted{Union--find: \cite[\S1.5, p.~216]{Sedgewick2011_algorithms};
+    \cite[Ch.~8, pp.~409--425 (PDF)]
+    {Karumanchi2017_data_structures_algorithms_made_easy}.}
+\end{frame}
+
+\begin{frame}{Application: Connected Components, Computed Online}
+  \begin{itemize}
+    \item Start with $n$ singleton sets, so \texttt{components} $= n$. For
+      each edge $(u,v)$: if \texttt{find(u)} $\ne$ \texttt{find(v)}, union
+      them and decrement the count. Nothing else.
+    \item Cost: $O(m\,\alpha(n))$ total --- \emph{less} than running BFS,
+      which needs $\Theta(n+m)$ and gives you no help when one more edge
+      arrives.
+    \item The word to notice is \key{online}: edges may arrive in any order,
+      interleaved with the question ``how many pieces now?''. A traversal is
+      an offline algorithm --- it needs the whole graph first.
+  \end{itemize}
+  \vspace{0.1cm}
+  \begin{center}
+    % Count ladder: eight boxes 0.80 x 0.50 cm at x = -4.9+1.35*i, y = 0;
+    % the first box shows the starting count, each later box one merge fewer.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \foreach \i/\v in {0/8, 1/7, 2/6, 3/5, 4/4, 5/3, 6/2, 7/1}{
+        \node[cell, minimum width=0.80cm] (k\i) at ({-4.9+1.35*\i},0) {\v};
+      }
+      \foreach \i in {0,...,6}{
+        \pgfmathtruncatemacro{\j}{\i+1}
+        \draw[-{Latex[length=1.3mm]}, neutral] (k\i.east) -- (k\j.west);
+      }
+      \node[font=\scriptsize, text=neutral, anchor=east] at (-5.55,0)
+        {components:};
+      \node[font=\scriptsize, text=neutral] at (0.0,-0.62)
+        {one box per successful union --- the same seven unions as the trace};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.05cm}
+  \footnotesize
+  \begin{itemize}
+    \item Add edge $(1,3)$ and the answer is ``no'': both are already under
+      0, so the count does not move. That is the whole algorithm.
+  \end{itemize}
+  \vspace{0.05cm}
+  \muted{Week 12's BFS version of this slide is still correct and still
+    $\Theta(n+m)$; union--find wins only when the graph is not known in
+    advance. State the case before the bound.}
+\end{frame}
+
+\begin{frame}{Application: Cycle Detection and Image Labelling}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \key{Cycle detection, undirected}: read edges one at a time. If
+          \texttt{find(u) == find(v)} the two ends are already connected, so
+          this edge closes a cycle. No extra data structure, no traversal.
+        \item It must be \emph{undirected}: in a digraph $a \to b$ and
+          $b \to a$ is a 2-cycle, but its ends are in one set. Union--find
+          cannot see direction --- use DFS colours (Part A).
+        \item \key{Percolation}: sites open at random; does water reach the
+          bottom row? Union each new site with its open neighbours, then one
+          \texttt{find} compares a virtual top node with a virtual bottom
+          node. That is how percolation thresholds are measured.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      % Coordinate map: 6x5 grid of 0.60 cm cells; cell (r,c) centre at
+      % (-1.5+0.62*c, 1.24-0.62*r). Gold = blob A, blue = blob B,
+      % white = background. Labels sit at y = -2.0, clear of the last row.
+      \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+        \foreach \r in {0,...,4}{
+          \foreach \c in {0,...,5}{
+            \pgfmathsetmacro{\cx}{-1.5+0.62*\c}
+            \pgfmathsetmacro{\cy}{1.24-0.62*\r}
+            \node[draw=neutral!40, fill=white, minimum width=0.58cm,
+                  minimum height=0.58cm, inner sep=0pt] at (\cx,\cy) {};
+          }}
+        \foreach \r/\c in {0/0, 0/1, 1/0, 1/1, 2/0}{
+          \pgfmathsetmacro{\cx}{-1.5+0.62*\c}
+          \pgfmathsetmacro{\cy}{1.24-0.62*\r}
+          \node[draw=primary-gold, fill=highlight-yellow!45,
+                minimum width=0.58cm, minimum height=0.58cm, inner sep=0pt]
+                at (\cx,\cy) {};
+        }
+        \foreach \r/\c in {1/4, 1/5, 2/4, 2/5, 3/4}{
+          \pgfmathsetmacro{\cx}{-1.5+0.62*\c}
+          \pgfmathsetmacro{\cy}{1.24-0.62*\r}
+          \node[draw=primary-blue, fill=light-bg,
+                minimum width=0.58cm, minimum height=0.58cm, inner sep=0pt]
+                at (\cx,\cy) {};
+        }
+        \node[font=\scriptsize, text=primary-gold] at (-1.4,-2.05)
+          {blob 1: 5 pixels};
+        \node[font=\scriptsize, text=primary-blue] at (1.0,-2.05)
+          {blob 2: 5 pixels};
+      \end{tikzpicture}\\[0.05cm]
+      {\scriptsize two components, found by unioning 4-neighbours}
+    \end{column}
+  \end{columns}
+  \vspace{-0.1cm}
+  \footnotesize
+  \muted{Same algorithm, three costumes: connected components, image
+    labelling, percolation. If the question is ``same group?'', and groups
+    only merge, reach for union--find.}
+\end{frame}
+
+\begin{frame}{Application: Are These Two Variables the Same Type?}
+  \begin{itemize}
+    \item A type checker meets \texttt{a + b} where both types are still
+      unknown. It records a constraint: \key{unify}$(a,b)$ --- whatever $a$'s
+      type turns out to be, $b$'s is the same.
+    \item Constraints accumulate: \texttt{unify(a,b)}, \texttt{unify(c,d)},
+      \texttt{unify(b,c)}. ``Is $a$ the same type as $d$?'' is then one
+      \texttt{find} on each and a comparison; the actual type is attached to
+      the representative once it is known.
+    \item The same pattern appears in circuit equivalence (nets joined by a
+      wire), hydraulic networks (pipes joined by a junction), and record
+      linkage (two rows are the same person).
+    \item When it fails: if the constraints force two \emph{different} known
+      types to be equal, the program is ill-typed --- the union--find analogue
+      of ``cycle found''.
+  \end{itemize}
+  \begin{exampleblock}{The one-line test for ``is this the right structure?''}
+    Do the groups only ever \emph{merge}, and do you only ever ask ``same
+    group?'' If both answers are yes, union--find. If you must also split a
+    group, you need a different structure entirely.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{GATE Traps on Union--Find}
+  {\footnotesize
+  \begin{tabular}{>{\raggedright\arraybackslash}p{4.85cm}
+                  @{\hspace{0.40cm}} c
+                  @{\hspace{0.40cm}}>{\raggedright\arraybackslash}p{5.90cm}}
+    \toprule
+    \textbf{the tempting claim} & & \textbf{the truth} \\
+    \midrule
+    ``Rank and size are the same'' & \bad{no} &
+      Both give $O(\log n)$ height; rank is only an upper bound, size is exact \\[1pt]
+    ``Compression alone is $O(1)$ amortized'' & \bad{no} &
+      It is $O(\log n)$ amortized; $\alpha(n)$ needs both fixes \\[1pt]
+    ``\texttt{find(x)} returns \texttt{parent[x]}'' & \bad{no} &
+      Not for a root: it returns \texttt{x}; test \texttt{parent[x] == x} \\[1pt]
+    ``$m$ operations cost $O(m\log n)$'' & \bad{no} &
+      With both fixes $O(m\,\alpha(n))$; quick-find is $\Theta(mn)$ \\[1pt]
+    ``$\alpha(n)$ is constant, so $O(1)$'' & \bad{no} &
+      $\alpha(n)\le 4$ in practice; write $O(m\,\alpha(n))$ \\[1pt]
+    ``It finds cycles in a digraph'' & \bad{no} &
+      Undirected only --- it cannot see arc direction \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.05cm}
+  {\footnotesize\muted{Each row is one mark lost in a GATE paper. State:
+    \emph{weighted union gives $O(\log n)$; compression gives $O(\alpha(n))$
+    amortized, effectively constant but not formally constant.}}}
+\end{frame}
+
+\begin{frame}{Check Yourself: Three Membership Questions}
+  \begin{block}{Answer before you read the muted line}
+    Use the eight-element trace from earlier.
+  \end{block}
+  \begin{enumerate}
+    \item After the seven unions and before any compression, how many links
+      does \texttt{find(7)} traverse, and how many array reads does it make?
+    \item What is the height of the tallest tree after \emph{all} operations
+      in the trace, and what is \texttt{rank[0]} at that moment?
+    \item Kruskal accepts the fifth edge and stops, with three edges left. How
+      many \texttt{find} calls did it make in total on the six-vertex graph?
+  \end{enumerate}
+  {\footnotesize\muted{Answers. (1) Three links ($7\to6\to4\to0$), four array
+    reads. (2) Height 2 (path $5\to4\to0$), \texttt{rank[0]} $= 3$ --- rank
+    never decreases, so it is only an upper bound. (3) Two finds per edge
+    examined: 10 if it stops at the fifth accept, 16 if it scans all eight.
+    Either way $O(m\,\alpha(n))$.}}
+\end{frame}
+
+\begin{frame}{Two Machines, One Page}
+  \begin{center}
+  {\scriptsize
+  \begin{tabular}{l l l}
+    \toprule
+    \textbf{the question} & \textbf{reach for} & \textbf{cost} \\
+    \midrule
+    order for dependent jobs? & topological sort: DFS or Kahn
+      & $\Theta(n+m)$ \\
+    which valid order is smallest? & Kahn with a min-heap
+      & $O(m + n\log n)$ \\
+    does a digraph have a cycle? & DFS grey back edge, or Kahn's leftover
+      & $\Theta(n+m)$ \\
+    longest path in a DAG? & topological DP & $\Theta(n+m)$ \\
+    same group (merge only)? & union--find & $O(\alpha(n))$ amortized \\
+    connected components, online? & union--find counter
+      & $O(m\,\alpha(n))$ \\
+    cheapest spanning tree? & Kruskal $+$ union--find & $O(m\log m)$ \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.12cm}
+  \footnotesize
+  \begin{itemize}
+    \item Week 12 gave you the traversals and the two MST algorithms. This
+      deck gave you the two machines those algorithms quietly assumed:
+      \key{order} and \key{membership}.
+    \item Both are $\Theta(n+m)$ or better, both are examinable as a trace,
+      and both fail \emph{loudly} when their precondition breaks: a cycle for
+      order, a split for membership.
+    \item The habit worth keeping: when a claim contains ``effectively
+      linear'', stop and ask \emph{which} linear, with which two
+      optimisations, in which case.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Before You Go: Predict}
+  \begin{block}{Three predictions, then the answers}
+    Work them out from the rules; do not re-run the algorithms blindly.
+  \end{block}
+  \vspace{-0.2cm}
+  \begin{enumerate}
+    \item Add the arc $4 \to 2$ to our 7-task DAG. Does a topological order
+      still exist? If it does, is $0,1,3,4,5,2,6$ still valid?
+    \item In Kahn's algorithm, what is the largest possible number of vertices
+      in the queue at one moment, for a graph on $n$ vertices with no arcs?
+    \item Union--find on $n$ elements with union by size but \emph{no}
+      compression: give a sequence of unions that builds a tree of height
+      $\lfloor \log_2 n\rfloor$, and say why you cannot do better.
+  \end{enumerate}
+  \muted{Answers. (1) Yes, an order still exists --- $4 \to 2$ closes nothing,
+    because no path leads from 2 back to 4. But the FIFO order
+    $0,1,3,4,5,2,6$ is now invalid: it puts 4 before 2. The DFS order
+    $0,4,3,2,1,5,6$ survives. (2) All $n$: with no arcs every in-degree is 0,
+    so all are enqueued before the first dequeue. (3) Merge only equal-sized
+    trees: $\{0,1\}$ with $\{2,3\}$, that with $\{4,5,6,7\}$. Each merge
+    doubles the size, so $k$ merges give $2^k$ nodes and height $k$.}
+\end{frame}
+
+\begin{frame}{References}
+  \tiny
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

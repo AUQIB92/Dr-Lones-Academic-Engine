@@ -1,0 +1,77 @@
+% =============================================================================
+% CompetitiveExam/CS301/12-graphs-traversal-mst-shortest-path-answers.tex
+% Answer key for Competitive Exam Practice 12 — Graphs: Traversal, MST and
+% Shortest Paths. One line of justification per question; every numeric answer
+% re-derived mechanically (Python 3).
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS301}
+\renewcommand{\thesection}{12.\arabic{section}}
+\setlength{\emergencystretch}{3em}
+
+\title{Competitive Exam Practice 12 --- Answer Key\\\large Graphs:
+  Traversal, MST and Shortest Paths}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent Each answer gives the correct option/value and the one line that
+decides it. $n = |V|$ and $m = |E|$ throughout.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(B).} BFS discovers every vertex at its fewest-edge
+distance from $s$, and the tree path from $s$ to $v$ realises that distance;
+it says nothing about other pairs, about longest paths, and its distances are
+final for \emph{all} vertices, not just the leaves.
+
+\item[\textbf{Q2}] \textbf{(B).} On a matrix each of the $n$ vertices scans $n$
+columns, so BFS is $\Theta(n^{2}) = 10^{8}$ here; the list stores one head per
+vertex plus two cells per edge, $n + 2m = 50{,}000 = \Theta(n+m)$.
+
+\item[\textbf{Q3}] \textbf{(A) Queue.} With every weight equal to $1$, the
+settle order is nondecreasing in distance, which is exactly FIFO order ---
+Dijkstra degenerates to BFS and runs in $\Theta(n+m)$; a heap only adds a
+$\log n$ factor, and a stack would settle in DFS order.
+
+\item[\textbf{Q4}] \textbf{(B).} Dijkstra settles $0$, then $1$ with
+$d[1] = 2$ (since $2 < 6$), then $2$ with $d[2] = 6$; relaxing $2 \to 1$ gives
+$6 - 5 = 1 < 2$, but $1$ is already settled and is never revisited. It reports
+$2$; the true shortest distance is $0 \to 2 \to 1 = 6 - 5 = 1$.
+
+\item[\textbf{Q5}] \textbf{(C) Both I and II.} Distinct weights force a unique
+MST (any two MSTs would differ by an exchange along a cycle with a repeated
+maximum weight); and if every cut has a unique light edge, that edge is in
+every MST, so the whole tree is forced.
+
+\item[\textbf{Q6}] \textbf{(D).} An edge of minimum weight lies in \emph{some}
+MST, not in every one: on a triangle whose three edges all weigh $w$ there are
+three MSTs, each omitting one of the edges.
+
+\item[\textbf{Q7}] \textbf{(A).} In weight order $1,2,3,4,5,6,7,8$ Kruskal takes
+$2$--$3$ $(1)$, $0$--$1$ $(2)$, $0$--$2$ $(3)$; then $1$--$2$ $(4)$ and
+$1$--$3$ $(5)$ both close a cycle, so $3$--$4$ $(6)$ is taken and the algorithm
+stops with four edges and total weight $1+2+3+6 = 12$. Prim started at vertex
+$4$ accepts the same four edges in the order $3$--$4$, $2$--$3$, $0$--$2$,
+$0$--$1$, also totalling $12$ --- same tree, different order.
+
+\item[\textbf{Q8}] \textbf{4.} A DFS of one component on $n_{i}$ vertices
+yields exactly $n_{i}-1$ tree edges, so for $k$ components the whole forest has
+$(n_{1}-1) + \cdots + (n_{k}-1) = n - k$ tree edges: $8 = 12 - k$ gives
+$k = 4$.
+
+\item[\textbf{Q9}] \textbf{$6$.} Euler's formula $n - m + f = 2$ gives
+$f = m - n + 2 = 14 - 10 + 2 = 6$ (the outer face is counted). The edge count is
+admissible for a simple planar graph, since $m = 14 \le 3n - 6 = 24$.
+
+\item[\textbf{Q10}] \textbf{$125$.} Cayley's formula gives $n^{n-2} = 5^{3} =
+125$ spanning trees; the Matrix-Tree theorem agrees (any cofactor of the
+Laplacian of $K_{5}$ is $125$).
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,154 @@
+% =============================================================================
+% Assignments/CS301/12-graphs-traversal-mst-shortest-path-assignment.tex
+% Assignment 12 (Week 12): Graphs, Traversal, MST & Shortest Paths
+%
+% Student set — NO answers. Solution key:
+% 12-graphs-traversal-mst-shortest-path-solutions.tex (gitignored via
+% **/*-solutions.tex, never deployed). Sourced from
+% Slides/CS301/12-graphs-traversal-mst-shortest-path.tex (60 pp) and
+% Notes/CS301/12-graphs-traversal-mst-shortest-path-notes.tex (27 pp).
+%
+% Fresh instances throughout — no problem re-asks a deck/notes example. The
+% deck's six-vertex graph (edges 0-1(4), 0-2(8), 1-3(5), 2-3(2), 2-4(3),
+% 3-4(7), 3-5(9), 4-5(5)) and its numbers (MST 19, Dijkstra d[5] 18->16,
+% d=[0,4,8,9,11,16]) are NOT reused. This set uses:
+%   Q1  counting graph on 9 vertices / 13 edges (hexagon + three ears + chord)
+%   Q2  road n=40,000 m=60,000; flights n=350 m=50,000
+%   Q3  unweighted 8-vertex graph, two components; BFS/DFS from 0
+%   Q4  weighted 7-vertex graph (11 edges): Kruskal 19, Prim 19,
+%       Dijkstra d=[0,2,3,8,9,12,13], SPT 22 — one improved distance
+%   Q5  navigation data layer, n=1.2M/2.8M roads and n=600/180,000 fares
+%   Q6  incremental MST after adding one edge (GATE-style)
+%
+% Compile with (macOS/Linux, ':'-joined TEXINPUTS/BIBINPUTS): cd Assignments/CS301 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 12-graphs-traversal-mst-shortest-path-assignment.tex
+%   BIBINPUTS=../..:$BIBINPUTS bibtex 12-graphs-traversal-mst-shortest-path-assignment
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 12-graphs-traversal-mst-shortest-path-assignment.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS301}
+\renewcommand{\thesection}{12.\arabic{section}}
+\setlength{\emergencystretch}{6em}
+
+\title{Assignment 12 (Week 12): Graphs, Traversal, MST \& Shortest Paths}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Due:} two weeks from issue. There is no automatic late penalty --- if you need more time, ask before the deadline and an extension will be granted (see the course policy in the syllabus).
+
+\noindent Answer every question. Show all working for Numerical and Design questions. Each problem states its own assumptions; everything you need is in Week~12's lecture and Notes chapter. Notation matches the lecture exactly: $G=(V,E)$ has $n=|V|$ vertices and $m=|E|$ edges; $\deg(v)$ is the number of edges touching $v$; a \key{path} repeats no vertex; a \key{cycle} returns to its start and has at least three edges; a graph is \key{connected} when a path joins every pair, and a \key{connected component} is a maximal connected piece; a \key{spanning tree} keeps all $n$ vertices and exactly $n-1$ edges; an \key{MST} is a spanning tree of least total weight. BFS produces \texttt{dist[v]} (edges from the source) and \texttt{parent[v]}; DFS uses white/grey/black colours and the recursion stack; Dijkstra keeps \texttt{d[v]}, \texttt{parent[v]} and a \key{settled} mark, and \key{relaxes} an edge by testing $\texttt{d[u]}+w(u,v)<\texttt{d[v]}$; Prim keeps \texttt{key[v]} (the weight of the cheapest edge from $v$ to the tree, \emph{not} a distance from the source) and \texttt{parent[v]}; Kruskal keeps a \key{disjoint-set} structure. Edge weights are non-negative unless a question says otherwise. Whenever a question asks for a cost, name the operation, the case (best, average, worst) and the representation, because the cost belongs to the implementation.
+
+\section{Conceptual}
+
+\textbf{Q1.} Counting is the argument (Sedgewick \S4.1, p.~518; Karumanchi Ch.~9, pp.~426--503 PDF) \cite{Sedgewick2011_algorithms,Karumanchi2017_data_structures_algorithms_made_easy}.
+Consider the graph $G_1$ on vertices $0,\dots,8$ with edges
+\[
+0\text{--}1,\; 1\text{--}2,\; 2\text{--}3,\; 3\text{--}4,\; 4\text{--}5,\; 5\text{--}0,\;
+0\text{--}6,\; 1\text{--}6,\; 2\text{--}7,\; 3\text{--}7,\; 4\text{--}8,\; 5\text{--}8,\; 0\text{--}2 .
+\]
+\begin{enumerate}
+  \item[(a)] Give $n$, $m$, and $\deg(v)$ for every vertex. Verify the handshake lemma on your numbers. List the odd-degree vertices, and explain in one sentence why their number must always be even.
+  \item[(b)] How many edges must be deleted to leave a spanning tree? Does deleting \emph{any} five edges work? Give a five-edge deletion that fails, name the cut it breaks, and name two cycles of different lengths.
+  \item[(c)] One crossing-free drawing puts $0,\dots,5$ on a hexagon in that order, puts $6,7,8$ outside next to the edges $0$--$1$, $2$--$3$, $4$--$5$ respectively, and draws the chord $0$--$2$ inside the hexagon. Use Euler's formula to compute $f$ and the number of \emph{bounded} faces, then verify $n-m+f=2$ and $m\le 3n-6$. Next delete the single edge $0$--$6$: give the new $m$ and $f$, and say why $n-m+f$ is still $2$. Finally delete $1$--$6$ as well, isolating vertex $6$: give $n,m,c,f$ and the value of $n-m+f$, and state the general formula for a planar graph with $c$ components.
+  \item[(d)] State the two-of-three rule for trees. Then explain, in the cycle-exchange form used in the lecture, why a connected subgraph of minimum total weight must be a tree --- and why that makes ``MST'' and ``spanning tree'' the same object with an objective attached.
+\end{enumerate}
+Why this matters: every MST and Euler argument in the examination is a counting argument, and the counts only work if you can read $n$, $m$, $c$ and $f$ off a description rather than off a picture you happened to draw.
+
+\textbf{Q2.} The representation decides the cost (Sedgewick \S4.1, p.~518; Karumanchi Ch.~9, pp.~426--503 PDF) \cite{Sedgewick2011_algorithms,Karumanchi2017_data_structures_algorithms_made_easy}.
+Two workloads are given.
+\begin{itemize}
+  \item[(W1)] A road network: $n=40{,}000$ junctions and $m=60{,}000$ two-way road segments. The queries are a fewest-road route, and a full connectivity report after a storm.
+  \item[(W2)] A flight network: $n=350$ airports and $m=50{,}000$ one-way routes (arcs). The queries are ``is there a direct flight $u\to v$?'' asked for very many ordered pairs, and a cheapest-fare search from one airport.
+\end{itemize}
+\begin{enumerate}
+  \item[(a)] For W1, count the cells an adjacency matrix needs and the cells an adjacency list needs ($n+2m$ for an undirected graph). Give the ratio, and the memory of each at one byte per cell. Does storing only the upper triangle of the matrix change the conclusion? By what factor?
+  \item[(b)] Repeat the count for W2, using $n+m$ cells for a directed adjacency list. Give the average out-degree, and explain why the \emph{density} $m/n^2$, not the size $n$, is the number that decides between the two representations. Which representation would you pick for each of W2's two queries, and why may the two answers differ?
+  \item[(c)] Compare BFS and DFS on: the engine (queue or stack), the order they visit in, the shape of the tree they build, and two jobs each is the right tool for. Then explain why BFS's guarantee is stated in \emph{edges} and not in weight, why DFS's grey state is what makes cycle detection a one-liner, and why in an undirected graph every non-tree edge is a back edge.
+  \item[(d)] The sentence ``BFS is $\Theta(n+m)$'' is incomplete. Attach the representation: give the BFS cost for W1 stored both ways, with the arithmetic, and explain why a matrix still costs $\Theta(n^2)$ when most rows are almost empty. Finish with one line giving the cost of BFS, DFS, Prim with a binary heap, and Dijkstra with a binary heap, each with its structure attached.
+\end{enumerate}
+Why this matters: the same algorithm is linear or quadratic depending only on a choice made before the algorithm runs. Stating a bound without its representation is the most common lost mark in this chapter.
+
+\section{Numerical}
+
+\textbf{Q3.} Two traversals, one graph, two different trees (Sedgewick \S4.1, p.~518; Aho, Hopcroft \& Ullman Ch.~6--7, chapter level) \cite{Sedgewick2011_algorithms,AhoHopcroftUllman1983_data_structures_algorithms}.
+Let $G_A$ be the unweighted graph on vertices $0,\dots,7$ with edges
+\[
+0\text{--}1,\; 0\text{--}2,\; 1\text{--}3,\; 1\text{--}4,\; 2\text{--}3,\; 2\text{--}4,\;
+3\text{--}5,\; 4\text{--}5,\; 6\text{--}7 .
+\]
+Its adjacency lists, each in increasing order, are
+\[
+0{:}[1,2],\quad 1{:}[0,3,4],\quad 2{:}[0,3,4],\quad 3{:}[1,2,5],
+\]
+\[
+4{:}[1,2,5],\quad 5{:}[3,4],\quad 6{:}[7],\quad 7{:}[6].
+\]
+\begin{enumerate}
+  \item[(a)] Run BFS from vertex $0$, taking neighbours in the order shown. Give the visit order, the \texttt{dist} array, the \texttt{parent} array, and the BFS tree edges. List the non-tree edges, and check for each one that its endpoints' distances differ by at most $1$.
+  \item[(b)] Run DFS from vertex $0$, again taking neighbours in increasing order. Give the visit order, the DFS tree edges, and every back edge together with the cycle it closes. Give the contents of the recursion stack at its deepest moment, from bottom to top, and the number of vertices on it.
+  \item[(c)] Give the connected components of $G_A$. How many BFS calls are needed to label every vertex, and from which vertices? How many edges does a spanning forest have, and how many edges must be deleted from $G_A$ to leave one? What are \texttt{dist[6]} and \texttt{dist[7]} in the run from vertex $0$, and why?
+  \item[(d)] Now give every edge weight $1$, except $3$--$5$, which gets weight $9$. The BFS tree from part (a) reaches vertex $5$ by one particular route: give that route and its total weight. Give a cheaper route from $0$ to $5$ and its weight, and explain in one sentence why BFS cannot prefer it even though both routes use the same number of edges.
+\end{enumerate}
+Why this matters: a trace is the only evidence that the queue and the stack are doing different work. Part (d) is the exact gap that Dijkstra's algorithm is built to close.
+
+\textbf{Q4.} One weighted graph, two greedy algorithms and one shortest-path algorithm (Sedgewick \S4.3, p.~604 and \S4.4, p.~638; Karumanchi Ch.~9, pp.~426--503 PDF, and Ch.~8, pp.~409--425 PDF) \cite{Sedgewick2011_algorithms,Karumanchi2017_data_structures_algorithms_made_easy}.
+Let $G_B$ be the connected undirected graph on vertices $0,\dots,6$ with weighted edges
+\[
+\begin{aligned}
+&0\text{--}1\,(2),\quad 0\text{--}2\,(3),\quad 1\text{--}2\,(4),\quad 1\text{--}3\,(6),\quad
+2\text{--}3\,(5),\quad 2\text{--}5\,(9),\\
+&3\text{--}4\,(1),\quad 3\text{--}5\,(8),\quad 4\text{--}5\,(7),\quad 4\text{--}6\,(8),\quad
+5\text{--}6\,(1).
+\end{aligned}
+\]
+\begin{enumerate}
+  \item[(a)] Run Kruskal's algorithm. Sort the edges by weight, breaking ties by smaller first endpoint and then by smaller second endpoint, and state that tie-break rule. Show a table with, for every edge in order, the components before the edge and the action (take or reject, with the cycle named when rejected). Continue through the whole sorted list even after the tree is complete. Give the MST edges, its total, and check that the number of rejects equals $m-(n-1)$.
+  \item[(b)] Run Prim's algorithm from vertex $0$. Show a table of the \texttt{key} values after each vertex joins, the edge added at each step, and the running total. Point out every improvement of a \texttt{key} value, and confirm that the final edge set and total match part (a).
+  \item[(c)] Run Dijkstra's algorithm from vertex $0$. Show a settlement table: the vertex settled at each step, its final $d$, every relaxation attempted (including the ones that fail), and the \texttt{d} array after each step. State the final \texttt{d} array, the \texttt{parent} array, the shortest path to vertex $6$, and the sum of the final distances. Mark clearly the one relaxation that \emph{improves} a distance already set, and the relaxations that are rejected.
+  \item[(d)] List the MST edges and the shortest-path tree edges side by side. Give both totals, name the edges that differ, and give the cost of the route from $0$ to $6$ in each tree. Then explain why Dijkstra uses the edge $2$--$5$ of weight $9$ while the MST refuses it in favour of $4$--$5$ of weight $7$: what does each algorithm actually minimise?
+\end{enumerate}
+Why this matters: Prim and Kruskal answer ``connect everything cheaply''; Dijkstra answers ``get from here to there cheaply''. The same graph returns two different spanning trees, and the difference is the objective, not a bug.
+
+\section{Design}
+
+\textbf{Q5.} Design the data layer for a navigation service (Sedgewick \S4.1, p.~518, \S4.3, p.~604, \S4.4, p.~638; Karumanchi Ch.~9, pp.~426--503 PDF) \cite{Sedgewick2011_algorithms,Karumanchi2017_data_structures_algorithms_made_easy}.
+The service has two datasets.
+\begin{itemize}
+  \item[(A)] An intercity road graph: $n=1{,}200{,}000$ junctions, $m=2{,}800{,}000$ two-way segments, every weight a non-negative travel time in minutes. Queries: (i) a point-to-point fastest route; (ii) a full connectivity report after a landslide; (iii) a cheapest set of roads to resurface so that every town is connected.
+  \item[(B)] An airline fare table: $n=600$ airports, $m=180{,}000$ one-way fares, non-negative. Queries: (i) a report answering ``is there a direct fare $u\to v$?'' for all $360{,}000$ ordered pairs; (ii) the cheapest one-way fare from a hub airport to every other airport.
+\end{itemize}
+\begin{enumerate}
+  \item[(a)] Choose adjacency matrix or adjacency list for each dataset. Support the choice with the cell counts ($n^2$ against $n+2m$ for A, $n^2$ against $n+m$ for B), the ratio, and the cost of the edge query ``is $(u,v)$ present?'' on each. State which dataset is the close call, and why.
+  \item[(b)] Choose an algorithm and a priority-queue implementation for A(i), A(ii), A(iii), B(i) and B(ii). Give each cost with the operation, the case and the structure attached, and the arithmetic for this dataset. For B(ii), compare the array and binary-heap Dijkstra at $n=600$ and say which wins.
+  \item[(c)] A storm disconnects A into several components. State what BFS, Prim and Kruskal each return, which one needs no change at all, and what Prim needs in order to keep going. Then say why an MST is the wrong tool for A(i) even though both problems live on the same graph.
+  \item[(d)] During a promotion, one airline offers a negative fare --- a credit --- on a single route. Explain exactly which sentence of Dijkstra's correctness proof fails, what the correct alternative algorithm is and its cost on dataset B and on dataset A, and what you would do operationally for each dataset. State what a negative edge would mean in the \emph{undirected} road graph.
+\end{enumerate}
+Why this matters: the design question is never ``which structure is best''; it is ``which operation dominates, on which density, with which weights''. Every part of this question has a number that settles it.
+
+\textbf{Q6.} Updating an MST after one new edge, and verifying one (Sedgewick \S4.3, p.~604; Karumanchi Ch.~8, pp.~409--425 PDF) \cite{Sedgewick2011_algorithms,Karumanchi2017_data_structures_algorithms_made_easy}.
+This problem escalates to GATE style: the result is not stated in the lecture, but it follows from the two spanning-tree facts the lecture does state --- adding an edge to a spanning tree closes exactly one cycle, and deleting an edge of a spanning tree disconnects it.
+Use the graph $G_B$ of Q4 (restated: $0$--$1(2)$, $0$--$2(3)$, $1$--$2(4)$, $1$--$3(6)$, $2$--$3(5)$, $2$--$5(9)$, $3$--$4(1)$, $3$--$5(8)$, $4$--$5(7)$, $4$--$6(8)$, $5$--$6(1)$) and its MST $T$.
+\begin{enumerate}
+  \item[(a)] Let $e=(u,v)$ be a new edge of weight $w$, added to a connected weighted graph whose MST is $T$. Let $P$ be the unique $u$--$v$ path in $T$, and let $f$ be a maximum-weight edge on $P$. Prove: if $w\ge w(f)$ then $T$ is still an MST of $G+e$; if $w<w(f)$ then $T+e-f$ is an MST of $G+e$. Give an algorithm that decides the question and produces the new tree in $O(n)$ time, and say what it stores.
+  \item[(b)] Apply the result to $G_B$ with the new edge $0$--$6$ of weight $4$: give $P$, the edge $f$, the new tree and its total. Then repeat for weights $7$ and $8$. In which of the three cases is the MST unique, and which case produces two different MSTs of the same total?
+  \item[(c)] Design Kruskal's algorithm with a disjoint-set structure for a graph that may be disconnected. Give the arrays, the \texttt{find} and \texttt{unite} operations, the reject rule, the stopping rule, and the total cost with the sort separated from the unions. Explain why the disconnected case needs no special handling here, and why Prim does need one. State how your tie-break rule interacts with a non-unique MST.
+  \item[(d)] Judge each claim true or false, with one sentence and, where possible, a number from Q4:
+  \begin{enumerate}
+    \item[(i)] The MST of a connected graph minimises the distance from a chosen source to every other vertex.
+    \item[(ii)] If every edge has the same weight, every spanning tree is an MST, so a BFS tree from any vertex is an MST.
+    \item[(iii)] A connected graph with distinct edge weights always has a unique MST, so a connected graph with a unique MST must have distinct weights.
+  \end{enumerate}
+  Then design an $O(m\log m)$ check that decides whether a spanning tree $T$ handed to you really is an MST, and say what it compares.
+\end{enumerate}
+Why this matters: the one-edge update is the standard GATE follow-up to Kruskal, and it is also how a real network is maintained --- you do not rebuild a continent's fibre plan because one cable was added.
+
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

@@ -1,0 +1,174 @@
+% =============================================================================
+% CompetitiveExam/CS301/12-graphs-traversal-mst-shortest-path-questions.tex
+% Competitive Exam Practice 12 — GATE (Computer Science) Pattern
+% Graphs: representations, BFS/DFS properties and cost, connected components,
+% Euler's formula, Prim vs. Kruskal, Dijkstra, negative edges, spanning-tree
+% counting.
+%
+% Student-facing — NO answers. Answer key: 12-...-answers.tex.
+%
+% Provenance:
+%   Q1 [GATE CSE 2014 Set 2 Q14, verified — GATEOverflow V2 p.48 / ExamSIDE]
+%   Q3 [GATE CSE 2006 Q12, verified — GATEOverflow V2 p.38 / SolutionsAdda]
+%   Q5 [GATE CSE 2019 Q38, verified — GATEOverflow V1 p.48 / Testbook]
+%   Q6 [GATE CSE 2007 Q49, verified — GATEOverflow V2 p.74 / SolutionsAdda]
+%   Q2, Q4, Q7-Q10 [Original, GATE-pattern] — fresh numbers, none reused from
+%     the deck, the written assignment, or the coding lab; every answer
+%     re-derived mechanically (Python 3: Dijkstra/Bellman-Ford, Kruskal/Prim
+%     with a brute-force spanning-tree enumeration, Matrix-Tree determinant).
+%
+% Source-text note: the GATEOverflow volumes render every mathematical value
+% and every answer key as an image, so only questions whose entire stem AND
+% all four options survive the text layer were eligible for sourcing here.
+% Questions whose graph figure or numeric values were images (e.g. GATE CSE
+% 2008 Q45, 2014 Set 2 Q52, 2014 Set 3 Q13, 2024 Set 1 Q50) were dropped
+% rather than reconstructed, per the sourcing rule.
+%
+% Compile with: cd CompetitiveExam/CS301 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 12-graphs-traversal-mst-shortest-path-questions.tex
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS301}
+\renewcommand{\thesection}{12.\arabic{section}}
+\setlength{\emergencystretch}{3em}
+
+\title{Competitive Exam Practice 12: Graphs --- Traversal, MST and
+  Shortest Paths\\\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option;
+NAT = Numerical Answer Type. Throughout, $G = (V,E)$ is a graph with
+$|V| = n$ vertices and $|E| = m$ edges; weights may be negative unless the
+question says otherwise; a ``spanning tree'' keeps all $n$ vertices and
+exactly $n-1$ edges. For a connected \emph{planar} graph, $f$ counts every
+face of a planar embedding, the unbounded outside region included.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[GATE CSE 2014 Set 2 Q14, verified --- GATEOverflow
+  V2 p.48]} \textbf{[MCQ, 1 mark]} Consider the tree arcs of a BFS traversal
+from a source node $s$ in an unweighted, connected, undirected graph. The tree
+$T$ formed by the tree arcs is a data structure for computing
+\begin{enumerate}
+  \item[(A)] the shortest path between every pair of vertices.
+  \item[(B)] the shortest path from $s$ to every vertex in the graph.
+  \item[(C)] the shortest paths from $s$ to only those nodes that are leaves
+    of $T$.
+  \item[(D)] the longest path in the graph.
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 2 marks]} An
+undirected graph has $n = 10{,}000$ vertices and $m = 20{,}000$ edges and is
+stored as a full adjacency matrix. Which one of the following pairs gives the
+worst-case time for one BFS from a single source on that structure, and the
+space the \emph{same} graph occupies when stored as adjacency lists?
+\begin{enumerate}
+  \item[(A)] time $\Theta(n+m)$, space $\Theta(n+m)$
+  \item[(B)] time $\Theta(n^{2})$, space $\Theta(n+m)$
+  \item[(C)] time $\Theta(n^{2})$, space $\Theta(n^{2})$
+  \item[(D)] time $\Theta(nm)$, space $\Theta(n+m)$
+\end{enumerate}
+
+\item[\textbf{Q3}] \textit{[GATE CSE 2006 Q12, verified --- GATEOverflow
+  V2 p.38]} \textbf{[MCQ, 1 mark]} To implement Dijkstra's shortest path
+algorithm on unweighted graphs so that it runs in linear time, the data
+structure to be used is:
+\begin{enumerate}
+  \item[(A)] Queue
+  \item[(B)] Stack
+  \item[(C)] Heap
+  \item[(D)] B-Tree
+\end{enumerate}
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 2 marks]} A
+directed graph has vertices $0,1,2$ and exactly three arcs:
+\[
+  0 \to 1 \text{ with weight } 2, \qquad
+  0 \to 2 \text{ with weight } 6, \qquad
+  2 \to 1 \text{ with weight } -5.
+\]
+Dijkstra's algorithm is run from source $0$. Which one of the following gives
+the value it reports for $d[1]$ and the true shortest distance from $0$ to $1$?
+\begin{enumerate}
+  \item[(A)] reports $2$; true distance $2$
+  \item[(B)] reports $2$; true distance $1$
+  \item[(C)] reports $6$; true distance $1$
+  \item[(D)] reports $1$; true distance $1$
+\end{enumerate}
+
+\item[\textbf{Q5}] \textit{[GATE CSE 2019 Q38, verified --- GATEOverflow
+  V1 p.48]} \textbf{[MCQ, 2 marks]} Let $G$ be any connected, weighted,
+undirected graph.
+\begin{enumerate}
+  \item[I.] $G$ has a unique minimum spanning tree, if no two edges of $G$ have
+    the same weight.
+  \item[II.] $G$ has a unique minimum spanning tree, if, for every cut of $G$,
+    there is a unique minimum-weight edge crossing the cut.
+\end{enumerate}
+Which of the following statements is/are TRUE?
+\begin{enumerate}
+  \item[(A)] I only
+  \item[(B)] II only
+  \item[(C)] Both I and II
+  \item[(D)] Neither I nor II
+\end{enumerate}
+
+\item[\textbf{Q6}] \textit{[GATE CSE 2007 Q49, verified --- GATEOverflow
+  V2 p.74]} \textbf{[MCQ, 2 marks]} Let $w$ be the minimum weight among all
+edge weights in an undirected connected graph. Let $e$ be a specific edge of
+weight $w$. Which of the following is FALSE?
+\begin{enumerate}
+  \item[(A)] There is a minimum spanning tree containing $e$.
+  \item[(B)] If $e$ is not in a minimum spanning tree $T$, then in the cycle
+    formed by adding $e$ to $T$, all edges have the same weight.
+  \item[(C)] Every minimum spanning tree has an edge of weight $w$.
+  \item[(D)] $e$ is present in every minimum spanning tree.
+\end{enumerate}
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 2 marks]} A
+connected weighted undirected graph on vertices $0,1,2,3,4$ has exactly the
+following edges.
+\begin{center}
+\begin{tabular}{l c c c c c c c c}
+  \toprule
+  edge   & $0$--$1$ & $1$--$2$ & $0$--$2$ & $2$--$3$ & $1$--$3$ & $3$--$4$
+         & $2$--$4$ & $0$--$4$ \\
+  \midrule
+  weight & $2$ & $4$ & $3$ & $1$ & $5$ & $6$ & $7$ & $8$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+Which one of the following is the sequence of edges \emph{accepted} by
+Kruskal's algorithm, in the order it accepts them, up to the point where the
+algorithm stops?
+\begin{enumerate}
+  \item[(A)] $2$--$3$, $0$--$1$, $0$--$2$, $3$--$4$
+  \item[(B)] $2$--$3$, $0$--$1$, $0$--$2$, $1$--$2$
+  \item[(C)] $2$--$3$, $0$--$1$, $1$--$2$, $3$--$4$
+  \item[(D)] $2$--$3$, $0$--$2$, $1$--$2$, $3$--$4$
+\end{enumerate}
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A
+depth-first search is run on an undirected graph $G$ with $12$ vertices, and
+the resulting DFS forest contains $8$ tree edges. How many connected
+components does $G$ have? \underline{\hspace{2cm}}
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A
+connected \emph{simple} planar graph has $n = 10$ vertices and $m = 14$ edges.
+How many faces does a planar embedding of this graph have, counting the outer
+face? \underline{\hspace{2cm}}
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]}
+$K_{5}$ is the complete graph on $5$ labelled vertices (every pair of distinct
+vertices is joined by exactly one edge). How many distinct spanning trees does
+$K_{5}$ have? \underline{\hspace{2cm}}
+\end{enumerate}
+
+\end{document}
