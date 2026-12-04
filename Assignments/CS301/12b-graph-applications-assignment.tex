@@ -1,0 +1,167 @@
+% =============================================================================
+% Assignments/CS301/12b-graph-applications-assignment.tex
+% Assignment 12b (Week 12b): Graph Applications — Topological Sort & Union–Find
+%
+% Student set — NO answers. Solution key:
+% 12b-graph-applications-solutions.tex (gitignored via **/*-solutions.tex,
+% never deployed). Sourced from Slides/CS301/12b-graph-applications.tex
+% (44 frames); no Notes chapter for 12b existed at generation time.
+%
+% Fresh instances throughout — none of the deck's worked data is reused. The
+% deck's 7-vertex DAG (arcs 0->1,0->3,0->4,1->5,3->2,2->6,5->6; 36 orders;
+% DFS 0,4,3,2,1,5,6; Kahn 0,1,3,4,5,2,6; heap 0,1,3,2,4,5,6) and its 8-element
+% union–find sequence are NOT used. This set uses:
+%   Q1  G_1: n=6, arcs 0->1,0->2,1->4,2->3,2->5,3->4,5->4 (8 valid orders)
+%   Q3  G_2: n=8, arcs 0->2,0->4,1->2,1->5,2->6,3->4,3->6,4->7,5->7,6->7
+%        (118 orders; DFS reverse finish 3,1,5,0,4,2,6,7; FIFO 0,1,3,2,5,4,6,7;
+%         lex smallest 0,1,2,3,4,5,6,7; adding 7->3 leaves {3,4,6,7})
+%   Q4  union–find on 0..8, eight unions, then find(7), find(3), find(5)
+%   Q5  package registry n=180,000, m=1,100,000 arcs, 500 incremental arcs
+%   Q6  fibre tender n=120,000, m=2,400,000 edges, 10^5 online queries
+%
+% Every order, timestamp and array below was recomputed by
+% quality_reports/12b-assignment-verification.py (brute-force permutation
+% filter + subset-DP recount of the order count, brute-force Kahn, literal
+% union–find simulation). See that script for the checks.
+%
+% Compile with (macOS/Linux, ':'-joined TEXINPUTS/BIBINPUTS): cd Assignments/CS301 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 12b-graph-applications-assignment.tex
+%   BIBINPUTS=../..:$BIBINPUTS bibtex 12b-graph-applications-assignment
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 12b-graph-applications-assignment.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS301}
+\renewcommand{\thesection}{12b.\arabic{section}}
+\setlength{\emergencystretch}{6em}
+
+\title{Assignment 12b: Graph Applications ---\\ Topological Sort and Union--Find}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Due:} two weeks from issue. There is no automatic late penalty --- if you need more time, ask before the deadline and an extension will be granted (see the course policy in the syllabus).
+
+\noindent Answer every question. Show all working for Numerical and Design questions. Each problem states its own assumptions; everything you need is in Week~12b's lecture (and Week~12 for the traversals). Notation matches the lecture exactly: vertices are $0$-indexed; an \key{arc} is written $u \to v$ (tail $u$, head $v$); $\texttt{indeg}[v]$ counts the arcs into $v$ and $\texttt{outdeg}[v]$ the arcs out of $v$; a \key{source} has in-degree $0$ and a \key{sink} out-degree $0$; a \key{topological order} lists every vertex so that every arc points forward; $\texttt{pos}[v]$ is $v$'s $1$-based position in a proposed order; DFS colours a vertex \emph{white}, \emph{grey} (on the recursion stack) or \emph{black} (finished), and stamps $d[v]$ on discovery and $f[v]$ on finish from one counter that never resets; Kahn's algorithm keeps a queue of in-degree-$0$ vertices; union--find keeps \texttt{parent[x]} (a root has $\texttt{parent[x]}=\texttt{x}$) and \texttt{rank[x]}, with \texttt{find(x)} returning the canonical representative, \texttt{union(x,y)} merging two sets, and $\alpha(n)$ the inverse Ackermann function. Every trace below fixes its tie-breaks; use exactly the ones stated, because an untied algorithm can return a different (still valid) answer. \textbf{Do not use \texttt{union} as a C keyword --- it is the operation here.}
+
+\section{Conceptual}
+
+\textbf{Q1.} One graph, several orders: validity is cheap, uniqueness is false (Sedgewick \S4.2, p.~566; Karumanchi Ch.~9, pp.~426--503 PDF) \cite{Sedgewick2011_algorithms,Karumanchi2017_data_structures_algorithms_made_easy}.
+Let $G_1$ be the directed graph on vertices $0,\dots,5$ with arcs
+\[
+0\to1,\quad 0\to2,\quad 1\to4,\quad 2\to3,\quad 2\to5,\quad 3\to4,\quad 5\to4 .
+\]
+\begin{enumerate}
+  \item[(a)] Give $n$, $m$, $\texttt{indeg}[v]$ and $\texttt{outdeg}[v]$ for every vertex. Which vertices may be printed first, and which must be printed last? Justify both answers from the definitions of source and sink, not from the picture.
+  \item[(b)] Test the proposed order $0,1,2,3,4,5$. Write down $\texttt{pos}[0..5]$ ($1$-based), scan the seven arcs and name \emph{every} arc that fails $\texttt{pos}[u]<\texttt{pos}[v]$. Is exactly one arc broken, or more?
+  \item[(c)] Test the proposed order $0,2,3,1,5,4$ the same way. Is it a topological order?
+  \item[(d)] List \emph{all} valid topological orders of $G_1$, and give the count. Then explain the count with a two-case argument: what happens if $1$ is printed before $2$, and what happens if $2$ is printed before $1$? (Your argument must produce the number, not merely report it.)
+  \item[(e)] A student writes ``\emph{the} topological order of $G_1$ is $0,2,1,3,5,4$.'' Name two things wrong with that sentence. Then state what a question must add if it wants one specific answer, and give the cost of producing that specific answer (name the algorithm, the structure it uses instead of a queue, and the case).
+  \item[(f)] Now reverse the arc $5\to4$, so it becomes $4\to5$; all other arcs stay. Does a topological order still exist? How many? Is $0,1,2,3,4,5$ valid now, and is $0,1,2,3,5,4$? Explain the difference between this edit and the deck's ``one extra arc and the problem dies'' edit, in terms of what the added arc closes.
+\end{enumerate}
+Why this matters: ``valid'' is a property you can check in $\Theta(n+m)$ with a $\texttt{pos}$ array, while ``unique'' is usually false. Exam wording is therefore part of the question, and a count is a proof obligation, not a guess.
+
+\textbf{Q2.} Two machines, eight sentences to say exactly (Sedgewick \S1.5, p.~216 and \S4.2, p.~566; Karumanchi Ch.~8, pp.~409--425 PDF) \cite{Sedgewick2011_algorithms,Karumanchi2017_data_structures_algorithms_made_easy}.
+Mark each claim \textbf{true} or \textbf{false} and justify it in one sentence. Where the claim is false, give the corrected statement with its hypothesis attached.
+\begin{enumerate}
+  \item[(a)] \texttt{rank[x]} is the height of the subtree rooted at \texttt{x}.
+  \item[(b)] Path compression on its own makes each \texttt{find} cost $O(1)$ amortized.
+  \item[(c)] \texttt{find(x)} may return \texttt{parent[x]} when \texttt{x} is a root.
+  \item[(d)] With union by rank \emph{and} path compression, the best statement of the cost of $m$ operations is $O(m\log n)$.
+  \item[(e)] Union--find detects a directed cycle in a dependency graph, because a cycle means the two ends are already in one set.
+  \item[(f)] Kahn's algorithm needs a priority queue to be correct.
+  \item[(g)] If a directed graph has a vertex of in-degree $0$, then it has a topological order.
+  \item[(h)] Reverse postorder stays a valid topological order even when DFS has to restart its outer loop on a new root, because the timestamp counter is never reset.
+\end{enumerate}
+Then answer the two comparison questions.
+\begin{enumerate}
+  \item[(i)] State the precondition each machine needs, what its failure looks like from the outside, and the cost of one run of each: DFS/Kahn for order, and a sequence of $m$ union--find operations for membership. Use the phrase ``effectively linear'' correctly in your answer.
+  \item[(j)] A service adds edges to a graph one at a time and after each addition asks ``how many connected pieces are there now?''. Explain why the union--find counter answers this in $O(\alpha(n))$ per edge while a BFS answers it in $\Theta(n+m)$ per query, and name the one situation in which the BFS is still the better choice.
+\end{enumerate}
+Why this matters: every one of (a)--(h) is a sentence the lecture explicitly warns about, and each costs a mark in an examination. The two machines are not interchangeable: one is about \emph{order}, the other about \emph{membership}, and each fails loudly when its precondition breaks.
+
+\section{Numerical}
+
+\textbf{Q3.} Two topological sorts of one new DAG, and the arc that kills it (Sedgewick \S4.2, p.~566; Karumanchi Ch.~9, pp.~426--503 PDF; Aho, Hopcroft \& Ullman Ch.~6--7, chapter level) \cite{Sedgewick2011_algorithms,Karumanchi2017_data_structures_algorithms_made_easy,AhoHopcroftUllman1983_data_structures_algorithms}.
+Let $G_2$ be the directed graph on vertices $0,\dots,7$ with arcs
+\[
+0\to2,\quad 0\to4,\quad 1\to2,\quad 1\to5,\quad 2\to6,\quad
+3\to4,\quad 3\to6,\quad 4\to7,\quad 5\to7,\quad 6\to7 .
+\]
+Its adjacency lists, each in increasing order, are
+\[
+0:[2,4],\quad 1:[2,5],\quad 2:[6],\quad 3:[4,6],\quad
+4:[7],\quad 5:[7],\quad 6:[7],\quad 7:[] .
+\]
+\begin{enumerate}
+  \item[(a)] Give $n$, $m$, and $\texttt{indeg}[0..7]$. List the sources and the sinks. Verify that $\sum\texttt{indeg}=m$ and $\sum\texttt{outdeg}=m$.
+  \item[(b)] Run DFS from vertex $0$ with neighbours taken in increasing order, and with the outer loop then scanning $1,2,\dots,7$. Give the table of $d[v]$ and $f[v]$ for all eight vertices, the finish order, and the reverse finish order. How many trees does this DFS forest have, and which vertices are their roots? Explain why the reverse finish order is still one valid topological order even though the forest has more than one tree.
+  \item[(c)] List every non-tree arc of that DFS, and classify it. For a DAG, which colour must every non-tree arc point at, and why would a grey target be fatal?
+  \item[(d)] Run Kahn's algorithm. \emph{Tie-break: the queue is FIFO, seeded by scanning $0,1,\dots,7$ in increasing order, and when one output step releases several successors they are enqueued in increasing order.} Give a table with columns step, output, queue after, and the in-degree changes. State the resulting order.
+  \item[(e)] Run Kahn's algorithm again with a \key{min-heap} keyed by vertex number instead of the FIFO queue. Give the order, name the first step at which it differs from part (d), and state the cost of each of the two variants.
+  \item[(f)] Check all three orders you have produced with the $\texttt{pos}$ array: give $\texttt{pos}[0..7]$ for each and confirm that no arc points backwards. Then test the candidate order $3,1,0,2,5,4,6,7$; if it is valid, say so, and if not, name the arc that breaks it.
+  \item[(g)] Now add the single arc $7\to3$. Decide whether a topological order still exists, by running Kahn's algorithm far enough to answer: give the source set, the output list, its length, and the leftover set. Then name a directed cycle in the graph, and state what the lecture says a correct algorithm must do on this input.
+\end{enumerate}
+Why this matters: the same DAG yields different valid orders from different methods, and only a trace shows \emph{why} they differ --- the queue's contents at one step. Part (g) is the whole point of cycle detection: seven arcs later, one new arc changes the answer from ``here is an order'' to ``there is none'', and no amount of re-reading the picture reveals it.
+
+\textbf{Q4.} Nine elements, eight unions, three compressing finds (Sedgewick \S1.5, p.~216; Karumanchi Ch.~8, pp.~409--425 PDF) \cite{Sedgewick2011_algorithms,Karumanchi2017_data_structures_algorithms_made_easy}.
+Start from nine singleton sets $\{0\},\{1\},\dots,\{8\}$: $\texttt{parent[x]}=\texttt{x}$ and $\texttt{rank[x]}=0$ for all $x$. Apply the unions in this order:
+\[
+(0,1),\ (2,3),\ (4,5),\ (6,7),\ (0,2),\ (4,6),\ (1,8),\ (3,5).
+\]
+\emph{Tie-break: union by rank; on equal rank the root of the \textbf{first} argument becomes the parent and the second root is hung under it. No path compression is performed during this phase.}
+\begin{enumerate}
+  \item[(a)] Give a table with one row per union: the two roots reached, their ranks, the case (tie, or smaller rank hung under larger), the one pointer written, and the arrays \texttt{parent[0..8]} and \texttt{rank[0..8]} after that row. State also which union, if any, found both ends already in one set.
+  \item[(b)] Give the final \texttt{parent} and \texttt{rank} arrays before any compression. Draw the forest. Give the depth of every vertex, the height of the tallest tree, the root, and the number of components. How many \emph{links} does \texttt{find(7)} walk, and how many array reads does that walk make?
+  \item[(c)] Now run \texttt{find(7)}, then \texttt{find(3)}, then \texttt{find(5)}, \emph{with} path compression. For each: give the walk from the argument to the root, the root, and the full \texttt{parent[0..8]} array immediately afterwards.
+  \item[(d)] Give the final \texttt{parent} array, the final height, and the values of \texttt{rank[0]} and \texttt{rank[4]}. The subtree rooted at $4$ now has height $0$; explain why \texttt{rank[4]} is nevertheless correct behaviour, and what rank actually bounds.
+  \item[(e)] Continuing from the compressed state, perform \texttt{union(7,8)} and then \texttt{union(0,6)}. For each, give both \texttt{find} results, the decision, and whether any array cell changes. State which decision inside Kruskal's algorithm this models, and how many \texttt{find} calls the pair of operations costs.
+  \item[(f)] Let $h$ be the height you found in part (b). With union by rank alone the height on $n$ elements is bounded by $\lfloor\log_2 n\rfloor$; check your $h$ against that bound for $n=9$, and say whether the bound is tight here. Then state the bound for $m$ operations with \emph{both} optimisations, and say precisely which optimisation supplies the $\alpha(n)$ and which supplies the $\log n$. Finally, what would the same eight unions have cost under \key{quick-find}, and why?
+\end{enumerate}
+Why this matters: the parent and rank arrays are the whole implementation, and an examination asks for them step by step. The two traps --- rank is an upper bound on height, and compression alone is not $O(1)$ --- are only visible once you have written the arrays down.
+
+\section{Design}
+
+\textbf{Q5.} Design a cycle detector for a package registry (Sedgewick \S4.2, p.~566; Karumanchi Ch.~9, pp.~426--503 PDF) \cite{Sedgewick2011_algorithms,Karumanchi2017_data_structures_algorithms_made_easy}.
+A registry holds $n=180{,}000$ packages and $m=1{,}100{,}000$ dependency arcs. An arc $u\to v$ means ``package $u$ requires package $v$'', so $v$ must be installed first. The installer must answer three questions before it writes anything to disk.
+\begin{itemize}
+  \item[(I1)] Is the dependency graph installable at all (that is, acyclic)?
+  \item[(I2)] If not, print one dependency cycle, as a list of package numbers, so a human can see which pair of versions is impossible.
+  \item[(I3)] During a working day, $500$ new arcs arrive one at a time (new releases add requirements). After each, is the graph still installable?
+\end{itemize}
+\begin{enumerate}
+  \item[(a)] Choose adjacency matrix or adjacency list, supporting the choice with the cell counts ($n^2$ against $n+m$ for a directed graph), the ratio, the memory at one byte per cell, and the average out-degree $m/n$. State which structure makes I1 cheaper and by how much.
+  \item[(b)] Design the DFS-colour detector: the arrays, the colour invariant, and pseudocode for the visit. Say exactly where the test for a cycle is made and what the algorithm returns when the graph is acyclic. Give the time cost with this representation and the extra space.
+  \item[(c)] Design the cycle witness for I2. You have the grey stack (or a \texttt{parent} array). Give pseudocode that prints the cycle when a grey target is found, and give its cost in terms of the cycle length $\ell$. Why is the witness \emph{free} in the sense that it costs no extra asymptotic time over I1?
+  \item[(d)] The lecture offers Kahn's algorithm as the second detector: run it, and if fewer than $n$ vertices are output, a cycle lies in the leftovers. The lecture also says a cycle can then be found ``by following an out-arc inside the leftover set''. Explain why that walk can get stuck, using a leftover set of exactly three vertices where the walk from one chosen vertex terminates without repeating a vertex. Then design a walk that cannot get stuck, state the invariant it relies on, and prove that invariant in one sentence.
+  \item[(e)] For I3, price the obvious design: re-run the detector after each of the $500$ arcs. Give the arithmetic. Then state the monotonicity fact that makes a much cheaper design correct (once the graph is cyclic, what can a new arc do?), give the resulting cost per arc after the first cycle is found, and say what the design must still do while the graph is acyclic.
+  \item[(f)] An engineer proposes replacing the whole detector with a union--find structure: ``union the two ends of every arc; if the ends are already in one set, we have a cycle.'' Explain why this is wrong for I1, what question it does answer correctly on this graph, and what the correct tool is for that weaker question.
+\end{enumerate}
+Why this matters: this is the machine behind \texttt{apt}, \texttt{npm} and \texttt{cargo}, and the difference between ``print a plausible order'' and ``report a cycle'' is the difference between a broken install and a diagnosable one. Every part has a cost, and the design is decided by the costs, not by taste.
+
+\textbf{Q6.} Design the fibre-tender pipeline: Kruskal with union--find (Sedgewick \S1.5, p.~216 and \S4.3, p.~604; Karumanchi Ch.~8, pp.~409--425 PDF) \cite{Sedgewick2011_algorithms,Karumanchi2017_data_structures_algorithms_made_easy}.
+A state agency must connect $n=120{,}000$ sites. It has $m=2{,}400{,}000$ candidate links, each a triple $(u,v,w)$ with $w$ the cost in rupees; the list sits on disk and no adjacency structure exists or will be built. The tender asks for
+\begin{itemize}
+  \item[(T1)] a cheapest set of links that connects all sites;
+  \item[(T2)] after each batch of accepted links, how many separate groups of sites remain;
+  \item[(T3)] $100{,}000$ queries ``are sites $a$ and $b$ connected \emph{yet}?'', interleaved with accepted links.
+\end{itemize}
+\begin{enumerate}
+  \item[(a)] Give the data structures: the arrays, their sizes, and the edge-list layout. State the sort key and the full tie-break, and say why a tie-break is needed at all (what does an untied Kruskal risk on a graph with equal weights?).
+  \item[(b)] Give pseudocode for \texttt{find} with path compression and \texttt{union} with union by rank, including the tie rule ``smaller root index wins''. Then give Kruskal's accept rule, its stopping rule, and the component counter that answers T2.
+  \item[(c)] Derive the total cost from a table: making the sets, sorting, the finds, the unions, and the scan. Give the arithmetic for this dataset ($\log_2 m$ to one decimal place), and show that the sort dominates. Say why the total is \mbox{$O(m\log m)$} rather than \mbox{$O(m\log m + m\,\alpha(n))$} in the ``dominates'' sense, quoting the two facts that license dropping the second term.
+  \item[(d)] How many links are accepted and how many are skipped if the whole list is scanned to the end? If the agency only wants the network and not an audit of rejects, at which link does the algorithm stop, and why is that a correct early exit? State the case in which the early exit is \emph{not} allowed.
+  \item[(e)] Price T3 two ways: a BFS per query on this graph ($\Theta(n+m)$ each) against union--find ($O(\alpha(n))$ each, and $\alpha(n)\le4$). Give both totals for $100{,}000$ queries and the ratio. State the workload property that decides the winner, using the word \emph{online}.
+  \item[(f)] A colleague proposes: ``for each candidate link, first run a BFS from $u$ to see whether $v$ is already reachable, and skip the link if it is.'' Give the cost of that design on this dataset, compare it with the cost in part (c), and explain in one sentence which claim in Week~12 this design would break.
+  \item[(g)] The agency's list turns out to be disconnected: the cheapest forest covers only $c=7$ groups. State what Kruskal returns, how many links it accepts, why it needs no special handling for this case, and what a Prim implementation would need instead. State also what the final T2 count reports.
+\end{enumerate}
+Why this matters: this is the derivation that turns ``effectively linear'' into an honest \mbox{$O(m\log m)$}, and it is the same pipeline every network-planning tool runs. The three requirements T1--T3 pull in different directions, and the design has to satisfy all three with one structure.
+
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

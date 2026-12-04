@@ -14,7 +14,7 @@ For every sub-topic of a target lecture, sourcing resolves in this order:
 | 2 | **Web-sourced PYQ + CoVe** (skill Phase 1 fallback) | Topic NOT in any local volume | `[GATE CS <year>, verified — web]` |
 | 3 | **Original GATE-pattern** (skill Phase 2) | No verified real question found anywhere | `[Original, GATE-pattern]` |
 
-Tier 1 is **authentic by construction** (the book is a compilation of real GATE papers with year + question number printed on the page). The **answer** still needs independent verification (see "Answers" below) because this book's answer keys are collapsed and absent from extraction.
+Tier 1 is **authentic by construction** (the book is a compilation of real GATE papers with year + question number printed on the page). The **answer** still needs independent verification (see "Answers" below) because most answer keys are collapsed; Volume 2's back-matter key (pp. 115–116) is a useful first check.
 
 ## The volumes
 
@@ -70,7 +70,7 @@ Complete topic map extracted 2026-08-07 (all PDF pages, heading-verified). Key c
 ## Extraction constraints (READ FIRST)
 
 1. **Text layer is partial.** Question headings, topic names, GATE years, question numbers, tags, and *most option text* are extractable via `pdftotext`. But **mathematical values are rendered as embedded images** (small 30-95px PNGs) and drop out of the text layer entirely.
-2. **Answer keys are collapsed.** Each question carries an `Answer key☟` toggle that is collapsed in the HTML→PDF export; **no answer text exists in the PDF at all** (1435 toggles, ~24 stray "ANS" strings in the whole volume).
+2. **Answer keys are mostly collapsed.** Each question carries an `Answer key☟` toggle that is collapsed in the HTML→PDF export, so most answer text is absent from the text layer (1435 toggles, ~24 stray "ANS" strings in the whole volume). Exception: Volume 2 carries a compact back-matter key on pp. 115–116 that survives extraction for some topics.
 3. **This repo's PDF-skill model cannot render PDFs/images** (Read tool returns "model does not support PDF/image input" in the current environment). So the only reliable route to full question text is the **render + OCR sub-pipeline** below.
 4. **gateoverflow.in is bot-blocked** (403) to direct fetch in the current environment; answers must be verified via WebSearch in the skill's forked context (which has WebSearch), not via direct page fetch.
 
@@ -89,7 +89,7 @@ OCR at 300dpi recovers the full question including math values (verified 2026-08
 
 ### Answers
 
-The book's own answers are unrecoverable (collapsed). Verify each Tier-1 question's answer in the skill's forked context:
+The book's own answers are mostly collapsed, but Volume 2's back-matter key (pp. 115–116) is recoverable for some topics. Use that key as one source, then verify independently:
 - `WebSearch` for the GATE year + question number (e.g., `"GATE 2008 CS 71 cache tag answer"`), cross-check 2+ independent sources (GeeksforGeeks, official GATE archives, NPTEL, previous-year solution sets).
 - Or use the GATEOverflow **online** question page (same question ID) if reachable from the skill context.
 - Only mark `[verified]` when the answer is confirmed; otherwise move the question to `[Original, GATE-pattern]` per the sourcing ladder.

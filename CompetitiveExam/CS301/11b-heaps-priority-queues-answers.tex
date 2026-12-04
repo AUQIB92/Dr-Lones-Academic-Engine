@@ -1,0 +1,107 @@
+% =============================================================================
+% CompetitiveExam/CS301/11b-heaps-priority-queues-answers.tex
+% Answer key for Competitive Exam Practice 11b (binary heaps and priority
+% queues). GITIGNORED via the CompetitiveExam answer-key rule.
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS301}
+\renewcommand{\thesection}{11b.\arabic{section}}
+\setlength{\emergencystretch}{3em}
+
+\title{Competitive Exam Practice 11b --- Answer Key\\\large Binary Heaps and
+  Priority Queues}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent Each answer gives the correct option or value and the one line that
+decides it; the numeric items (Q4, Q5, Q8) carry a short trace as well. Indices
+are 0-based unless the question stores from index $1$.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(B) $\lfloor i/2\rfloor$.} With the root at index
+$1$ the children of $i$ are $2i$ and $2i+1$, so both $2i$ and $2i+1$ map back to
+$\lfloor i/2\rfloor$; for example indices $4$ and $5$ both have parent
+$\lfloor 4/2\rfloor=\lfloor 5/2\rfloor=2$. Option (A) gives $3$ for $i=4$
+instead of $2$; option (C) gives $\lceil 5/2\rceil=3$ for $i=5$ instead of $2$;
+option (D) gives $(3+1)/2=2$ for $i=3$ instead of $1$.
+
+\item[\textbf{Q2}] \textbf{(B).} Checking the 1-based parent--child pairs:
+$A[1]=23\ge A[2]=17,A[3]=14$; $A[2]=17\ge A[4]=7,A[5]=13$;
+$A[3]=14\ge A[6]=10,A[7]=1$; $A[4]=7\ge A[8]=5,A[9]=6$; $A[5]=13\ge A[10]=12$.
+All hold. (A) fails with $A[3]=10<A[6]=14$; (C) fails with $A[4]=6<A[9]=7$ and
+$A[5]=13<A[10]=15$; (D) fails with $A[4]=1<A[8]=12$.
+
+\item[\textbf{Q3}] \textbf{(D) $\Theta(1)$.} A node at depth $d$ has $d$
+strictly smaller ancestors, so it can be no better than the $(d+1)$-th
+smallest; the $7^{\text{th}}$ smallest therefore sits at depth at most $6$,
+i.e.\ at an index below $2^{7}-1=127$. That is a constant number of candidates,
+so a scan of them costs $\Theta(1)$ independent of $n$.
+
+\item[\textbf{Q4}] \textbf{(D) $10,8,7,3,2,1,5$.} Appending $1$ at index $5$
+gives $[10,8,5,3,2,1]$; its parent is index $2$ (key $5$) and $1<5$, so it
+stops. Appending $7$ at index $6$ gives $[10,8,5,3,2,1,7]$; parent index $2$
+(key $5$) is smaller, so swap: $[10,8,7,3,2,1,5]$; the new parent is index $0$
+(key $10$) and $7<10$, so it stops. Only the value $7$ moved, which is why
+$3,2,1$ keep their positions.
+
+\item[\textbf{Q5}] \textbf{(D) $131,111,90$.} Bottom-up build starts at the
+last internal node, index $\lfloor 10/2\rfloor-1=4$, and sifts down to index
+$0$. The fixed points are: index $1$ ($101$) sinks below $131$, index $2$
+($90$) is already the largest of its subtree, and index $0$ finally takes
+$131$ with $111$ and $90$ as children. The resulting array is
+\[
+  [\,131,\ 111,\ 90,\ 101,\ 93,\ 75,\ 33,\ 11,\ 44,\ 82\,].
+\]
+Option (C) is the trap of stopping after the first swap (it leaves $11$ under
+$131$) and option (A) is just the three largest keys in array order.
+
+\item[\textbf{Q6}] \textbf{(A) $\Omega(\log n)$.} Both subtrees are already
+max-heaps, so the root is the only possible violation: one sift-down along a
+single root-to-leaf path repairs the tree. In the worst case the root key is the
+smallest and travels all the way to a leaf, which is
+$\lfloor\log_2 n\rfloor$ levels, so $\Omega(\log n)$ operations are necessary
+and sufficient. Building from scratch would be $\Theta(n)$, which is not the
+question.
+
+\item[\textbf{Q7}] \textbf{(A) I, II and III.} I: if the minimum sat at an
+internal node, one of its children would be smaller, contradicting the
+max-heap rule, so it must be a leaf. II: any node at depth $\ge 2$ has a strict
+ancestor at depth $1$, so it cannot be the second largest; only the two
+children of the root can. III: inorder traversal gives the keys in $\Theta(n)$
+and bottom-up build takes another $\Theta(n)$, so $\Theta(n)$ overall. IV is
+false: producing sorted order from a heap is heapsort, $\Theta(n\log n)$, and a
+$\Theta(n)$ heap-to-BST conversion would sort $n$ keys in linear time.
+
+\item[\textbf{Q8}] $\mathbf{511}$. In a complete tree of $n=1023$ keys the
+leaves are the indices $\lfloor n/2\rfloor=511$ to $n-1=1022$, i.e.\
+$1023-511=512$ leaves. The maximum of a min-heap is always at a leaf, and no
+comparison outside the leaves can help, so finding it is a linear scan of the
+$512$ leaves: $512-1=\mathbf{511}$ comparisons. Equivalently
+$\lceil n/2\rceil-1=512-1=511$.
+
+\item[\textbf{Q9}] \textbf{(B) IV only.} I is true: each of the $n$ insertions
+costs at most the height, $O(\log n)$, and inserting keys in decreasing order
+attains it. II is true: the height-counting sum
+$\sum_{h\ge0}(n/2^{h+1})h=2n$ bounds the bottom-up build by $\Theta(n)$. III is
+true: heapsort is the standard in-place $\Theta(n\log n)$ worst-case sort. IV is
+false: the array is in level order, not sorted order --- for example
+$[9,7,8,3,5]$ is a valid max-heap whose array is not non-increasing.
+
+\item[\textbf{Q10}] \textbf{(B) a min-heap of size $k$.} The root of a
+size-$k$ min-heap is the weakest member of the current top $k$, so it is the
+only element that ever needs evicting: compare each arriving value with the
+root, and if it is larger, replace the root and sift down. That is one
+$O(\log k)$ repair per element and $O(k)$ memory. A max-heap of size $k$ puts
+the largest on top and hides the weakest, so it cannot evict correctly (A);
+options (C) and (D) keep all $n$ values, which is exactly what the question
+forbids.
+\end{enumerate}
+
+\end{document}

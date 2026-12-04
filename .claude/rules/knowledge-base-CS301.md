@@ -137,6 +137,14 @@ paths:
 | Traversal orders | inorder (left, node, right), preorder (node, left, right), postorder (left, right, node), level order (queue / BFS) --- each $O(n)$ | **Week 11 (new)** |
 | BST invariant | For every node, every key in its left subtree is smaller and every key in its right subtree is larger --- a global rule, not a parent--child rule | **Week 11 (new)** |
 | Successor | The smallest key in a node's right subtree (right once, then left to the end); used by BST/AVL deletion's two-child case | **Week 11 (new)** |
+| Binary heap | A complete binary tree stored in `A[0..n-1]`: parent $\lfloor(i-1)/2\rfloor$, children $2i+1$ and $2i+2$; min-heap means $A[i]\le$ both children | **Week 11b (new)** |
+| Sift-up / sift-down | Repair one broken edge: swap a new key upward while it beats its parent; swap a displaced root downward with the smaller (min-heap) child | **Week 11b (new)** |
+| `\texttt{pos[]}` | Inverse heap index: `pos[v]` is the array slot of vertex $v$, updated on every swap so `changeKey` is $O(\log n)$ instead of $O(n)$ | **Week 11b (new)** |
+| Bottom-up build | Heapify from the last internal node $\lfloor n/2\rfloor-1$ down to 0; $\Theta(n)$ total, not the $O(n\log n)$ of $n$ inserts | **Week 11b (new)** |
+| Topological order | A linear order of a DAG's vertices with every arc pointing forward; DFS reverse postorder or Kahn's in-degree queue, both $\Theta(n+m)$ | **Week 12b (new)** |
+| Union--find | Disjoint-set ADT: `makeSet`, `find` (canonical representative), `union` (merge two sets); groups only ever merge | **Week 12b (new)** |
+| Union by rank / path compression | Hang the smaller tree under the larger (rank is an upper bound on height); point every node on a find path directly at the root | **Week 12b (new)** |
+| Inverse Ackermann $\alpha(n)$ | $\alpha(n)\le 4$ for any practical $n$; with both union by rank and path compression, $m$ operations cost $O(m\,\alpha(n))$, effectively linear but not $O(m)$ | **Week 12b (new)** |
 | Balance factor | $\text{height(left)} - \text{height(right)}$; an AVL node is balanced when it lies in $\{-1, 0, +1\}$ | **Week 11 (confirmed 11-trees-bst-avl)** |
 | AVL rotation cases | LL $\to$ one right rotation; RR $\to$ one left rotation; LR $\to$ left-rotate the child then right-rotate the node; RL $\to$ right-rotate the child then left-rotate the node | **Week 11 (new)** |
 | AVL height bound | $N(h)=N(h-1)+N(h-2)+1$ (minimum nodes at height $h$), so $h \le 1.44\log_2(n+2)-0.33 = O(\log n)$ | **Week 11 (new)** |

@@ -1,0 +1,1399 @@
+% CS301 Week 11b (supplement to Week 11) -- Binary heaps and priority queues.
+% Pays off the promise Week 5 made ("heaps arrive with trees in Week 11",
+% 05-queues.tex lines 462/488/612) and Week 9 repeated ("the heap itself
+% returns in Week 11 as a priority queue", 09-efficient-sorting.tex line 938).
+% Week 11 spent its time on BSTs and AVL rotations; this deck supplies the
+% missing heap, and unblocks the Week 12 frontier (Dijkstra/Prim).
+% Difficulty: intro (course-wide default per knowledge-base-CS301.md).
+% Plain language first, smallest concrete example first, then GATE drill.
+% Page-grounded in Karumanchi2017 Ch.7 (Priority Queues and Heaps, pp.369-408
+% PDF, incl. heapsort Sec.7.7) and Sedgewick2011 Sec.2.4 (Priority Queues,
+% p.308); Huffman at Sedgewick2011 Sec.5.5 (Data Compression, p.810);
+% Dijkstra/Prim at Karumanchi2017 Ch.9 (pp.426-503 PDF, Sec.9.7-9.8).
+% Horowitz & Sahni Ch.7 (sorting, incl. heapsort) is cited at chapter level
+% only (not indexed) -- no page numbers are asserted for it, and it is NOT
+% cited as a Huffman source.
+% Handoff in: Week 11 closed with "graphs: many connections, cycles, and no
+% single root". Handoff out: Week 12 needs a fast extract-min frontier.
+% Array convention: 0-based throughout (C), matching the knowledge base.
+% All traces re-derived by hand; no overlays, no \pause.
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS301}
+
+% Shared diagram styles. Every node declares an explicit minimum size (P1),
+% and every diagram carries an explicit coordinate map (P2).
+\tikzset{
+  hnode/.style   = {circle, draw=primary-blue, fill=light-bg,
+                    minimum size=0.78cm, inner sep=0pt, font=\scriptsize},
+  hnodeg/.style  = {circle, draw=primary-gold, line width=1.2pt,
+                    fill=highlight-yellow!30, minimum size=0.78cm,
+                    inner sep=0pt, font=\scriptsize},
+  hnodesm/.style = {circle, draw=primary-blue, fill=light-bg,
+                    minimum size=0.60cm, inner sep=0pt, font=\tiny},
+  hnodesmg/.style= {circle, draw=primary-gold, line width=1pt,
+                    fill=highlight-yellow!30, minimum size=0.60cm,
+                    inner sep=0pt, font=\tiny},
+  hedge/.style   = {draw=neutral, thick},
+  hcell/.style   = {draw=primary-blue, fill=light-bg, minimum width=0.20cm,
+                    minimum height=0.52cm, inner sep=0pt, font=\scriptsize},
+  hpath/.style   = {primary-gold, line width=1.4pt,
+                    -{Latex[length=1.8mm]}}
+}
+
+\title{Always Take the Smallest}
+\subtitle{Week 11b --- Binary Heaps \& Priority Queues}
+\author[Dr. Auqib Hamid Lone]{\textbf{Dr. Auqib Hamid Lone}}
+\institute[GCET Ganderbal]{PCC CS-301: Data Structures\\GCET, Ganderbal}
+\date[Week 11b]{\small Week 11b (supplement)}
+
+\begin{document}
+
+\frame{\titlepage}
+
+% =============================================================================
+% ACT 0 --- WHY THIS DECK EXISTS
+% =============================================================================
+\section{The Unpaid Bill}
+
+\begin{frame}{Today's Five Questions}
+  \begin{enumerate}
+    \item How can a tree live inside a plain array with no pointers at all?
+    \item What single rule makes the smallest element sit at index $0$?
+    \item How do insert and extract-min both finish in $O(\log n)$?
+    \item Why can a heap be built in $O(n)$ when $n$ inserts cost
+      $O(n\log n)$?
+    \item Where does a heap beat an AVL tree, and where does it lose?
+  \end{enumerate}
+  \vspace{0.1cm}
+  \begin{exampleblock}{Plan}
+    Draw seven integers as a tree and as an array. Watch one insert and one
+    extract-min by hand. Build a heap bottom-up and count the work. Then price
+    six structures against each other, and finish with five real jobs and a
+    GATE drill.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Two Decks Made a Promise}
+  \begin{itemize}
+    \item Week 5, on priority queues built from arrays:
+      \muted{``no heaps yet (heaps arrive with trees in Week 11)''} and
+      \muted{``Week 11's heap makes both $O(\log n)$ --- the reason heaps
+      exist.''}
+    \item Week 9, at the end of heap sort:
+      \muted{``The heap itself returns in Week 11 as a priority queue.''}
+    \item Week 11 then spent every slide on trees, BSTs and AVL rotations.
+      The heap never arrived.
+    \item It matters twice over: GATE CS lists \key{binary heaps} as a
+      syllabus structure, and Week 12's Dijkstra and Prim are unusable
+      without a fast extract-min.
+  \end{itemize}
+  \begin{alertblock}{This deck pays the bill}
+    Week 11b. The binary heap: one array, one rule, $O(\log n)$ for both
+    insert and extract-min, $O(1)$ to look at the minimum.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{The Bill Week 5 Left Unpaid}
+  \begin{center}
+  {\footnotesize
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{design} & \textbf{insert} & \textbf{deleteMin} & \textbf{peek} \\
+    \midrule
+    unordered array (Week 5) & $O(1)$ & $O(n)$ scan & $O(n)$ \\
+    sorted array (Week 5)    & $O(n)$ shift & $O(1)$ end & $O(1)$ \\
+    \midrule
+    \good{binary heap (today)} & \good{$O(\log n)$} & \good{$O(\log n)$}
+      & \good{$O(1)$} \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \begin{itemize}
+    \item Both array designs have exactly one linear end. You had to guess
+      the workload before choosing, and the guess was a coin flip.
+    \item The heap removes the guess: every operation except an arbitrary
+      search is at worst logarithmic.
+    \item Nothing is free. The price is that a heap keeps only \emph{one}
+      kind of order --- top versus children --- and we will see exactly what
+      that costs us later.
+  \end{itemize}
+\end{frame}
+
+\transitionslide{A tree you can index into like an array.}
+
+% =============================================================================
+% ACT 1 --- SHAPE IN AN ARRAY
+% =============================================================================
+\section{A Tree With No Pointers}
+
+\sectiondivider{Section 1}{The Shape That Fits an Array}
+
+\begin{frame}{A Complete Tree Is a Shape With No Holes}
+  \begin{block}{Definition --- complete binary tree}
+    Every level is full except possibly the last, and the last level is
+    filled from \emph{left to right}.
+  \end{block}
+  \begin{itemize}
+    \item Week 11 already named three shapes: full, complete, perfect. We
+      need only one of them today, and only for one reason.
+    \item Number the nodes level by level, left to right, starting at $0$.
+      In a \emph{complete} tree that numbering uses $0,1,2,\dots,n-1$ with
+      no gaps, so the numbers \emph{are} array indices.
+    \item A hole anywhere in the middle pushes every node to its right one
+      slot out of place. The array then needs a placeholder, and every index
+      formula needs a test. We will see that picture next.
+  \end{itemize}
+  \muted{Complete-tree definitions: \cite[pp.~369--408]{Karumanchi2017_data_structures_algorithms_made_easy}
+    (Ch.~7); \cite[p.~308]{Sedgewick2011_algorithms}.}
+\end{frame}
+
+\begin{frame}{The Tree and the Array Are the Same Thing}
+  \begin{center}
+    % Diagram: the seven values 2,5,3,9,7,8,4 drawn twice -- as a complete
+    % tree above, and as the array below. Each node carries its array index
+    % in a small label anchored north at (x, y-0.54), so it sits between the
+    % child edges and never on one, and clear of the node border (P7c).
+    % Tree: root (0,3.0); level 1 (+-1.7,1.9); level 2 at y=0.8.
+    % Cells: index i at (-2.55+0.85*i, -0.9), width 0.8 cm.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \node[hnode] (n0) at (0,3.0) {2};
+      \node[hnode] (n1) at (-1.7,1.9) {5};
+      \node[hnode] (n2) at (1.7,1.9) {3};
+      \node[hnode] (n3) at (-2.5,0.8) {9};
+      \node[hnode] (n4) at (-0.9,0.8) {7};
+      \node[hnode] (n5) at (0.9,0.8) {8};
+      \node[hnode] (n6) at (2.5,0.8) {4};
+      \foreach \i/\j in {0/1, 0/2, 1/3, 1/4, 2/5, 2/6}
+        \draw[hedge] (n\i) -- (n\j);
+      \foreach \i/\x/\y in {0/0/3.0, 1/-1.7/1.9, 2/1.7/1.9, 3/-2.5/0.8,
+                            4/-0.9/0.8, 5/0.9/0.8, 6/2.5/0.8}
+        \node[text=neutral, font=\tiny, anchor=north] at (\x, \y-0.54) {\i};
+      \foreach \i/\v in {0/2, 1/5, 2/3, 3/9, 4/7, 5/8, 6/4}
+        \node[hcell, minimum width=0.8cm] (c\i)
+          at (-2.55+0.85*\i, -0.9) {\v};
+      \foreach \i in {0,...,6}
+        \node[text=neutral, font=\tiny] at (-2.55+0.85*\i, -1.44) {\i};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.25cm}
+  \begin{itemize}
+    \item Read the cells left to right and you have read the tree level by
+      level, left to right: \texttt{A = \{2, 5, 3, 9, 7, 8, 4\}}.
+    \item No pointers, no \texttt{malloc}, no wasted words. The shape is
+      implied by the indices, and it rebuilds itself on demand.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Three Formulas Replace All the Pointers}
+  \begin{block}{Index arithmetic, 0-based (C) --- used throughout this course}
+    For an element at index $i$ in \texttt{A[0..n-1]}:
+    \[
+      \text{parent}(i) = \left\lfloor \frac{i-1}{2} \right\rfloor,
+      \qquad \text{left}(i) = 2i+1,
+      \qquad \text{right}(i) = 2i+2.
+    \]
+  \end{block}
+  \begin{itemize}
+    \item Two facts fall out of the formulas and are worth memorising:
+      \begin{itemize}
+        \item a node has a left child only if $2i+1 < n$; so every index
+          $i \ge \lfloor n/2 \rfloor$ is a \key{leaf};
+        \item the depth of index $i$ is $\lfloor \log_2 (i+1) \rfloor$, so a
+          heap of $n$ elements has height $\lfloor \log_2 n \rfloor$.
+      \end{itemize}
+    \item Check the picture: for $i=6$, $\text{parent} = \lfloor 5/2
+      \rfloor = 2$. For $i=2$, children are $5$ and $6$. Both agree.
+    \item Nothing here is a special heap trick: it is Week 3's array address
+      arithmetic, applied to a shape instead of a grid.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{When the Shape Has a Hole, the Array Needs a Placeholder}
+  \begin{center}
+    % Diagram: a 7-slot tree with node 5 missing, so slot 5 of the array is
+    % unusable. Standard tree layout: root (0,2.4); level 1 (+-1.6,1.3);
+    % level 2 at y=0.2 -- index 5 is the dashed hole at (0.8,0.2).
+    % Cells: index i at (-2.55+0.85*i, -0.95), width 0.8 cm.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \node[hnodesm] (n0) at (0,2.4) {8};
+      \node[hnodesm] (n1) at (-1.6,1.3) {3};
+      \node[hnodesm] (n2) at (1.6,1.3) {10};
+      \node[hnodesm] (n3) at (-2.4,0.2) {1};
+      \node[hnodesm] (n4) at (-0.8,0.2) {6};
+      \node[hnodesm] (n6) at (2.4,0.2) {4};
+      \node[circle, draw=negative, dashed, minimum size=0.60cm, inner sep=0pt,
+        font=\tiny] (n5) at (0.8,0.2) {\bad{--}};
+      \foreach \i/\j in {0/1, 0/2, 1/3, 1/4, 2/5, 2/6}
+        \draw[hedge] (n\i) -- (n\j);
+      \node[text=negative, anchor=west, font=\scriptsize] at (3.2,0.5)
+        {hole at index 5};
+      \foreach \i/\v in {0/8, 1/3, 2/10, 3/1, 4/6, 6/4}
+        \node[hcell, minimum width=0.8cm] (c\i)
+          at (-2.55+0.85*\i, -0.95) {\v};
+      \node[draw=negative, fill=white, minimum width=0.8cm,
+        minimum height=0.52cm, inner sep=0pt, font=\tiny] (c5)
+        at (-2.55+0.85*5, -0.95) {\bad{--}};
+      \foreach \i in {0,...,6}
+        \node[text=neutral, font=\tiny] at (-2.55+0.85*\i, -1.43) {\i};
+      \node[text=negative, anchor=west, font=\scriptsize] at (3.2,-0.95)
+        {dead slot};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2cm}
+  \begin{itemize}
+    \item Node 6 must still live at index 6, so slot 5 stays empty and
+      $n$ no longer counts the slots. Every ``is this a leaf'' test now
+      needs the extra check, and the array wastes a word.
+    \item That is the entire reason the definition insists on
+      \emph{left to right}. Completeness is not decoration; it is what
+      makes the index map total.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{What ``Complete'' Buys Us}
+  \begin{itemize}
+    \item \key{No gaps}: $n$ elements occupy exactly \texttt{A[0..n-1]}.
+      The last internal node is $\lfloor n/2 \rfloor - 1$, so leaves are
+      simply the back half --- no test needed to find them.
+    \item \key{No pointers}: $O(1)$ space per element, not $O(1)$ plus two
+      pointer fields. For $10$ million integers that is the difference
+      between one array and one array plus two more.
+    \item \key{No allocation}: the heap grows with the array, so no
+      \texttt{malloc} per insert and no \texttt{free} per delete. Week 1's
+      leak-and-dangle bugs cannot happen here.
+    \item \key{Height}: bounded by $\lfloor \log_2 n \rfloor$ for
+      \emph{every} set of values. Unlike a BST, a heap cannot degenerate
+      into a chain --- the shape is fixed by the count, not by the keys.
+  \end{itemize}
+  \begin{exampleblock}{The trade in one line}
+    A heap gives up search order and buys a guaranteed shape. Every cost
+    we compute from here on depends only on $n$, never on the input order.
+  \end{exampleblock}
+\end{frame}
+
+% =============================================================================
+% ACT 2 --- THE HEAP PROPERTY
+% =============================================================================
+\section{One Rule}
+
+\sectiondivider{Section 2}{Parent Beats Child}
+
+\begin{frame}{Min-Heap and Max-Heap}
+  \begin{center}
+    % Diagram: the same seven keys 2,5,3,9,7,8,4 in two shapes.
+    % Left (min-heap): root (0,2.4); level 1 (+-1.5,1.3);
+    % level 2 (x = -2.3, -0.8, 0.8, 2.3) at y=0.2.
+    % Right (max-heap): identical geometry shifted by +6.5 in x.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \node[hnodeg] (a0) at (0,2.4) {2};
+      \node[hnode] (a1) at (-1.5,1.3) {5};
+      \node[hnode] (a2) at (1.5,1.3) {3};
+      \node[hnode] (a3) at (-2.3,0.2) {9};
+      \node[hnode] (a4) at (-0.8,0.2) {7};
+      \node[hnode] (a5) at (0.8,0.2) {8};
+      \node[hnode] (a6) at (2.3,0.2) {4};
+      \foreach \i/\j in {0/1, 0/2, 1/3, 1/4, 2/5, 2/6}
+        \draw[hedge] (a\i) -- (a\j);
+      \node[text=positive, font=\scriptsize] at (0,-0.55)
+        {min-heap: parent $\le$ children};
+
+      \node[hnodeg] (b0) at (6.5,2.4) {9};
+      \node[hnode] (b1) at (5.0,1.3) {7};
+      \node[hnode] (b2) at (8.0,1.3) {8};
+      \node[hnode] (b3) at (4.2,0.2) {3};
+      \node[hnode] (b4) at (5.7,0.2) {5};
+      \node[hnode] (b5) at (7.3,0.2) {2};
+      \node[hnode] (b6) at (8.8,0.2) {4};
+      \foreach \i/\j in {0/1, 0/2, 1/3, 1/4, 2/5, 2/6}
+        \draw[hedge] (b\i) -- (b\j);
+      \node[text=positive, font=\scriptsize] at (6.5,-0.55)
+        {max-heap: parent $\ge$ children};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.25cm}
+  \begin{block}{Definition --- binary min-heap}
+    A complete binary tree in which, for every node $i$ that has children,
+    $A[i] \le A[\text{left}(i)]$ and $A[i] \le A[\text{right}(i)]$.
+    Swap the inequality for a max-heap.
+  \end{block}
+  \muted{Same seven keys, two rules, both valid: the rule is a comparison
+    between a node and its children, nothing more.}
+\end{frame}
+
+\begin{frame}{The Heap Rule Is Not the BST Rule}
+  \begin{center}
+    % Diagram: the min-heap of the previous slide, alone, with two labels to
+    % its right. Tree coordinates as on the min-heap panel, centred at x=0.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \node[hnodeg] (a0) at (0,2.4) {2};
+      \node[hnode] (a1) at (-1.5,1.3) {5};
+      \node[hnode] (a2) at (1.5,1.3) {3};
+      \node[hnode] (a3) at (-2.3,0.2) {9};
+      \node[hnode] (a4) at (-0.8,0.2) {7};
+      \node[hnode] (a5) at (0.8,0.2) {8};
+      \node[hnode] (a6) at (2.3,0.2) {4};
+      \foreach \i/\j in {0/1, 0/2, 1/3, 1/4, 2/5, 2/6}
+        \draw[hedge] (a\i) -- (a\j);
+      \node[text=neutral, anchor=west, font=\scriptsize] at (3.5,1.9)
+        {inorder: $9,5,7,2,8,3,4$};
+      \node[text=negative, anchor=west, font=\scriptsize] at (3.5,1.3)
+        {\bad{not sorted $\Rightarrow$ not a BST}};
+      \node[text=neutral, anchor=west, font=\scriptsize] at (3.5,0.5)
+        {BST rule broken: 5 is in the};
+      \node[text=neutral, anchor=west, font=\scriptsize] at (3.5,0.1)
+        {left subtree of 2, but $5 > 2$.};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.25cm}
+  \begin{itemize}
+    \item This is a perfectly good min-heap. It is not a BST, and it does
+      not want to be.
+    \item The BST rule is \emph{global}: every key left of a node is
+      smaller. The heap rule is \emph{local}: a node beats its two children,
+      and the left child may be larger than the right.
+    \item Consequence: a heap cannot search. Given a key, there is no
+      comparison that discards half the tree --- both children are
+      candidates. Finding an arbitrary key in a heap is $O(n)$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{What the Rule Does and Does Not Tell You}
+  \begin{itemize}
+    \item The \key{minimum} is at $A[0]$. Free. That is the whole point.
+    \item The \key{second smallest} is at $A[1]$ or $A[2]$ --- the only two
+      nodes with no ancestor except the root. Nothing else can be second.
+    \item The \key{maximum}: anywhere among the leaves, index
+      $\lfloor n/2 \rfloor$ to $n-1$. It is not at a fixed position, which
+      is why \texttt{extractMax} on a min-heap costs $O(n)$.
+    \item The \key{$k$-th smallest} lives at depth at most $k-1$: a node at
+      depth $d$ has $d$ ancestors, all smaller, so it can be no better than
+      the $(d+1)$-th smallest.
+    \item What it does not tell you: where anything else is. Half the array
+      is simply ``somewhere below''.
+  \end{itemize}
+  \begin{alertblock}{Exam habit}
+    Every one of these is a five-second answer if you reason from
+    ``ancestors are smaller'', and a guess if you reason from the picture.
+  \end{alertblock}
+\end{frame}
+
+% =============================================================================
+% ACT 3 --- CORE OPERATIONS
+% =============================================================================
+\section{Insert, Extract, Change}
+
+\sectiondivider{Section 3}{Two Sifts and a Map}
+
+\begin{frame}{The Priority Queue ADT, and the One Operation It Nails}
+  \begin{block}{ADT --- priority queue over keys with a total order}
+    \texttt{build(S)}, \texttt{insert(x)}, \texttt{peek()},
+    \texttt{extractMin()}, \texttt{changeKey(x, k)}. The contract: every
+    \texttt{extractMin} returns a currently smallest element; ties may be
+    broken arbitrarily.
+  \end{block}
+  \begin{itemize}
+    \item \key{\texttt{peek}} is $O(1)$: read $A[0]$ and move nothing. In
+      Week 5's unordered array this same question cost $O(n)$ --- you had to
+      scan to learn what the minimum was, not just to remove it.
+    \item The ADT says nothing about how. Week 5 implemented it twice with
+      arrays; today it is implemented once with a heap. Same contract,
+      third implementation --- the point of Week 1's ADT idea.
+  \end{itemize}
+  \begin{exampleblock}{Week 5's five jobs, now in a heap}
+    Inserting \texttt{J:4, K:7, L:9, M:1, N:5} in that order gives
+    $A = [1,4,9,7,5]$, i.e. \texttt{M:1, J:4, L:9, K:7, N:5}.
+    Repeated \texttt{extractMin} yields $1, 4, 5, 7, 9$: M, J, N, K, L.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Insert: Append at the End, Then Walk Up}
+  \begin{center}
+    % Diagram: the 8-node heap after appending 1 at index 7, with the sift-up
+    % path 7 -> 3 -> 1 -> 0 drawn in gold. Coordinates: root (0,2.9);
+    % level 1 (+-2.0,1.9); level 2 (-3.0,-1.0,1.0,3.0 at y=0.9);
+    % node 7 at (-4.0,-0.1), the left child of index 3.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \node[hnode] (n0) at (0,2.9) {2};
+      \node[hnode] (n1) at (-2.0,1.9) {5};
+      \node[hnode] (n2) at (2.0,1.9) {3};
+      \node[hnode] (n3) at (-3.0,0.9) {9};
+      \node[hnode] (n4) at (-1.0,0.9) {7};
+      \node[hnode] (n5) at (1.0,0.9) {8};
+      \node[hnode] (n6) at (3.0,0.9) {4};
+      \node[hnodeg] (n7) at (-4.0,-0.1) {1};
+      \foreach \i/\j in {0/1, 0/2, 1/3, 1/4, 2/5, 2/6, 3/7}
+        \draw[hedge] (n\i) -- (n\j);
+      \draw[hpath] (n7) -- (n3);
+      \draw[hpath] (n3) -- (n1);
+      \draw[hpath] (n1) -- (n0);
+      \node[text=primary-gold, anchor=west, font=\scriptsize] at (4.0,0.9)
+        {1 climbs while it is};
+      \node[text=primary-gold, anchor=west, font=\scriptsize] at (4.0,0.45)
+        {smaller than its parent.};
+      \node[text=neutral, anchor=west, font=\scriptsize] at (4.0,-0.15)
+        {path length $\le$ height};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2cm}
+  \begin{itemize}
+    \item A new element goes to the only free slot: the end of the array.
+      That keeps the tree complete, which is the one thing we may not break.
+    \item It may now be smaller than its parent, so swap upward until it
+      is not. Each swap fixes one level and cannot break a level below.
+    \item Termination: at the root, or as soon as the parent is smaller.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Insert, Step by Step}
+  \begin{center}
+  {\scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{l c c l l}
+    \toprule
+    \textbf{step} & $i$ & $\text{parent}(i)$ & \textbf{comparison} & \textbf{array after} \\
+    \midrule
+    append & 7 & 3 & $A[7]=1 < A[3]=9$ & 2, 5, 3, 9, 7, 8, 4, \textbf{1} \\
+    swap 1 & 3 & 1 & $1 < A[1]=5$ & 2, 5, 3, \textbf{1}, 7, 8, 4, 9 \\
+    swap 2 & 1 & 0 & $1 < A[0]=2$ & 2, \textbf{1}, 3, 5, 7, 8, 4, 9 \\
+    swap 3 & 0 & --- & at the root: stop & \textbf{1}, 2, 3, 5, 7, 8, 4, 9 \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.1cm}
+  \begin{itemize}
+    \item Three comparisons, three swaps, for $n=8$. The bound is the tree
+      height: $\lfloor \log_2 8 \rfloor = 3$.
+    \item The array stayed a valid min-heap at every step once the climb
+      finished: $1 \le 2,3$; $2 \le 5,7$; $3 \le 8,4$. Check this yourself
+      --- it is the fastest way to catch a trace error.
+    \item Worst case is the new key being the new minimum: it rides all the
+      way up. Best case is one comparison: the parent already wins.
+  \end{itemize}
+  \muted{Every insert costs $O(\log n)$ in the worst case, whatever the
+    order of the input --- unlike a BST, whose shape depends on that order.}
+\end{frame}
+
+\begin{frame}{Extract-Min: Save the Root, Move the Last, Walk Down}
+  \begin{center}
+    % Diagram: the heap after A[7]=9 was moved to the root, n shrunk to 7.
+    % Sift-down path 0 -> 1 -> 3 in gold. Coordinates: root (0,2.6);
+    % level 1 (+-1.7,1.5); level 2 (-2.5,-0.9,0.9,2.5 at y=0.4).
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \node[hnodeg] (m0) at (0,2.6) {9};
+      \node[hnode] (m1) at (-1.7,1.5) {2};
+      \node[hnode] (m2) at (1.7,1.5) {3};
+      \node[hnode] (m3) at (-2.5,0.4) {5};
+      \node[hnode] (m4) at (-0.9,0.4) {7};
+      \node[hnode] (m5) at (0.9,0.4) {8};
+      \node[hnode] (m6) at (2.5,0.4) {4};
+      \foreach \i/\j in {0/1, 0/2, 1/3, 1/4, 2/5, 2/6}
+        \draw[hedge] (m\i) -- (m\j);
+      \draw[hpath] (m0) -- (m1);
+      \draw[hpath] (m1) -- (m3);
+      \node[text=primary-gold, anchor=west, font=\scriptsize] at (3.8,1.0)
+        {9 sinks, swapping with the};
+      \node[text=primary-gold, anchor=west, font=\scriptsize] at (3.8,0.55)
+        {smaller child each time.};
+      \node[text=neutral, anchor=west, font=\scriptsize] at (3.8,-0.05)
+        {smaller child: 2, then 5};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.55cm}
+  \small
+  \begin{enumerate}
+    \item Save $A[0]$ --- that is the answer.
+    \item Move the \emph{last} element into $A[0]$ and shrink $n$ by one.
+      Only the last slot may go, or the tree stops being complete.
+    \item Swap downward with the \emph{smaller} of the two children ---
+      never the left one by default --- until neither child is smaller.
+  \end{enumerate}
+  \muted{Choosing the larger child, or the left child without looking,
+    breaks the property immediately. The sift follows one root-to-leaf
+    path, so the loop runs at most $\lfloor \log_2 n \rfloor$ times.}
+\end{frame}
+
+\begin{frame}{Extract-Min, Step by Step}
+  \begin{center}
+  {\scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{l c l l}
+    \toprule
+    \textbf{step} & $n$ & \textbf{children of $i$} & \textbf{array} \\
+    \midrule
+    start & 8 & --- & 1, 2, 3, 5, 7, 8, 4, 9 \\
+    save 1, move last & 7 & --- & \textbf{9}, 2, 3, 5, 7, 8, 4 \\
+    $i=0$: min child 2 & 7 & $A[1]=2$, $A[2]=3$ & \textbf{2}, \textbf{9}, 3, 5, 7, 8, 4 \\
+    $i=1$: min child 5 & 7 & $A[3]=5$, $A[4]=7$ & 2, \textbf{5}, 3, \textbf{9}, 7, 8, 4 \\
+    $i=3$: none & 7 & $2\cdot3+1 = 7 \ge n$ & 2, 5, 3, 9, 7, 8, 4 \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.1cm}
+  \begin{itemize}
+    \item Two swaps, four child comparisons --- and we are back at the exact
+      array we had before inserting 1. Insert then extract the same key is a
+      round trip: a useful self-check on any implementation.
+    \item Cost: at most $\lfloor \log_2 n \rfloor$ swaps, and two
+      comparisons each. So $O(\log n)$ worst case, and also $O(\log n)$
+      best case for this operation --- unlike insert, a sift-down almost
+      always has work to do.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Sift Up in C}
+  \footnotesize
+  \begin{block}{Insert into a min-heap on \texttt{A[0..n-1]}
+    \cite[pp.~369--408]{Karumanchi2017_data_structures_algorithms_made_easy};
+    \cite[p.~308]{Sedgewick2011_algorithms}}
+\begin{semiverbatim}
+void insert(int A[], int *n, int x) {
+  int i = (*n)++;            /* new slot at the end */
+  A[i] = x;
+  while (i > 0) {
+    int p = (i - 1) / 2;     /* parent, 0-based */
+    if (A[p] <= A[i]) break; /* heap property holds */
+    swap(&A[p], &A[i]);
+    i = p;
+  }
+}
+
+int peek(int A[]) { return A[0]; }   /* O(1), nothing moves */
+\end{semiverbatim}
+  \end{block}
+  \vspace{-0.1cm}
+  \muted{\texttt{sift\_down} is Week~9's \texttt{siftDown} with every
+    \texttt{>} flipped to \texttt{<} and the smaller child selected: one
+    loop, one index, no recursion. The loop runs at most $\log_2 n$ times.}
+\end{frame}
+
+\begin{frame}{Change-Key: One Sift, in the Right Direction}
+  \begin{center}
+  {\scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{l c l l}
+    \toprule
+    \textbf{step} & $i$ & \textbf{comparison} & \textbf{array} \\
+    \midrule
+    start & 5 & $A[5]=8 \to 0$ (decrease) & 2, 5, 3, 9, 7, \textbf{0}, 4 \\
+    swap 1 & 5 & $0 < A[2]=3$ & 2, 5, \textbf{0}, 9, 7, \textbf{3}, 4 \\
+    swap 2 & 2 & $0 < A[0]=2$ & \textbf{0}, 5, \textbf{2}, 9, 7, 3, 4 \\
+    stop & 0 & at the root & 0, 5, 2, 9, 7, 3, 4 \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.1cm}
+  \begin{itemize}
+    \item \key{Key decreased} $\Rightarrow$ it may be smaller than a
+      \emph{parent} $\Rightarrow$ \key{sift up}. No child can now be
+      violated, so the down direction is irrelevant.
+    \item \key{Key increased} $\Rightarrow$ it may be larger than a
+      \emph{child} $\Rightarrow$ \key{sift down}, exactly as in
+      extract-min. Two directions, one rule: repair the one edge that can
+      have broken.
+    \item Cost: $O(\log n)$ either way, and the array is valid at the end
+      ($0 \le 5,2$; $5 \le 9,7$; $2 \le 3,4$).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Dijkstra Needs to Find a Vertex Inside the Heap}
+  \begin{itemize}
+    \item A generic \texttt{changeKey(x, k)} must start by locating $x$.
+      Scanning the heap to find it costs $O(n)$, which would undo the
+      $O(\log n)$ we just earned.
+    \item Standard fix: a second array \key{\texttt{pos[v]}} holding the
+      index of vertex $v$, and its inverse inside each heap entry. Update
+      both on every swap --- two extra assignments per level.
+  \end{itemize}
+  \begin{center}
+  {\footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{l ccccccc}
+    \toprule
+    vertex $v$        & 2 & 3 & 4 & 5 & 7 & 8 & 9 \\
+    \midrule
+    \texttt{pos[v]}   & 0 & 2 & 6 & 1 & 4 & 5 & 3 \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{-0.1cm}
+  \begin{itemize}
+    \item Check it against $A = [2,5,3,9,7,8,4]$: \texttt{pos[4] = 6} and
+      $A[6] = 4$; \texttt{pos[9] = 3} and $A[3] = 9$. Correct both ways.
+    \item Cost is one array of $n$ integers: $O(n)$ space. Cheap, and it
+      turns \texttt{changeKey} into $O(\log n)$.
+    \item The alternative is \key{lazy insertion} --- push a duplicate
+      entry on every improvement and skip stale ones when they surface.
+      No map, but the heap can hold $O(m)$ entries instead of $n$.
+  \end{itemize}
+\end{frame}
+
+% =============================================================================
+% ACT 4 --- BUILD
+% =============================================================================
+\section{Building in Linear Time}
+
+\sectiondivider{Section 4}{Why Build Is $O(n)$, Not $O(n\log n)$}
+
+\begin{frame}{Two Ways to Build a Heap}
+  \begin{center}
+    % Diagram: a 7-node tree with internal nodes (0,1,2) gold and leaves
+    % (3..6) blue, showing where bottom-up work starts.
+    % Coordinates: root (0,2.4); level 1 (+-1.6,1.3); level 2 at y=0.2.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \node[hnodesmg] (k0) at (0,2.4) {0};
+      \node[hnodesmg] (k1) at (-1.6,1.3) {1};
+      \node[hnodesmg] (k2) at (1.6,1.3) {2};
+      \node[hnodesm] (k3) at (-2.4,0.2) {3};
+      \node[hnodesm] (k4) at (-0.8,0.2) {4};
+      \node[hnodesm] (k5) at (0.8,0.2) {5};
+      \node[hnodesm] (k6) at (2.4,0.2) {6};
+      \foreach \i/\j in {0/1, 0/2, 1/3, 1/4, 2/5, 2/6}
+        \draw[hedge] (k\i) -- (k\j);
+      \node[text=primary-gold, anchor=west, font=\scriptsize] at (3.4,1.3)
+        {internal: sift down};
+      \node[text=primary-blue, anchor=west, font=\scriptsize] at (3.4,0.2)
+        {leaves: no work};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2cm}
+  \begin{itemize}
+    \item \key{Build by inserting}: start empty, \texttt{insert} $n$ times.
+      Each insert is $O(\log n)$, so the total is $O(n\log n)$. Honest, but
+      not tight.
+    \item \key{Build bottom-up}: the \emph{last} internal node is
+      $\lfloor n/2 \rfloor - 1$. Sift it down, then the one before it, down
+      to index $0$. Leaves are already heaps of size one, so they are free.
+    \item Why the second is better is a counting argument about heights,
+      not a smarter loop --- next two slides.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Bottom-Up Build, Traced on Seven Numbers}
+  \begin{center}
+  {\scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{l l l l}
+    \toprule
+    \textbf{step} & \textbf{node and children} & \textbf{action} & \textbf{array} \\
+    \midrule
+    start & $n=7$, last internal $=2$ & --- & 9, 5, 8, 3, 7, 2, 6 \\
+    $i=2$ & $A[2]=8$; kids 2, 6 & swap 8, 2 & 9, 5, \textbf{2}, 3, 7, \textbf{8}, 6 \\
+    $i=1$ & $A[1]=5$; kids 3, 7 & swap 5, 3 & 9, \textbf{3}, 2, \textbf{5}, 7, 8, 6 \\
+    $i=0$ & $A[0]=9$; kids 3, 2 & swap 9, 2 & \textbf{2}, 3, \textbf{9}, 5, 7, 8, 6 \\
+    \quad then & $A[2]=9$; kids 8, 6 & swap 9, 6 & 2, 3, \textbf{6}, 5, 7, 8, \textbf{9} \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.05cm}
+  \begin{itemize}
+    \item Four swaps in total. Note the last row is not a new outer step:
+      after the swap at $i=0$ the element 9 keeps sinking inside the same
+      sift-down. One call can cost several swaps --- that is its
+      $O(\log n)$ worst case.
+    \item Final array \texttt{[2,3,6,5,7,8,9]} is a min-heap:
+      $2 \le 3,6$; $3 \le 5,7$; $6 \le 8,9$.
+    \item Compare the leaf count: 4 of the 7 positions are leaves, so they
+      are never sifted at all.
+      That is the whole source of the saving.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Why Bottom-Up Is Linear}
+  \small
+  \begin{center}
+    % Diagram: bar chart of node counts by height. Bars at x = 0,1.4,2.8,
+    % 4.2,5.6, base y=0, width 0.9, heights 2.6,1.3,0.65,0.32,0.16 cm
+    % (proportional to n/2, n/4, n/8, n/16, n/32). Count labels sit 0.22 cm
+    % above each bar top; height labels sit 0.24 cm below the baseline.
+    \begin{tikzpicture}[scale=0.86, transform shape,
+      every node/.style={font=\tiny}]
+      \draw[neutral] (-0.4,0) -- (6.4,0);
+      \foreach \x/\h/\lab in {0/2.6/{$n/2$}, 1.4/1.3/{$n/4$},
+                              2.8/0.65/{$n/8$}, 4.2/0.32/{$n/16$},
+                              5.6/0.16/{$n/32$}} {
+        \fill[primary-blue!30] (\x-0.45,0) rectangle (\x+0.45,\h);
+        \draw[primary-blue] (\x-0.45,0) rectangle (\x+0.45,\h);
+        \node[text=primary-blue] at (\x,{\h+0.24}) {\lab};
+      }
+      \foreach \x/\lab in {0/0, 1.4/1, 2.8/2, 4.2/3, 5.6/4}
+        \node[text=neutral] at (\x,-0.26) {$h = \lab$};
+      \node[text=neutral, anchor=west] at (7.0,1.3) {bar = nodes at};
+      \node[text=neutral, anchor=west] at (7.0,0.95) {that height};
+      \node[text=primary-gold, anchor=west] at (7.0,0.35) {work = nodes};
+      \node[text=primary-gold, anchor=west] at (7.0,0.0) {$\times$ height};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.15cm}
+  \begin{itemize}
+    \item Half the nodes are leaves; a quarter move one level; an eighth
+      move two. The expensive nodes near the top are the \emph{fewest}.
+    \item That is backwards from $n$ insertions, where every insert starts
+      at the bottom and pays the \emph{full} height.
+  \end{itemize}
+  \[
+    \sum_{h \ge 0} \frac{n}{2^{h+1}}\,h
+    \;=\; \frac{n}{2}\sum_{h \ge 0}\frac{h}{2^{h}}
+    \;=\; \frac{n}{2}\cdot 2 \;=\; n \;=\; \Theta(n).
+  \]
+\end{frame}
+
+\begin{frame}{The Linear Build: The Algebra and the Habit}
+  \small
+  \begin{itemize}
+    \item The count of nodes at height $h$ is at most
+      $\lceil n/2^{h+1} \rceil$, and each of them costs at most $h$ swaps.
+    \item The sum needs one standard series. For $|x| < 1$,
+      \[
+        \sum_{h\ge0} h x^{h} = \frac{x}{(1-x)^{2}}
+        \qquad\text{so at } x = 1/2 \text{ the factor is } 2.
+      \]
+    \item Two consequences worth carrying to the exam:
+      \begin{itemize}
+        \item \key{build} is $\Theta(n)$ \emph{tight} --- you cannot do
+          better, since you must look at all $n$ elements once;
+        \item $n$ inserts is $\Theta(n\log n)$ \emph{worst case}, and the
+          gap is real: for $n = 2^{20}$ that is a factor of $20$.
+      \end{itemize}
+  \end{itemize}
+  \muted{When it matters: heapsort phase 1, or a scheduler starting from a
+    known job list, pays $\Theta(n)$; one insert into a running heap still
+    pays $O(\log n)$. Different questions, different answers.}
+\end{frame}
+
+% =============================================================================
+% ACT 5 --- THE ADT PRICED
+% =============================================================================
+\section{Pricing the Priority Queue}
+
+\sectiondivider{Section 5}{Five Operations, Six Structures}
+
+\begin{frame}{The Heap-Backed Priority Queue: What Each Operation Costs}
+  \begin{center}
+  {\footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{l l l}
+    \toprule
+    \textbf{operation} & \textbf{cost (worst case)} & \textbf{what actually happens} \\
+    \midrule
+    \texttt{peek}        & $O(1)$       & read $A[0]$ \\
+    \texttt{insert}      & $O(\log n)$  & append, then sift up \\
+    \texttt{extractMin}  & $O(\log n)$  & move last to root, then sift down \\
+    \texttt{changeKey}   & $O(\log n)$  & sift up or down, via \texttt{pos[]} \\
+    \texttt{build}       & $O(n)$       & bottom-up sift-down, from $\lfloor n/2\rfloor-1$ \\
+    \texttt{search(x)}   & $O(n)$       & no search path exists \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.15cm}
+  \begin{itemize}
+    \item Every bound is a \emph{worst case} and is independent of the input
+      order --- the shape is fixed by $n$. There is no ``nearly sorted'' input
+      that makes a heap slow, and none that makes it faster.
+    \item \texttt{search} is the honest exception. A heap answers
+      ``what is the smallest?'' beautifully and ``where is 42?'' not at all.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Duplicates, Ties, and the Word ``Stable''}
+  \begin{itemize}
+    \item \key{Duplicates are free.} Use $\le$ and $\ge$ in the comparison
+      and equal keys simply coexist; nothing in the invariant forbids them.
+      Contrast a strict BST, where every duplicate needs a policy.
+    \item \key{The heap is not stable.} Two jobs with the same priority can
+      come out in either order, because sift-up and sift-down move elements
+      past each other with no memory of arrival time.
+    \item \key{Fix it with a tie-breaker}: store the pair
+      \texttt{(priority, arrival)} and compare lexicographically. Then
+      equal priorities are broken by arrival, deterministically, and the
+      order is stable again. Cost: one extra integer per entry.
+    \item \key{Do not claim sorted output}: $n$ extractions give ascending
+      order, but that is \emph{heapsort}, not a property of the heap.
+      Reading the array left to right gives level order, which means
+      nothing.
+  \end{itemize}
+  \muted{This is the same lesson as Week 8's stable-sort rule: stability is
+    a property of the algorithm, and you must buy it deliberately.}
+\end{frame}
+
+\begin{frame}{Six Structures, One Table}
+  \begin{center}
+  {\scriptsize
+  \setlength{\tabcolsep}{3.2pt}
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{structure} & \textbf{insert} & \textbf{find-min}
+      & \textbf{delete-min} & \textbf{change-key} & \textbf{build}
+      & \textbf{search} \\
+    \midrule
+    unsorted array   & $1$ & $n$ & $n$ & $1$ & $n$ & $n$ \\
+    sorted array     & $n$ & $1$ & $1$ & $n$ & $n\log n$ & $\log n$ \\
+    linked list      & $1$ & $n$ & $n$ & $1$ & $n$ & $n$ \\
+    BST              & $h$ & $h$ & $h$ & $h$ & $n\log n$ & $h$ \\
+    AVL tree         & $\log n$ & $\log n$ & $\log n$ & $\log n$
+      & $n\log n$ & $\log n$ \\
+    \good{binary heap} & \good{$\log n$} & \good{$1$} & \good{$\log n$}
+      & \good{$\log n$} & \good{$n$} & \good{$n$} \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.1cm}
+  {\scriptsize
+  \begin{itemize}
+    \item Every cell is a worst-case $O(\cdot)$ with the $O$ left out.
+      $h$ is the BST height, which is $n$ in the worst case.
+    \item Sorted array: minimum kept at the end, as in Week 5, so
+      \texttt{delete-min} pops the last slot in $O(1)$.
+    \item \texttt{change-key} of $1$ means ``you already hold the position,
+      and no invariant has to be repaired''.
+  \end{itemize}}
+\end{frame}
+
+\begin{frame}{Choosing: The Heap Is a Specialist}
+  \begin{itemize}
+    \item \key{The heap owns one combination of columns}: build in $n$,
+      peek in $1$, and $\log n$ for insert, delete-min and change-key. No
+      other structure in the table matches that combination.
+    \item \key{The AVL tree owns search.} It is the only row with
+      $\log n$ in \emph{every} column, including search and delete of an
+      arbitrary element.
+    \item \key{The heap is cheaper in practice too}: one array, no
+      pointers, no per-node allocation, and a sift touches a single path.
+      Constants matter; $\log n$ with a small constant is fast.
+  \end{itemize}
+  \begin{alertblock}{The decision rule}
+    If the only question you ever ask is ``what is the smallest?'', use a
+    heap. If you must also find, delete, or range-scan arbitrary keys, use
+    a balanced BST. Neither is ``better''; they answer different questions.
+  \end{alertblock}
+\end{frame}
+
+% =============================================================================
+% ACT 6 --- HEAPSORT, ONE SLIDE
+% =============================================================================
+\section{Heapsort in One Slide}
+
+\begin{frame}{Heapsort, In One Slide (Derived in Week 9)}
+  \begin{itemize}
+    \item Build a \key{max}-heap in $\Theta(n)$ (Section 4's argument, with
+      the inequality flipped).
+    \item Repeat $n-1$ times: swap $A[0]$ with $A[\text{end}]$, shrink the
+      heap by one, sift the new root down. The largest value lands in its
+      final slot on every pass, so the array sorts \emph{behind} the
+      shrinking heap.
+    \item Total $\Theta(n\log n)$ in the worst case with $\Theta(1)$
+      auxiliary space.
+  \end{itemize}
+  \vspace{-0.15cm}
+  \begin{exampleblock}{The one idea worth adding today}
+    Heapsort is a priority queue whose output array \emph{is} the heap:
+    every extract-max writes its answer into the slot it just vacated.
+    Read that way, heapsort is not a sorting algorithm with a heap bolted
+    on --- it is $n$ priority-queue operations that reuse their own storage.
+  \end{exampleblock}
+  \muted{Full derivation, code, and the stability/cache analysis: Week 9,
+    Section 4; chapter-level treatment in \cite[Ch.~7]
+    {HorowitzSahni2008_fundamentals_data_structures}.}
+\end{frame}
+
+% =============================================================================
+% ACT 7 --- APPLICATIONS
+% =============================================================================
+\section{Five Jobs for One Structure}
+
+\sectiondivider{Section 6}{Where a Heap Earns Its Place}
+
+\begin{frame}{Operating-System Priority Scheduling}
+  \begin{itemize}
+    \item The scheduler holds runnable threads keyed by priority. It runs
+      the most urgent one next, thousands of times a second.
+    \item \key{\texttt{extractMin}} = dispatch the next thread.
+      \key{\texttt{insert}} = a thread wakes up. \key{\texttt{changeKey}} =
+      a thread's priority is raised (an interrupt arrives) or aged
+      (it waited too long).
+    \item Why not Week 5's sorted array? Inserting a newly woken thread
+      would shift the whole ready list --- $O(n)$ per wake-up, with $n$ in
+      the thousands. The heap pays $O(\log n)$ on both ends.
+    \item Why not a balanced BST? It would work, and it is what some
+      kernels use when they also need range queries. But a heap needs one
+      array, allocates nothing per thread, and touches one path per
+      operation --- which is why the simple scheduler in an embedded
+      system is a heap.
+  \end{itemize}
+  \muted{This is the same OS-scheduler example Week 5 used to motivate the
+    priority queue at all; today it finally has a structure that fits it.}
+\end{frame}
+
+\begin{frame}{Huffman Coding: Take Two Smallest, Merge, Repeat}
+  \small
+  \begin{center}
+    % Diagram: Huffman tree for a:5 b:9 c:12 d:13 e:16 f:45.
+    % Leaves at y=0: a(0), b(1.2), e(3.0), c(4.8), d(6.0), f(8.0).
+    % Internal: 14(0.6,1.1), 30(1.8,2.2), 25(5.4,1.1), 55(3.6,3.3),
+    % 100(5.8,4.4). Codes below leaves, anchored 0.46 cm under each leaf so the
+    % text clears the leaf circle (P7c).
+    \begin{tikzpicture}[scale=0.80, transform shape,
+      every node/.style={font=\tiny}]
+      \node[hnodesm] (a) at (0,0) {5};
+      \node[hnodesm] (b) at (1.2,0) {9};
+      \node[hnodesm] (e) at (3.0,0) {16};
+      \node[hnodesm] (c) at (4.8,0) {12};
+      \node[hnodesm] (d) at (6.0,0) {13};
+      \node[hnodesm] (f) at (8.0,0) {45};
+      \node[hnodesmg] (m1) at (0.6,1.1) {14};
+      \node[hnodesmg] (m2) at (1.8,2.2) {30};
+      \node[hnodesmg] (m3) at (5.4,1.1) {25};
+      \node[hnodesmg] (m4) at (3.6,3.3) {55};
+      \node[hnodesmg] (m5) at (5.8,4.4) {100};
+      \foreach \p/\q in {m5/f, m5/m4, m4/m3, m4/m2, m3/c, m3/d,
+                         m2/m1, m2/e, m1/a, m1/b}
+        \draw[hedge] (\p) -- (\q);
+      \foreach \x/\lab in {0/{a:0000}, 1.2/{b:0001}, 3.0/{e:001},
+                           4.8/{c:010}, 6.0/{d:011}, 8.0/{f:1}}
+        \node[text=neutral, font=\scriptsize, below=0.46cm] at (\x,0) {\lab};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.36cm}
+  \begin{itemize}
+    \item A min-heap holds the symbols keyed by frequency. Each step
+      \texttt{extractMin}s twice, merges the two trees, and
+      \texttt{insert}s the merged node. $n-1$ merges for $n$ symbols.
+    \item Greedy choice: the two rarest symbols get the longest codes, so
+      they must sit deepest. The heap finds ``the two rarest'' in
+      $O(\log n)$ instead of a scan in $O(n)$ --- $O(n\log n)$ overall
+      instead of $O(n^2)$.
+  \end{itemize}
+  {\footnotesize\muted{\cite[p.~810]{Sedgewick2011_algorithms} (data
+    compression); the greedy argument is standard treatment.}}
+\end{frame}
+
+\begin{frame}{Huffman, Traced on Six Symbols}
+  \begin{center}
+  {\scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{c c c l}
+    \toprule
+    \textbf{step} & \textbf{two smallest} & \textbf{merge} & \textbf{heap after} \\
+    \midrule
+    1 & 5, 9  & 14  & 12, 13, 14, 16, 45 \\
+    2 & 12, 13 & 25 & 14, 16, 25, 45 \\
+    3 & 14, 16 & 30 & 25, 30, 45 \\
+    4 & 25, 30 & 55 & 45, 55 \\
+    5 & 45, 55 & 100 & 100 \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.05cm}
+  \begin{itemize}
+    \item Six symbols, five merges --- always $n-1$, since each merge
+      removes two nodes and adds one.
+    \item Codes from the tree (left = 0, right = 1): \texttt{f:1},
+      \texttt{c:010}, \texttt{d:011}, \texttt{e:001}, \texttt{a:0000},
+      \texttt{b:0001}. Prefix-free by construction: no code is a prefix of
+      another, so decoding never needs a delimiter.
+    \item Total cost for the file: $45(1)+12(3)+13(3)+16(3)+5(4)+9(4)$
+      $= 45+36+39+48+20+36 = \mathbf{224}$ bits for 100 symbols, i.e.
+      $2.24$ bits per symbol, against $3$ bits for a fixed 3-bit code
+      ($300$ bits). The entropy of this distribution is about $2.22$, so
+      the tree is within one percent of the theoretical floor.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Dijkstra and Prim: The Frontier Is a Heap}
+  \begin{itemize}
+    \item Both algorithms keep a \key{frontier}: the vertices reachable by
+      one more edge, each with a best-known key (distance in Dijkstra,
+      cheapest connecting edge in Prim).
+  \end{itemize}
+  \begin{center}
+  {\footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{l l}
+    \toprule
+    \textbf{heap operation} & \textbf{graph algorithm step} \\
+    \midrule
+    \texttt{build} with $\infty$ keys & initialise the frontier (source at 0) \\
+    \texttt{extractMin} & settle the next vertex, finalising its key \\
+    \texttt{changeKey(v, k)} & relax an edge: a shorter path was found \\
+    \texttt{peek} & look at the next vertex without settling it \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{-0.05cm}
+  \begin{itemize}
+    \item Cost: $O((n+m)\log n)$ for a graph with $n$ vertices and $m$
+      edges --- $m$ relaxations and $n$ extractions, each $\log n$.
+    \item The \texttt{changeKey} is the reason for the \texttt{pos[]} map
+      two sections back. Without it, relaxation degrades to a scan and the
+      whole algorithm loses its edge over the naive version.
+    \item With lazy insertion instead, the heap may hold $m$ entries, giving
+      $O(m\log m)$ --- still fine, and much simpler to code.
+  \end{itemize}
+  \muted{\cite[pp.~426--503]{Karumanchi2017_data_structures_algorithms_made_easy}
+    (Ch.~9, Sec.~9.7--9.8). Week 12 builds both algorithms on this.}
+\end{frame}
+
+\begin{frame}{Top-$k$: A Heap of Size $k$}
+  \small
+  \begin{itemize}
+    \item Problem: which $k$ items are the largest in a stream of $n$, with
+      $n$ far too big to store?
+    \item Keep a \key{min-heap of size $k$}. The root is the weakest member
+      of the current top $k$ --- the gatekeeper.
+  \end{itemize}
+  \begin{center}
+  {\scriptsize
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{c c c l}
+    \toprule
+    \textbf{value} & \textbf{vs root} & \textbf{action} & \textbf{heap after} \\
+    \midrule
+    5  & ---      & insert & 5 \\
+    12 & ---      & insert & 5, 12 \\
+    3  & ---      & insert & 3, 5, 12 \\
+    9  & $9 > 3$  & replace root & 5, 9, 12 \\
+    20 & $20 > 5$ & replace root & 9, 20, 12 \\
+    1  & $1 < 9$  & discard & 9, 20, 12 \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{-0.1cm}
+  \begin{itemize}
+    \item Answer for $k=3$: $\{9,12,20\}$ --- correct, and only three
+      elements were ever held.
+    \item Cost $O(n\log k)$ time and $O(k)$ space, against $O(n\log n)$
+      time and $O(n)$ space for sorting everything. For $n=10^{9}$ and
+      $k=10$ that is roughly $3.3\times10^{9}$ comparisons instead of
+      $3\times10^{10}$, with memory for 10 items instead of a billion.
+    \item The \emph{type} is the trick: a min-heap to find the
+      \emph{largest}. A max-heap of size $k$ would keep the worst $k$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Median of a Stream: Two Heaps Back to Back}
+  \begin{center}
+    % Diagram: two boxes with a double arrow between them. Left box spans
+    % x -4.7..-0.5, right box 0.5..4.7, both y -0.65..0.65. Arrow at x=0
+    % between y=-0.55 and 0.55; invariant label centred on x=0, its base
+    % 0.28 cm above the arrow tip, so it clears both box tops (P7c).
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \node[draw=primary-blue, fill=light-bg, rounded corners=2pt,
+        minimum width=4.2cm, minimum height=1.3cm, text width=3.9cm,
+        align=center] (lo) at (-2.6,0)
+        {\textbf{max-heap:} lower half\\[1pt]
+         \tiny largest of the small ones on top};
+      \node[draw=primary-gold, fill=highlight-yellow!20, rounded corners=2pt,
+        minimum width=4.2cm, minimum height=1.3cm, text width=3.9cm,
+        align=center] (hi) at (2.6,0)
+        {\textbf{min-heap:} upper half\\[1pt]
+         \tiny smallest of the big ones on top};
+      \draw[{Latex[length=1.6mm]}-{Latex[length=1.6mm]}, thick,
+        primary-blue] (0,-0.55) -- (0,0.55);
+      \node[text=neutral, above=0.28cm] at (0,0.55) {sizes differ by $\le 1$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.1cm}
+  {\scriptsize
+  \begin{itemize}
+    \item Invariant: every key in the left heap is $\le$ every key in the
+      right heap, and the sizes differ by at most one. Then the median is
+      the top of the larger heap (odd $n$) or the average of the two tops
+      (even $n$) --- two $O(1)$ reads after the fix-up.
+    \item Trace on $4, 9, 1, 7, 5$: lower $=\{4\}$ median 4; then
+      $\{4\},\{9\}$ median $6.5$; $\{4,1\},\{9\}$ median 4;
+      $\{4,1\},\{9,7\}$ median $5.5$; $\{4,1\},\{9,7,5\}$ median 5.
+    \item Each new element costs one insert and at most one transfer
+      between the heaps: $O(\log n)$. Sorting the prefix each time would
+      cost $O(n\log n)$ per query.
+  \end{itemize}}
+\end{frame}
+
+% =============================================================================
+% ACT 8 --- GATE DRILL
+% =============================================================================
+\section{Exam Drill}
+
+\sectiondivider{Section 7}{Four Drills and Six Traps}
+
+\begin{frame}{Drill 1: Is This Array a Heap?}
+  \begin{block}{The check}
+    For $i = 0$ to $\lfloor n/2 \rfloor - 1$: fail if $A[i] > A[2i+1]$, or
+    if $2i+2 < n$ and $A[i] > A[2i+2]$. Nothing else can fail, because the
+    indices $\ge \lfloor n/2 \rfloor$ are leaves.
+  \end{block}
+  \begin{itemize}
+    \item $A = [3,8,5,14,12,9,7]$, $n=7$, so check $i = 0,1,2$:
+      \begin{itemize}
+        \item $i=0$: $3 \le 8$, $3 \le 5$ \good{ok}
+        \item $i=1$: $8 \le 14$, $8 \le 12$ \good{ok}
+        \item $i=2$: $5 \le 9$, $5 \le 7$ \good{ok}
+      \end{itemize}
+      \good{It is a min-heap.} Its maximum is 14, at index 3 --- a leaf, as
+      it must be.
+    \item $B = [3,8,5,14,2,9,7]$, same $n$:
+      \begin{itemize}
+        \item $i=0$: $3 \le 8$, $3 \le 5$ \good{ok}
+        \item $i=1$: $8 \le 14$, but $8 > 2$ \bad{fails}
+      \end{itemize}
+      \bad{Not a heap.} One violation is enough, and it is not between
+      parent and child in the drawing sense --- it is index 1 against
+      index 4.
+  \end{itemize}
+  \muted{Cost of the check: $O(n)$ comparisons, and only $n/2$ of the
+    indices are examined.}
+\end{frame}
+
+\begin{frame}{Drill 2: 0-Based or 1-Based? State It Before You Compute}
+  \begin{center}
+    % Diagram: six cells with both index conventions. Cells at x = 0..5
+    % (pitch 1.0), y = 0, width 0.9 cm, height 0.6 cm. 0-based labels above
+    % at y = 0.55, 1-based labels below at y = -0.55.
+    \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+      \foreach \i/\v in {0/2, 1/5, 2/3, 3/9, 4/7, 5/8}
+        \node[hcell, minimum width=0.86cm] (c\i) at (\i,0) {\v};
+      \foreach \x/\lab in {0/1, 1/2, 2/3, 3/4, 4/5, 5/6} {
+        \node[text=primary-blue, font=\tiny] at (\x, 0.55) {\x};
+        \node[text=neutral, font=\tiny] at (\x, -0.55) {\lab};
+      }
+      \node[text=primary-blue, anchor=east, font=\tiny] at (-0.7, 0.55)
+        {0-based};
+      \node[text=neutral, anchor=east, font=\tiny] at (-0.7, -0.55)
+        {1-based};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.1cm}
+  \begin{center}
+  {\footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{l c c c}
+    \toprule
+    & \textbf{parent} & \textbf{left} & \textbf{right} \\
+    \midrule
+    0-based (C, this course) & $\lfloor (i-1)/2 \rfloor$ & $2i+1$ & $2i+2$ \\
+    1-based (many textbooks) & $\lfloor i/2 \rfloor$ & $2i$ & $2i+1$ \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.1cm}
+  \begin{itemize}
+    \item Same tree, two numberings. The \emph{node} is the same; only its
+      label changes. In the strip above, 0-based index 3 and 1-based index
+      4 both name the value 9.
+    \item Interchangeable facts, stated once so you can convert:
+      0-based last internal node $\lfloor n/2\rfloor - 1$; 1-based
+      $\lfloor n/2 \rfloor$. For $n=10$ that is index 4 or index 5 ---
+      the same node.
+    \item \bad{The classic error}: write $2i+1$ on a 1-based array and
+      silently read the wrong child. In an exam, write the convention in
+      the first line of your answer; it also protects you if the question
+      switches halfway.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Drill 3: Count the Work of a Build and of an Extract}
+  \small
+  \begin{block}{Question 1}
+    The array $[9,5,8,3,7,2,6]$ is heapified bottom-up. How many swaps, and
+    what is the final array?
+  \end{block}
+  \begin{itemize}
+    \item Answer: $4$ swaps, giving $[2,3,6,5,7,8,9]$ --- the Section 4
+      trace. Counting $3$ means you stopped at the outer loop and missed
+      that 9 keeps sinking inside one sift-down.
+  \end{itemize}
+  \begin{block}{Question 2}
+    $[10,9,8,7,6,5,4,3,2,1]$ is a max-heap. After one \texttt{extractMax},
+    what is the array, and how many swaps did it take?
+  \end{block}
+  \begin{itemize}
+    \item Save 10; move the last element 1 to the root; $n$ becomes 9:
+      $[1,9,8,7,6,5,4,3,2]$.
+    \item Sift down: children 9, 8 $\to$ swap with 9;
+      children 7, 6 $\to$ swap with 7; children 3, 2 $\to$ swap with 3.
+      Result $[9,7,8,3,6,5,4,1,2]$ in $3$ swaps.
+    \item Watch the third swap: 1 sinks to index 7; its children 15, 16 are
+      $\ge n=9$, so it stops as a leaf.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Drill 4: Where Can the $k$-th Smallest Be?}
+  \begin{itemize}
+    \item Claim: in a min-heap with distinct keys, the $k$-th smallest sits
+      at depth at most $k-1$, i.e. at an index $< 2^{k}-1$.
+    \item Proof in one line: a node at depth $d$ has $d$ ancestors, all
+      strictly smaller, so it can be no better than the $(d+1)$-th
+      smallest.
+  \end{itemize}
+  \vspace{-0.15cm}
+  \begin{exampleblock}{Counterexample to the naive guess}
+    $A = [1,4,2,9,8,7,3]$ is a valid min-heap. The 3rd smallest key is 3,
+    and it sits at index \textbf{6} --- not among the first three slots.
+    The 4th smallest (4) sits at index 1. Position tells you almost
+    nothing beyond the depth bound.
+  \end{exampleblock}
+  \begin{itemize}
+    \item Corollaries worth memorising:
+      \begin{itemize}
+        \item 2nd smallest: index 1 or 2 only;
+        \item $k$-th smallest: one of the indices $1$ to $2^{k}-2$ (so for
+          $k=3$, one of $1\dots6$);
+        \item largest: some leaf, index in $[\lfloor n/2\rfloor, n-1]$;
+        \item smallest: index 0, always.
+      \end{itemize}
+    \item Verify $[1,4,2,9,8,7,3]$ yourself: $1 \le 4,2$; $4 \le 9,8$;
+      $2 \le 7,3$. Five comparisons, and it is a heap.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Drill 5: Which Heap Type, and What Does It Cost?}
+  \begin{center}
+  {\footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{l l l}
+    \toprule
+    \textbf{question} & \textbf{structure} & \textbf{cost} \\
+    \midrule
+    smallest of a stream & min-heap, size $n$ & $O(1)$ peek, $O(\log n)$ extract \\
+    $k$ largest of a stream & \textbf{min}-heap, size $k$ & $O(n\log k)$, $O(k)$ space \\
+    $k$ smallest of a stream & \textbf{max}-heap, size $k$ & $O(n\log k)$, $O(k)$ space \\
+    median after each insert & max-heap + min-heap & $O(\log n)$ per insert \\
+    full sorted order & max-heap, $n$ extracts & $O(n\log n)$, in place \\
+    $k$-th smallest, static array & build + $k$ extracts & $O(n + k\log n)$ \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.1cm}
+  \begin{itemize}
+    \item The pattern: \emph{opposite} heap type, size $k$. To keep the
+      largest you hold a min-heap so the weakest is at the top and easy to
+      evict; to keep the smallest you hold a max-heap for the same reason.
+    \item For a static array, never sort: build in $O(n)$ and extract $k$
+      times for $O(n + k\log n)$. For $k$ near $n$ this is just heapsort,
+      which is the right answer too.
+    \item One more: the \emph{maximum} of a min-heap is $O(n)$ to find
+      (scan the leaves) and $O(n)$ to remove --- there is no cheap
+      \texttt{extractMax} on a min-heap.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Six Traps}
+  \begin{itemize}
+    \item \bad{``A heap is a BST.''} No left/right order at all. Inorder of
+      a heap is not sorted, and search is $O(n)$, not $O(\log n)$.
+    \item \bad{``Insert is $O(1)$ because appending is $O(1)$.''} The
+      append is free; the sift-up is the cost. Price the whole operation.
+    \item \bad{``Build-heap is $O(n\log n)$.''} That is the cost of $n$
+      inserts. Bottom-up is $\Theta(n)$ and tight.
+    \item \bad{``Sift down with the left child.''} Take the \emph{smaller}
+      child in a min-heap (the larger in a max-heap), or the invariant
+      breaks on the other side immediately.
+    \item \bad{``Delete any element in $O(\log n)$.''} Only the root is
+      cheap. Removing an arbitrary key needs its position first: $O(n)$
+      without a map.
+    \item \bad{``Mixing 0-based and 1-based formulas.''} $2i+1$ on a
+      1-based array reads a cousin, not a child. Write the convention down
+      before you compute.
+  \end{itemize}
+  \vspace{-0.2cm}
+  \begin{alertblock}{The one-line defence}
+    For any heap claim, name the operation, the case, and the direction of
+    the sift. If a claim has none of those three, it is probably wrong.
+  \end{alertblock}
+\end{frame}
+
+% =============================================================================
+% ACT 9 --- CLOSE
+% =============================================================================
+\section{Close}
+
+\begin{frame}{Where the Heap Sits in the Course}
+  \begin{center}
+    % Diagram: five milestones in a row. Boxes at x = 0, 2.7, 5.4, 8.1,
+    % 10.8 (pitch 2.7), y = 0, width 2.2 cm, height 1.5 cm, text width
+    % 2.0 cm. Arrows join consecutive boxes at their own anchors.
+    \begin{tikzpicture}[every node/.style={font=\tiny}]
+      \node[draw=primary-blue, fill=light-bg, rounded corners=2pt,
+        minimum width=2.2cm, minimum height=1.5cm, text width=1.95cm,
+        align=center] (w5) at (0,0)
+        {Week 5\\ array PQ\\ \muted{$O(n)$ on one end}};
+      \node[draw=primary-blue, fill=light-bg, rounded corners=2pt,
+        minimum width=2.2cm, minimum height=1.5cm, text width=1.95cm,
+        align=center] (w9) at (2.7,0)
+        {Week 9\\ heap property\\ heapsort};
+      \node[draw=primary-blue, fill=light-bg, rounded corners=2pt,
+        minimum width=2.2cm, minimum height=1.5cm, text width=1.95cm,
+        align=center] (w11) at (5.4,0)
+        {Week 11\\ trees, BST\\ AVL};
+      \node[draw=primary-gold, line width=1.2pt, fill=highlight-yellow!25,
+        rounded corners=2pt, minimum width=2.2cm, minimum height=1.5cm,
+        text width=1.95cm, align=center] (w11b) at (8.1,0)
+        {\textbf{Week 11b}\\ \textbf{binary heap}\\ \textbf{PQ, $O(\log n)$}};
+      \node[draw=primary-blue, fill=light-bg, rounded corners=2pt,
+        minimum width=2.2cm, minimum height=1.5cm, text width=1.95cm,
+        align=center] (w12) at (10.8,0)
+        {Week 12\\ Dijkstra, Prim\\ frontier};
+      \foreach \p/\q in {w5/w9, w9/w11, w11/w11b, w11b/w12}
+        \draw[-{Latex[length=2mm]}, thick, primary-blue] (\p.east) -- (\q.west);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item Two weeks ago the heap was a sorting trick. Today it is a
+      structure in its own right: the one that answers ``smallest?'' in
+      $O(1)$ and does both insert and extract-min in $O(\log n)$.
+    \item Next week removes the last restriction from the course: trees have
+      one root and no cycles, graphs do not. The frontier that makes
+      Dijkstra and Prim work is exactly the heap you built today.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Week 11b Summary}
+  \begin{itemize}
+    \item \key{Shape}: a complete binary tree stored in \texttt{A[0..n-1]}
+      with no pointers. Parent $\lfloor (i-1)/2 \rfloor$, children $2i+1$
+      and $2i+2$; height always $\lfloor \log_2 n \rfloor$; leaves are the
+      back half.
+    \item \key{Rule}: a parent beats both children, along every
+      root-to-leaf path. Local, not global --- a heap is not a BST, keeps no
+      search order, and cannot search in $O(\log n)$.
+    \item \key{Insert}: append, then sift up. \key{Extract-min}: save the
+      root, move the last element up, then sift down with the
+      \emph{smaller} child. Both $O(\log n)$.
+    \item \key{Change-key}: sift up if the key fell, sift down if it rose;
+      needs \texttt{pos[]} to find the element, or lazy duplicates.
+    \item \key{Build}: bottom-up from $\lfloor n/2 \rfloor - 1$ is
+      $\Theta(n)$; $n$ inserts is $\Theta(n\log n)$. Build and insert are
+      different questions.
+    \item \key{Use it} for repeated extract-min: scheduling, Huffman,
+      Dijkstra/Prim, top-$k$, running median. Use a balanced BST when you
+      also need to find or delete arbitrary keys.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Before You Go: Predict}
+  \begin{block}{Three one-line predictions}
+    Answer from the rules, then check in the lab.
+  \end{block}
+  \begin{enumerate}
+    \item Is $[1,3,2,7,6,5,4]$ a min-heap? Where is its maximum, and how
+      many comparisons did the check cost?
+    \item A min-heap holds 15 elements. What is the largest index that can
+      hold the second smallest key?
+    \item \texttt{extractMin} on $[1,3,2,7,6,5,4]$: give the final array
+      and the number of swaps.
+  \end{enumerate}
+  \muted{Answers: (1) yes --- $1\le3,2$; $3\le7,6$; $2\le5,4$; maximum 7 at
+    index 3, a leaf; three internal nodes, so at most six comparisons.
+    (2) index 2 --- the second smallest is always at index 1 or 2.
+    (3) save 1, move 4 to the root, $n=6$: $[2,3,4,7,6,5]$ in one swap
+    (with 2; then $4 \le 5$ and index 6 is out of range).}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \tiny
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}
