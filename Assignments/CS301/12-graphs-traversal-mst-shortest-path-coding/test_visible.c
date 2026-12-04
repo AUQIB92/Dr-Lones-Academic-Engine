@@ -42,7 +42,8 @@ static int checks = 0;
 int main(void) {
     /* ---------------------------------------------------------------- */
     /* Example 1: the two-component graph on 7 vertices                 */
-    /*   0--1, 0--2, 1--3, 2--3, 3--4   |   5--6                        */
+    /*   0--1, 0--3, 1--2, 2--3, 2--4   |   5--6                        */
+    /*   (the 4-cycle 0-1-2-3-0 with a pendant 4 on vertex 2)           */
     /* ---------------------------------------------------------------- */
     Graph *g = graph_create(7);
     CHECK(g != NULL, "graph_create(7) is not NULL");
@@ -56,18 +57,18 @@ int main(void) {
     CHECK(graph_add_edge(g, 0, 7) == 0, "out-of-range endpoint is rejected");
     CHECK(graph_add_edge(g, -1, 0) == 0, "negative endpoint is rejected");
 
-    CHECK(graph_add_edge(g, 0, 2) == 1, "add 0-2");
-    CHECK(graph_add_edge(g, 1, 3) == 1, "add 1-3");
+    CHECK(graph_add_edge(g, 0, 3) == 1, "add 0-3");
+    CHECK(graph_add_edge(g, 1, 2) == 1, "add 1-2");
     CHECK(graph_add_edge(g, 2, 3) == 1, "add 2-3");
-    CHECK(graph_add_edge(g, 3, 4) == 1, "add 3-4");
+    CHECK(graph_add_edge(g, 2, 4) == 1, "add 2-4");
     CHECK(graph_add_edge(g, 5, 6) == 1, "add 5-6");
 
     CHECK(graph_m(g) == 6, "m = 6 after the six successful adds");
-    CHECK(graph_has_edge(g, 1, 3) == 1, "edge 1-3 exists");
-    CHECK(graph_has_edge(g, 3, 1) == 1, "undirected: 3-1 exists too");
+    CHECK(graph_has_edge(g, 2, 3) == 1, "edge 2-3 exists");
+    CHECK(graph_has_edge(g, 3, 2) == 1, "undirected: 3-2 exists too");
     CHECK(graph_has_edge(g, 0, 4) == 0, "0-4 does not exist");
-    CHECK(graph_degree(g, 3) == 3, "deg(3) = 3");
-    CHECK(graph_degree(g, 5) == 1, "deg(5) = 1");
+    CHECK(graph_degree(g, 2) == 3, "deg(2) = 3");
+    CHECK(graph_degree(g, 4) == 1, "deg(4) = 1");
     CHECK(graph_degree(g, 99) == -1, "degree of an out-of-range vertex is -1");
 
     /* The handshake lemma: the degrees sum to 2m. */
@@ -76,13 +77,13 @@ int main(void) {
     CHECK(sum == 2 * graph_m(g), "sum of degrees = 2m");
 
     int dist[7] = {0}, order[7] = {0};   /* zeroed so a stub's output is readable */
-    int want_bfs[] = {0, 1, 2, 3, 4};
-    int want_dist[] = {0, 1, 1, 2, 3, -1, -1};
+    int want_bfs[] = {0, 1, 3, 2, 4};
+    int want_dist[] = {0, 1, 2, 1, 3, -1, -1};
     CHECK(bfs(g, 0, dist, order) == 5, "BFS from 0 reaches 5 vertices");
     CHECK_ARR(order, want_bfs, 5, "BFS visit order from 0");
     CHECK_ARR(dist, want_dist, 7, "BFS distances from 0");
 
-    int want_dfs[] = {0, 1, 3, 2, 4};
+    int want_dfs[] = {0, 1, 2, 3, 4};
     CHECK(dfs(g, 0, order) == 5, "DFS from 0 reaches 5 vertices");
     CHECK_ARR(order, want_dfs, 5, "DFS visit order from 0");
 
@@ -98,7 +99,7 @@ int main(void) {
     CHECK(connected_components(g, comp) == 2, "two components");
     CHECK_ARR(comp, want_comp, 7, "component ids");
 
-    CHECK(has_cycle(g) == 1, "the 4-cycle 0-1-3-2-0 is a cycle");
+    CHECK(has_cycle(g) == 1, "the 4-cycle 0-1-2-3-0 is a cycle");
     CHECK(is_bipartite(g) == 1, "an even cycle is bipartite");
     graph_free(g);
 

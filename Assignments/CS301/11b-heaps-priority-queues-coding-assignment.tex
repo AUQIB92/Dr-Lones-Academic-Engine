@@ -1,0 +1,274 @@
+% =============================================================================
+% Assignments/CS301/11b-heaps-priority-queues-coding-assignment.tex
+% Coding Assignment 11b: Binary Heaps and Priority Queues
+% (Week 11b, the instructor-supplied lab exercise -- Week 11b has no numbered
+% institute practical in syllabi/CS301.md.)
+%
+% Student-facing problem statement. Instructor-only files live in
+% Assignments/CS301/11b-heaps-priority-queues-coding/:
+%   reference_solution.c  (NEVER published, gitignored)
+%   test_hidden.c         (NEVER published, gitignored)
+%   autograder.sh         (NEVER published, gitignored)
+%   heap.h, starter_heap.c, test_visible.c  (provided to students)
+%
+% Fresh instances: the deck's seven-node heap (2,5,3,9,7,8,4), its build
+% input (9,5,8,3,7,2,6) and its top-k stream (5,12,3,9,20,1) are NOT the
+% worked examples here. This assignment uses 14,6,21,3,9,17,1 for insert and
+% build, and 7,15,2,11,24,6,18,9 for top-k.
+%
+% Compile with (macOS/Linux): cd Assignments/CS301 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 11b-heaps-priority-queues-coding-assignment.tex
+%   BIBINPUTS=../..:$BIBINPUTS bibtex 11b-heaps-priority-queues-coding-assignment
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 11b-heaps-priority-queues-coding-assignment.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS301}
+\renewcommand{\thesection}{11b.\arabic{section}}
+\setlength{\emergencystretch}{6em}
+
+\title{Coding Assignment 11b: Binary Heaps and Priority Queues}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Due:} two weeks from issue. There is no automatic late penalty --- if you need more time, ask before the deadline and an extension will be granted (see the course policy in the syllabus).
+
+\noindent This assignment autogrades the instructor-supplied lab exercise for Week~11b. Week~11 spent its time on trees, BSTs and AVL rotations, and left the heap unpaid; Week~11b pays it. The contract is in \texttt{heap.h} --- \emph{do not modify it}. Copy \texttt{starter\_heap.c} to \texttt{heap.c} and fill in the functions. The setting is the operating-system scheduler from the deck: runnable threads wait in a priority queue, and the dispatcher repeatedly asks for the most urgent one. A sorted array makes each wake-up a shift of the whole ready list; a binary heap makes every wake-up and every dispatch logarithmic, and makes ``who is next?'' a single array read.
+
+\section{Why this problem}
+
+A binary heap is a complete binary tree stored in a plain array with no pointers. Numbering the nodes level by level, left to right, from $0$ turns the shape into indices: the parent of $i$ is $\lfloor (i-1)/2 \rfloor$, and its children are $2i+1$ and $2i+2$. One local rule --- every parent is less than or equal to both of its children --- puts the minimum at index $0$ and keeps every root-to-leaf path sorted. That single rule is what makes \texttt{peek} $O(1)$ and both \texttt{insert} and \texttt{extract-min} $O(\log n)$, with no dependence on the order of the input.
+
+Two operations need more than the rule. \texttt{change-key} must find the element first, and scanning the array would cost $O(n)$ and undo the guarantee, so the heap carries a second array \texttt{pos[]} mapping each id to its current index; every swap updates both arrays. And \texttt{build} from a known list is not $n$ inserts: sifting down from the last internal node to the root costs $\Theta(n)$ in total, because half the nodes are leaves and the expensive nodes near the top are the fewest. This assignment makes you implement both, verify the invariant after every operation, and use the same structure twice more: to answer the $k$-largest query with a heap of size $k$, not a sort of $n$ items.
+
+The treatment follows Karumanchi's priority-queue and heap chapter, pp.~369--408 \cite{Karumanchi2017_data_structures_algorithms_made_easy}, and Sedgewick's priority-queue section, p.~308 \cite{Sedgewick2011_algorithms}; the deck's Section~4 derives the $\Theta(n)$ build and Section~6 derives top-$k$.
+
+\section{Your task}
+
+Implement every function declared in \texttt{heap.h}. The heap stores elements of type \texttt{HeapEntry}, a pair \texttt{(key, id)}: \texttt{key} is the priority the heap orders by and may repeat, and \texttt{id} is a handle you choose in $0 \ldots \texttt{cap}-1$ that never changes. Capacity is also the id space: a heap of capacity \texttt{cap} holds at most \texttt{cap} elements, with distinct ids drawn from $0 \ldots \texttt{cap}-1$. The representation is visible in the header, and the tests read it:
+
+\begin{verbatim}
+typedef struct {
+    HeapEntry *item;  /* item[0..n-1]: the tree in level order */
+    size_t     n;     /* number of elements stored */
+    size_t     cap;   /* capacity; also the id space 0..cap-1 */
+    int       *pos;   /* pos[id] = index of id, or -1 if absent */
+} Heap;
+\end{verbatim}
+
+\noindent\texttt{pos[]} is not optional bookkeeping. It must be the exact inverse of \texttt{item[]} at all times: \texttt{pos[item[i].id] == i} for every stored element, and \texttt{pos[id] == -1} for every absent id. The hidden tests check this after operations, not just at the end.
+
+\subsection*{Lifecycle and queries}
+
+\begin{verbatim}
+int    heap_init(Heap *h, size_t cap);
+void   heap_free(Heap *h);
+int    heap_reset(Heap *h);
+int    heap_contains(const Heap *h, int id);
+size_t heap_size(const Heap *h);
+\end{verbatim}
+
+\texttt{heap\_init} allocates \texttt{item[]} and \texttt{pos[]}, sets every \texttt{pos[]} entry to $-1$, and returns $1$; it returns $0$ if \texttt{h} is NULL, \texttt{cap} is $0$, or allocation fails, leaving the struct zeroed. \texttt{heap\_free} releases both arrays and zeroes the struct, and is NULL-safe. \texttt{heap\_reset} empties the heap without releasing storage, clearing the \texttt{pos[]} entry of each \emph{present} id only, and returns $0$ only for a NULL or never-initialised heap. \texttt{heap\_contains} is one \texttt{pos[]} lookup and must not scan.
+
+\subsection*{Build, insert, peek, extract}
+
+\begin{verbatim}
+int heap_build(Heap *h, const int *keys, size_t n);
+int heap_insert(Heap *h, int id, int key);
+int heap_peek(const Heap *h, int *key, int *id);
+int heap_extract_min(Heap *h, int *key, int *id);
+\end{verbatim}
+
+\texttt{heap\_build} discards any previous contents, stores \texttt{keys[i]} with \texttt{id = i} for $0 \le i < n$, and then sifts down every internal node from $\lfloor n/2 \rfloor - 1$ down to $0$. It must be the bottom-up build: calling \texttt{heap\_insert} $n$ times is not an acceptable implementation and is checked by code read. It returns $0$ if \texttt{n > cap} or if \texttt{keys} is NULL with \texttt{n > 0}, leaving the heap unchanged.
+
+\texttt{heap\_insert} rejects a full heap, an id outside $0 \ldots \texttt{cap}-1$, and an id already present, returning $0$ and changing nothing. Otherwise it appends the element at index \texttt{n}, increments \texttt{n}, updates \texttt{pos}, and sifts up.
+
+\texttt{heap\_peek} copies out the root's key and id (either pointer may be NULL) and returns $1$, or returns $0$ if the heap is empty. \texttt{heap\_extract\_min} saves the root, clears its \texttt{pos[]} entry, moves the \emph{last} element into the root, decrements \texttt{n}, and sifts down, always swapping with the \emph{smaller} child. Both are NULL-safe.
+
+\subsection*{Change-key and top-$k$}
+
+\begin{verbatim}
+int    heap_change_key(Heap *h, int id, int new_key);
+size_t heap_topk(const int *stream, size_t n, size_t k, int *out);
+\end{verbatim}
+
+\texttt{heap\_change\_key} reads \texttt{pos[id]}, overwrites the key, and then repairs exactly one edge: sift \emph{up} if the key fell, sift \emph{down} if it rose, do nothing if it is unchanged. It returns $0$ for an absent or out-of-range id. A scan of \texttt{item[]} to locate the id is a failure on the scale test, even if the answer is correct.
+
+\texttt{heap\_topk} returns the $k$ largest values of \texttt{stream[0..n-1]} in nondecreasing order, writing \texttt{min(k,n)} values to \texttt{out} and returning that count. It keeps a \emph{min}-heap of size $k$: the root is the weakest member of the current top $k$, so a new value either enters at the root or is discarded. It must use $O(k)$ extra space, must not modify the stream, and must return $0$ without writing when \texttt{stream} or \texttt{out} is NULL, \texttt{n} is $0$, or \texttt{k} is $0$.
+
+\section{Constraints}
+
+\begin{itemize}
+  \item Compile with \texttt{gcc -std=c11 -Wall -Wextra -Werror}: no errors and no warnings. No global or static mutable state.
+  \item Every function that can fail returns $0$ and leaves the heap exactly as it was. A partial write followed by a failure return is a bug.
+  \item The heap order and the \texttt{pos[]} map must hold after \emph{every} operation, including the middle of a failed one.
+  \item The costs below are worst-case and are part of the contract. The hidden suite enforces the last two by scale: $200{,}000$ elements and $50{,}000$ change-keys, under a wall-clock timeout.
+  \item The whole suite runs under \texttt{-fsanitize=address,undefined}: a leak, a double free or undefined behaviour is a failure, not a deduction.
+\end{itemize}
+
+\begin{center}
+{\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}l l l@{}}
+  \toprule
+  \textbf{operation} & \textbf{required cost} & \textbf{what must happen} \\
+  \midrule
+  \texttt{heap\_peek}, \texttt{heap\_size}, \texttt{heap\_contains} & $O(1)$
+    & read the root or one \texttt{pos[]} slot \\
+  \texttt{heap\_insert} & $O(\log n)$ & append at the end, then sift up \\
+  \texttt{heap\_extract\_min} & $O(\log n)$ & last element to the root, sift down \\
+  \texttt{heap\_change\_key} & $O(\log n)$ & one sift, found through \texttt{pos[]} \\
+  \texttt{heap\_reset} & $O(n)$ & clear \texttt{pos[]} for present ids only \\
+  \texttt{heap\_build} & $\Theta(n)$ \emph{tight} & bottom-up from $\lfloor n/2 \rfloor - 1$ \\
+  \texttt{heap\_topk} & $O(n\log k)$ time, $O(k)$ space & min-heap of size $k$ \\
+  \bottomrule
+\end{tabular}}
+\end{center}
+
+\noindent For comparison, $n$ inserts into an empty heap cost $\Theta(n \log n)$: a build that takes that route is correct but does not meet the contract. Every other bound is independent of the input order, because the shape is fixed by $n$.
+
+\section{Worked examples (these are the visible tests)}
+
+\textbf{Example 1 --- seven inserts.} Insert the pairs
+\[
+  (14,0),\ (6,1),\ (21,2),\ (3,3),\ (9,4),\ (17,5),\ (1,6)
+\]
+in that order, where each pair is \texttt{(key,id)}, into an empty heap of capacity $8$.
+
+\begin{center}
+{\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{l l l l}
+  \toprule
+  \textbf{step} & \textbf{appended} & \textbf{comparisons} & \textbf{item[] keys after} \\
+  \midrule
+  1 & $(14,0)$ & --- & 14 \\
+  2 & $(6,1)$  & $6 < 14$: one swap & 6, 14 \\
+  3 & $(21,2)$ & $21 \ge 6$: stop & 6, 14, 21 \\
+  4 & $(3,3)$  & $3<14$, then $3<6$: two swaps & 3, 6, 21, 14 \\
+  5 & $(9,4)$  & $9 \ge 6$: stop & 3, 6, 21, 14, 9 \\
+  6 & $(17,5)$ & $17 < 21$: one swap & 3, 6, 17, 14, 9, 21 \\
+  7 & $(1,6)$  & $1<17$, then $1<3$: two swaps & 1, 6, 3, 14, 9, 21, 17 \\
+  \bottomrule
+\end{tabular}}
+\end{center}
+
+\noindent The final array is
+\[
+  (1,6)\ (6,1)\ (3,3)\ (14,0)\ (9,4)\ (21,2)\ (17,5),
+\]
+and the map is $\texttt{pos} = [3,1,5,2,4,6,0]$ read by id $0,1,\dots,6$. Check one entry both ways: id $0$ sits at index $3$, and \texttt{item[3]} is indeed $(14,0)$.
+
+\emph{Round trip.} Insert $(0,7)$ --- a new minimum --- and the array becomes
+\[
+  (0,7)\ (1,6)\ (3,3)\ (6,1)\ (9,4)\ (21,2)\ (17,5)\ (14,0).
+\]
+Extracting it returns key $0$, id $7$, and leaves the array exactly as it was before the insert. If your round trip differs, a swap failed to update \texttt{pos[]}.
+
+\textbf{Example 2 --- two extracts.} Starting from Example~1's final array:
+
+\begin{center}
+{\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{l l l l l}
+  \toprule
+  \textbf{step} & \textbf{saved} & \textbf{moved to root} & \textbf{sift down} & \textbf{item[] keys after} \\
+  \midrule
+  1 & $(1,6)$ & $(17,5)$ & $17>3$: swap with 3 & 3, 6, 17, 14, 9, 21 \\
+  2 & $(3,3)$ & $(21,2)$ & $21>6$, then $21>9$ & 6, 9, 17, 14, 21 \\
+  \bottomrule
+\end{tabular}}
+\end{center}
+
+\noindent At step 1 the root's children are 6 and 3, so 17 trades places with the \emph{smaller} child, 3, and then stops: its only remaining child, 21, is larger. At step 2 the children of 21 are 6 and 17; it swaps with 6, then with 9, and stops at a leaf. One swap in step 1 and two in step 2, each bounded by the tree height, which is $2$ here.
+
+\textbf{Example 3 --- bottom-up build, then change-key.} Build from the keys $14, 6, 21, 3, 9, 17, 1$ (ids $0\ldots6$ by position). The last internal node is index $2$.
+
+\begin{center}
+{\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{l l l l l}
+  \toprule
+  \textbf{step} & \textbf{node} & \textbf{children} & \textbf{action} & \textbf{item[] keys after} \\
+  \midrule
+  $i=2$ & 21 & 17, 1 & swap with 1 & 14, 6, 1, 3, 9, 17, 21 \\
+  $i=1$ & 6  & 3, 9   & swap with 3 & 14, 3, 1, 6, 9, 17, 21 \\
+  $i=0$ & 14 & 3, 1   & swap with 1 & 1, 3, 14, 6, 9, 17, 21 \\
+  \bottomrule
+\end{tabular}}
+\end{center}
+
+\noindent Three swaps in total: after the swap at $i=0$, 14 sits at index $2$ with children 17 and 21, so that same sift-down stops. The result is
+\[
+  (1,6)\ (3,3)\ (14,0)\ (6,1)\ (9,4)\ (17,5)\ (21,2),
+\]
+with $\texttt{pos} = [2,3,6,1,4,5,0]$. Note that the array is \emph{not} Example~1's array: both are valid heaps, and the build reaches a different one. Its cost is $\Theta(n)$, not the $\Theta(n \log n)$ of seven inserts.
+
+\emph{Decrease.} \texttt{heap\_change\_key(h, 2, 2)} finds id $2$ (key $21$) at index $6$ through \texttt{pos[2]}, then climbs: $2<14$ swaps with index $2$, and $2 \ge 1$ stops. The array becomes
+\[
+  1,\ 3,\ 2,\ 6,\ 9,\ 17,\ 14.
+\]
+
+\emph{Increase.} \texttt{heap\_change\_key(h, 6, 30)} finds id $6$ (key $1$) at the root and sinks: $30>2$ swaps with index $2$, then $30>14$ swaps with index $6$, where it is a leaf. The array becomes
+\[
+  2,\ 3,\ 14,\ 6,\ 9,\ 17,\ 30.
+\]
+
+\textbf{Example 4 --- top-$k$.} With the stream $7, 15, 2, 11, 24, 6, 18, 9$ and $k = 4$, keep a min-heap of at most four values:
+
+\begin{center}
+{\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{c c l l}
+  \toprule
+  \textbf{value} & \textbf{vs root} & \textbf{action} & \textbf{heap after} \\
+  \midrule
+  7  & ---      & insert & 7 \\
+  15 & ---      & insert & 7, 15 \\
+  2  & ---      & insert & 2, 7, 15 \\
+  11 & ---      & insert & 2, 7, 15, 11 \\
+  24 & $24 > 2$ & replace root & 7, 11, 15, 24 \\
+  6  & $6 < 7$  & discard & 7, 11, 15, 24 \\
+  18 & $18 > 7$ & replace root & 11, 18, 15, 24 \\
+  9  & $9 < 11$ & discard & 11, 18, 15, 24 \\
+  \bottomrule
+\end{tabular}}
+\end{center}
+
+\noindent Extracting the four survivors in order gives $11, 15, 18, 24$, which is what \texttt{heap\_topk} writes to \texttt{out}. Only four elements were ever held, so the cost is $O(n \log k)$ time and $O(k)$ space --- not $O(n \log n)$ and $O(n)$.
+
+\textbf{Example 5 --- empty, single, duplicates, and the edges.} An empty heap has size $0$, and \texttt{heap\_peek}, \texttt{heap\_extract\_min} and \texttt{heap\_change\_key} all return $0$. One insert of $(42,3)$ makes \texttt{peek} return key $42$, id $3$, and the extract returns the same pair and leaves the heap empty. Five inserts of key $4$ with ids $0\ldots4$ are legal: five extracts each return key $4$. For top-$k$, a stream of $n = 8$ values with $k = 10$ returns all $8$ in ascending order, and $k = 0$ returns $0$ and writes nothing. Finally, the error paths: inserting a duplicate id returns $0$, inserting id $= \texttt{cap}$ returns $0$, and \texttt{heap\_build} with $n > \texttt{cap}$ returns $0$ with the heap unchanged.
+
+\section{How to work}
+
+\begin{enumerate}
+  \item Copy \texttt{starter\_heap.c} to \texttt{heap.c}; keep \texttt{heap.h} unchanged.
+  \item Build and run the visible tests:
+\begin{verbatim}
+gcc -std=c11 -Wall -Wextra -Werror -o test_visible test_visible.c heap.c
+./test_visible
+\end{verbatim}
+  \item Write the two sifts first, as static helpers, and make each one update \texttt{pos[]} inside its swap. Every later bug is easier to find once the swap is right.
+  \item Get Example~1 green, then the round trip, then Examples~2 and~3. Do not write \texttt{heap\_build} until \texttt{heap\_extract\_min} passes: build is the same sift-down in a loop.
+  \item Run the same build under the sanitizers before submitting:
+\begin{verbatim}
+gcc -std=c11 -Wall -Wextra -Werror -g \
+    -fsanitize=address,undefined -o test_visible test_visible.c heap.c
+./test_visible
+\end{verbatim}
+  \item The hidden suite adds: $200$ equal keys, mixed duplicate runs, $2{,}000$ reverse-sorted inserts, a decrease of every id and an increase of every id with the invariant re-checked after each change, extract round trips at six sizes, build against $n$ inserts, build boundaries and rebuilds, top-$k$ against a \texttt{qsort} model for seven values of $k$ (including $k>n$ and $k=0$), $4{,}000$ randomized operations against an array model, and a $200{,}000$-element scale run with $50{,}000$ change-keys.
+\end{enumerate}
+
+\section{Submission and grading}
+
+Submit \texttt{heap.c} through the course submission form. Grading is by the autograder --- correctness on the hidden suite, compiled with \texttt{-Werror} and run under \texttt{-fsanitize=address,undefined} --- plus a short code read for five structural requirements: a bottom-up build that never calls \texttt{heap\_insert}; a \texttt{pos[]} map updated on every move; a \texttt{change\_key} that reads \texttt{pos[id]} and performs one sift; a \texttt{heap\_topk} that holds $k$ values, not $n$; and correct sift-down selection of the smaller child. A solution that is correct on the small cases but scans for ids, or that leaks on the error paths, is partially credited; a warning under \texttt{-Werror}, a leak, or a sanitizer report is a failure.
+
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

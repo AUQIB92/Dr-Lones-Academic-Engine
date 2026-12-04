@@ -286,9 +286,9 @@ util.o: util.c defs.h
     \item Seven tasks, seven dependencies, $n = 7$ and $m = 7$. Task 0
       depends on nothing; task 6 depends on 2 and on 5.
     \item In-degrees: $(0,1,1,1,1,1,2)$ for vertices $0..6$. Out-degrees:
-      $(3,1,1,0,0,1,0)$.
+      $(3,1,1,1,0,1,0)$.
     \item Check: $\sum \text{in} = 0+1+1+1+1+1+2 = 7 = m$ and
-      $\sum \text{out} = 3+1+1+0+0+1+0 = 7 = m$. Every arc has one head and
+      $\sum \text{out} = 3+1+1+1+0+1+0 = 7 = m$. Every arc has one head and
       one tail.
     \item Read it as a project: 0 is the kick-off, 6 is the deadline, 4 is a
       leaf task nothing depends on.
@@ -1252,20 +1252,20 @@ util.o: util.c defs.h
 \end{frame}
 
 \begin{frame}{Application: Cycle Detection and Image Labelling}
+  \vspace{-0.3cm}
   \begin{columns}[T]
     \begin{column}{0.50\textwidth}
       \footnotesize
       \begin{itemize}
         \item \key{Cycle detection, undirected}: read edges one at a time. If
-          \texttt{find(u) == find(v)} the two ends are already connected, so
-          this edge closes a cycle. No extra data structure, no traversal.
-        \item It must be \emph{undirected}: in a digraph $a \to b$ and
-          $b \to a$ is a 2-cycle, but its ends are in one set. Union--find
-          cannot see direction --- use DFS colours (Part A).
-        \item \key{Percolation}: sites open at random; does water reach the
-          bottom row? Union each new site with its open neighbours, then one
-          \texttt{find} compares a virtual top node with a virtual bottom
-          node. That is how percolation thresholds are measured.
+          \texttt{find(u) == find(v)}, the ends are already connected ---
+          this edge closes a cycle. No extra structure needed.
+        \item It must be \emph{undirected}: $a \to b$ and $b \to a$ is a
+          2-cycle but one set. Union--find cannot see direction --- use DFS
+          colours (Part A).
+        \item \key{Percolation}: union each newly open site with its open
+          neighbours; one \texttt{find} compares virtual top and bottom
+          nodes.
       \end{itemize}
     \end{column}
     \begin{column}{0.46\textwidth}
@@ -1299,8 +1299,7 @@ util.o: util.c defs.h
           {blob 1: 5 pixels};
         \node[font=\scriptsize, text=primary-blue] at (1.0,-2.05)
           {blob 2: 5 pixels};
-      \end{tikzpicture}\\[0.05cm]
-      {\scriptsize two components, found by unioning 4-neighbours}
+      \end{tikzpicture}
     \end{column}
   \end{columns}
   \vspace{-0.1cm}

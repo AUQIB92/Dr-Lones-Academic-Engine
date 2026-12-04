@@ -1,0 +1,194 @@
+% =============================================================================
+% CompetitiveExam/CS301/11b-heaps-priority-queues-questions.tex
+% Competitive Exam Practice 11b — GATE (Computer Science) Pattern
+% Binary heaps: array indices, heap property, insert/extract-min cost,
+% bottom-up build vs. n inserts, k-th smallest position, top-k heap type,
+% heap vs. BST, heapsort properties.
+%
+% Student-facing — NO answers. Answer key: 11b-heaps-priority-queues-answers.tex.
+%
+% Provenance (Tier 1 = local GATEOverflow volume, CompetitiveExam/Books):
+%   Q1 [GATE CS 2001 Q1.15, verified — official paper / GATEOverflow V2 p.203]
+%   Q2 [GATE CS 2023 Q11, verified — official paper / GATEOverflow V2 p.207]
+%   Q3 [GATE CS 2003 Q23, verified — GATEOverflow V2 p.203 / ExamSIDE]
+%   Q4 [GATE CS 2005 Q34, verified — official paper / GATEOverflow V2 p.204]
+%   Q5 [GATE CS 2024 Set 1 Q41, verified — official paper / GATEOverflow V2 p.207]
+%   Q6 [GATE CS 2015 Set 2 Q12, verified — official paper / GATEOverflow V2 p.206]
+%   Q7 [GATE CS 2019 Q40, verified — official paper / GATEOverflow V2 p.207]
+%   Q8 [GATE CS 2020 Q47, verified — GATEOverflow V2 p.207 / SolutionsAdda]
+%   Q9-Q10 [Original, GATE-pattern] — fresh framing and numbers, none reused
+%     from the deck's drills, the written assignment, or the coding lab.
+%
+% Numbering note: a question number is the official paper's number where it was
+% confirmed against the paper PDF; otherwise it is the GATEOverflow volume's
+% number (the source whose page is cited). Volumes render math and answer keys
+% as images, so each stem above was read off the rendered page, not guessed.
+%
+% Every numeric claim was re-derived mechanically (Python 3: heap insert,
+% bottom-up build-heap, brute-force enumeration of all max-heaps of 1..7,
+% leaf counting, 1-based heap check).
+%
+% Compile with: cd CompetitiveExam/CS301 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 11b-heaps-priority-queues-questions.tex
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{enumitem}
+\input{../../Preambles/header}
+\coursecode{CS301}
+\renewcommand{\thesection}{11b.\arabic{section}}
+\setlength{\emergencystretch}{3em}
+% Compact list spacing so each question's options stay on one page.
+\setlist[enumerate]{itemsep=1pt, topsep=3pt, parsep=0pt, partopsep=0pt}
+
+\title{Competitive Exam Practice 11b: Binary Heaps and Priority Queues\\\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT = Numerical Answer Type. A \emph{binary min-heap} is a complete binary tree in which every parent is $\le$ both children; a max-heap reverses the inequality. The array index formulas used in this course are the 0-based ones, $\text{parent}(i)=\lfloor (i-1)/2\rfloor$, $\text{left}(i)=2i+1$, $\text{right}(i)=2i+2$; a question that stores elements from index $1$ says so, and then the 1-based formulas apply. ``Height'' means the number of edges on a longest root-to-leaf path, so a heap of $n$ keys has height $\lfloor \log_2 n\rfloor$.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[GATE CS 2001 Q1.15, verified --- official paper /
+  GATEOverflow V2 p.203]} \textbf{[MCQ,~1~mark]} Consider any array
+representation of an $n$-element binary heap where the elements are stored from
+index $1$ to index $n$ of the array. For the element stored at index $i$ of the
+array ($i \le n$), the index of the parent is
+\begin{enumerate}
+  \item[(A)] $i-1$
+  \item[(B)] $\lfloor i/2 \rfloor$
+  \item[(C)] $\lceil i/2 \rceil$
+  \item[(D)] $(i+1)/2$
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[GATE CS 2023 Q11, verified --- official paper /
+  GATEOverflow V2 p.207]} \textbf{[MCQ,~1~mark]} Which one of the following
+sequences, when stored in an array at locations $A[1],\dots,A[10]$, forms a
+max-heap?
+\begin{enumerate}
+  \item[(A)] $23,\ 17,\ 10,\ 6,\ 13,\ 14,\ 1,\ 5,\ 7,\ 12$
+  \item[(B)] $23,\ 17,\ 14,\ 7,\ 13,\ 10,\ 1,\ 5,\ 6,\ 12$
+  \item[(C)] $23,\ 17,\ 14,\ 6,\ 13,\ 10,\ 1,\ 5,\ 7,\ 15$
+  \item[(D)] $23,\ 14,\ 17,\ 1,\ 10,\ 13,\ 16,\ 12,\ 7,\ 5$
+\end{enumerate}
+
+\item[\textbf{Q3}] \textit{[GATE CS 2003 Q23, verified --- GATEOverflow V2
+  p.203 / ExamSIDE]} \textbf{[MCQ,~1~mark]} In a min-heap with $n$ elements with
+the smallest element at the root, the $7^{\text{th}}$ smallest element can be
+found in time
+\begin{enumerate}
+  \item[(A)] $\Theta(n\log n)$
+  \item[(B)] $\Theta(n)$
+  \item[(C)] $\Theta(\log n)$
+  \item[(D)] $\Theta(1)$
+\end{enumerate}
+
+\newpage
+\item[\textbf{Q4}] \textit{[GATE CS 2005 Q34, verified --- official paper /
+  GATEOverflow V2 p.204]} \textbf{[MCQ,~2~marks]} A priority queue is
+implemented as a max-heap. Initially, it has $5$ elements. The level-order
+traversal of the heap is
+\[
+  10,\ 8,\ 5,\ 3,\ 2.
+\]
+Two new elements $1$ and $7$ are inserted into the heap in that order. The
+level-order traversal of the heap after the insertion of the elements is
+\begin{enumerate}
+  \item[(A)] $10,\ 8,\ 7,\ 5,\ 3,\ 2,\ 1$
+  \item[(B)] $10,\ 8,\ 7,\ 2,\ 3,\ 1,\ 5$
+  \item[(C)] $10,\ 8,\ 7,\ 1,\ 2,\ 3,\ 5$
+  \item[(D)] $10,\ 8,\ 7,\ 3,\ 2,\ 1,\ 5$
+\end{enumerate}
+
+\item[\textbf{Q5}] \textit{[GATE CS 2024 Set 1 Q41, verified --- official paper
+  / GATEOverflow V2 p.207]} \textbf{[MCQ,~2~marks]} An array
+\[
+  [\,82,\ 101,\ 90,\ 11,\ 111,\ 75,\ 33,\ 131,\ 44,\ 93\,]
+\]
+is heapified. Which one of the following options represents the first three
+elements in the heapified array?
+\begin{enumerate}
+  \item[(A)] $82,\ 90,\ 101$
+  \item[(B)] $82,\ 11,\ 93$
+  \item[(C)] $131,\ 11,\ 93$
+  \item[(D)] $131,\ 111,\ 90$
+\end{enumerate}
+
+\item[\textbf{Q6}] \textit{[GATE CS 2015 Set 2 Q12, verified --- official paper
+  / GATEOverflow V2 p.206]} \textbf{[MCQ,~1~mark]} Consider a complete binary
+tree where the left and the right subtrees of the root are max-heaps. The lower
+bound for the number of operations to convert the tree to a heap is
+\begin{enumerate}
+  \item[(A)] $\Omega(\log n)$
+  \item[(B)] $\Omega(n)$
+  \item[(C)] $\Omega(n\log n)$
+  \item[(D)] $\Omega(n^{2})$
+\end{enumerate}
+
+\item[\textbf{Q7}] \textit{[GATE CS 2019 Q40, verified --- official paper /
+  GATEOverflow V2 p.207]} \textbf{[MCQ,~2~marks]} Consider the following
+statements:
+\begin{enumerate}
+  \item[I.] The smallest element in a max-heap is always at a leaf node.
+  \item[II.] The second largest element in a max-heap is always a child of the
+    root node.
+  \item[III.] A max-heap can be constructed from a binary search tree in
+    $\Theta(n)$ time.
+  \item[IV.] A binary search tree can be constructed from a max-heap in
+    $\Theta(n)$ time.
+\end{enumerate}
+Which of the above statements are TRUE?
+\begin{enumerate}
+  \item[(A)] I, II and III
+  \item[(B)] I, II and IV
+  \item[(C)] I, III and IV
+  \item[(D)] II, III and IV
+\end{enumerate}
+
+\newpage
+\item[\textbf{Q8}] \textit{[GATE CS 2020 Q47, verified --- GATEOverflow V2
+  p.207 / SolutionsAdda]} \textbf{[NAT,~2~marks]} Consider the array
+representation of a binary min-heap containing $1023$ elements. The minimum
+number of comparisons required to find the maximum in the heap is
+\underline{\hspace{2.5cm}}.
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[MCQ,~2~marks]}
+Consider the following statements about building and using heaps.
+\begin{enumerate}
+  \item[I.] Building a min-heap on $n$ keys by $n$ successive insertions costs
+    $\Theta(n\log n)$ time in the worst case.
+  \item[II.] Building the same heap bottom-up, sifting down the nodes
+    $\lfloor n/2\rfloor-1$ to $0$, costs $\Theta(n)$ time.
+  \item[III.] Heapsort sorts $n$ keys in $\Theta(n\log n)$ time in the worst
+    case using $\Theta(1)$ auxiliary space.
+  \item[IV.] Reading the array of a max-heap from left to right lists the keys
+    in non-increasing order.
+\end{enumerate}
+Which of the above statements are FALSE?
+\begin{enumerate}
+  \item[(A)] I only
+  \item[(B)] IV only
+  \item[(C)] II and III
+  \item[(D)] III and IV
+\end{enumerate}
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[MCQ,~2~marks]}
+A stream of $n$ integers arrives one value at a time, with $k \ll n$, and the
+stream is far too large to store. We must report the $k$ largest values. Which
+one of the following uses $O(k)$ space and $\Theta(n\log k)$ time in the worst
+case?
+\begin{enumerate}
+  \item[(A)] a max-heap of size $k$, replacing the root whenever a larger value
+    arrives
+  \item[(B)] a min-heap of size $k$, replacing the root whenever a larger value
+    arrives
+  \item[(C)] a max-heap of size $n$, followed by $k$ extractions
+  \item[(D)] a min-heap of size $n$, followed by $k$ extractions
+\end{enumerate}
+\end{enumerate}
+
+\end{document}

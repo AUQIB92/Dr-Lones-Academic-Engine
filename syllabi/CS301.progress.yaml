@@ -121,24 +121,27 @@ weeks:
       slides:     { status: deployed, score: 100, note: "60 pp; 3-pass XeLaTeX clean, 0 errors/overfull/undefined; 18 TikZ; quality_score 100/100; all traces (56-subset MST enumeration, Prim/Kruskal/Dijkstra/BFS/DFS) mechanically re-derived; published to docs/slides/CS301/" }
       notes:      { status: deployed, score: 100, note: "derived Notes, 27 pp; 18/18 TikZ byte-identical; 9/9 citation parity; 5 exercises + worked solutions + 6 examples; qa-notes APPROVED (2 rounds, manual fallback); 0 overfull; quality_score 100/100; published to docs/notes/CS301/" }
       assignment: { status: deployed, score: null, note: "6 problems (2C/2N/2D, fresh instances); Q4 Kruskal rejects an early cycle edge + Prim/Dijkstra traces; Q6 brute-forces all spanning trees; solutions key present (gitignored); every answer re-derived in Python3; published to docs/assignments/CS301/ (solutions excluded)" }
-      lab:        { status: absent, score: null, note: "P13 (graphs and graph traversals)" }
+      lab:        { status: deployed, score: null, note: "coding-assignment P13 (adjacency-list graph: BFS/DFS/components/cycle/bipartite, 12 functions); gcc -Werror clean; visible 102/102, hidden 34,047/34,047 PASS; ASan/UBSan + leaks clean; autograder PASS; complexity empirically linear in n+m; write-up published to docs/assignments/CS301/" }
       gate:       { status: deployed, score: null, note: "10Q (4 CoVe-verified PYQ: GATE 2014-S2 Q14, 2006 Q12, 2019 Q38, 2007 Q49 + 6 original); 8 unreadable PYQs rejected, not reconstructed; every numeric answer re-derived (incl. 45-tree brute force, Matrix-Tree K5=125); published to docs/competitive-exam/CS301/" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs301/index.html: week-12 rail now carries slides/notes/assignment/coding/practice; assignments + practice tables have week-12 rows; ribbon says 12/12 complete; tag balance 93/93 div, 30/30 tr, 144/144 a; 0 broken links" }
       quarto:     { status: absent, score: null, note: "" }
   "11b":
     deck: "11b-heaps-priority-queues"
     stages:
       slides:     { status: deployed, score: 100, note: "53 pp; 3-pass XeLaTeX clean, 0 errors/overfull/undefined; 12 TikZ; quality_score 100/100; 0-based heaps; every trace hand re-derived; published to docs/slides/CS301/" }
-      notes:      { status: absent, score: null, note: "" }
-      assignment: { status: absent, score: null, note: "" }
-      lab:        { status: absent, score: null, note: "" }
-      gate:       { status: absent, score: null, note: "" }
+      notes:      { status: deployed, score: 100, note: "20 pp; 12/12 TikZ reused; 13 worked examples + 6 tables; 5 exercises with full solutions; 3 citations 1:1; 0 overfull; quality_score 100/100; published to docs/notes/CS301/" }
+      assignment: { status: deployed, score: 100, note: "6 problems (2C/2N/2D, fresh instances); solutions key present (gitignored); 40+ numeric checks re-derived in Python incl. exhaustive heap checks; student PDF published to docs/assignments/CS301/ (solutions excluded)" }
+      lab:        { status: deployed, score: 100, note: "coding-assignment (array min-heap + pos[] change-key + top-k): visible 128/128, hidden 2,347/2,347 PASS; ASan/UBSan + leaks clean; autograder PASS; Theta(n) build / O(log n) ops empirically confirmed; PDF published" }
+      gate:       { status: deployed, score: 100, note: "10Q (8 CoVe-verified PYQ + 2 original); every numeric answer re-derived in Python; questions+answers PDFs published to docs/competitive-exam/CS301/" }
+      hub:        { status: deployed, score: null, note: "full five-artifact supplement card on docs/courses/cs301/index.html" }
       quarto:     { status: absent, score: null, note: "" }
   "12b":
     deck: "12b-graph-applications"
     stages:
       slides:     { status: deployed, score: 100, note: "47 pp; 3-pass XeLaTeX clean, 0 errors/overfull/undefined; 13 TikZ; quality_score 100/100; topological order/DAG DP/union--find traces mechanically re-derived; published to docs/slides/CS301/" }
-      notes:      { status: absent, score: null, note: "" }
-      assignment: { status: absent, score: null, note: "" }
-      lab:        { status: absent, score: null, note: "" }
-      gate:       { status: absent, score: null, note: "" }
+      notes:      { status: deployed, score: 100, note: "28 pp; 13/13 TikZ reused; 19 examples + 10 definitions; 5 exercises with full solutions; 3 citations 1:1; 0 overfull; quality_score 100/100; published to docs/notes/CS301/" }
+      assignment: { status: deployed, score: 100, note: "6 problems (2C/2N/2D, fresh instances); solutions key present (gitignored); every trace/arithmetic re-derived by quality_reports/12b-assignment-verification.py; student PDF published (solutions excluded)" }
+      lab:        { status: deployed, score: 100, note: "coding-assignment (Kahn/DFS topo, DAG longest path, union-find): visible 75/75, hidden 89,792/89,792 PASS; ASan/UBSan + leaks clean; autograder PASS; Theta(n+m) and near-constant UF confirmed; PDF published" }
+      gate:       { status: deployed, score: 100, note: "10Q (4 CoVe-verified PYQ + 6 original); every numeric answer re-derived in Python; questions+answers PDFs published to docs/competitive-exam/CS301/" }
+      hub:        { status: deployed, score: null, note: "full five-artifact supplement card on docs/courses/cs301/index.html" }
       quarto:     { status: absent, score: null, note: "" }

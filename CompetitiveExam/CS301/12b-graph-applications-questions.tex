@@ -1,0 +1,247 @@
+% =============================================================================
+% CompetitiveExam/CS301/12b-graph-applications-questions.tex
+% Competitive Exam Practice 12b — GATE (Computer Science) Pattern
+% Topological sort (validity, counting, Kahn traces, cycle detection),
+% DAG longest path, union--find (find/union traces, union by rank, path
+% compression, alpha(n)), connected components, Kruskal with union--find.
+%
+% Student-facing — NO answers. Answer key: 12b-graph-applications-answers.tex.
+%
+% Provenance:
+%   Q1 [GATE CSE 2007 Q5, verified — GATEOverflow V2 p.112 / ExamSIDE]
+%   Q2 [GATE CSE 2014 Set 1 Q13, verified — GATEOverflow V2 p.112 / Testbook]
+%   Q3 [GATE CSE 2016 Set 1 Q11, verified — GATEOverflow V2 p.113 / Testbook]
+%   Q4 [GATE CSE 2008 Q7, verified — GATEOverflow V2 p.104 / ExamSIDE]
+%   Q5-Q10 [Original, GATE-pattern] — fresh numbers, none reused from the
+%     deck's worked examples; every answer re-derived mechanically.
+%
+% Figure note: the three figure-based PYQs have their graphs redrawn here
+% (the GATEOverflow text layer carries the stems, not the drawings). Each
+% redrawn graph was checked to reproduce the published answer exactly:
+%   Q1 redrawn DAG has 4 topological orderings, and only option (D) fails,
+%      matching GATEOverflow's own list of the four orders.
+%   Q2 redrawn DAG has exactly 2 topological orderings, PSRQ and SPRQ.
+%   Q3 redrawn DAG has exactly 6 topological orderings, the official value.
+%
+% Mechanical re-derivation (Python 3, /tmp/verify12b*.py):
+%   Q1-Q3  brute-force permutation filter over all n! orders
+%   Q5     Kahn FIFO simulation (queue seeded in increasing label order)
+%   Q6     brute-force permutation filter (12 orders, listed in the key)
+%   Q8     union-by-rank + full path-compression simulation, arrays printed
+%   Q9     exhaustive path enumeration plus topological-DP cross-check
+%   Q10    Kruskal with union--find, verified against brute-force enumeration
+%          of every 5-edge spanning subgraph (minimum = 17)
+%
+% Compile with: cd CompetitiveExam/CS301 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 12b-graph-applications-questions.tex
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS301}
+\renewcommand{\thesection}{12b.\arabic{section}}
+\setlength{\emergencystretch}{3em}
+
+% Diagram styles (article-class local; the deck's styles are Beamer-scoped)
+\tikzset{
+  vtx/.style   = {circle, draw=primary-blue, fill=light-bg,
+                  minimum size=7mm, inner sep=0pt, font=\small},
+  sarc/.style  = {-{Latex[length=1.8mm]}, draw=neutral, thick}
+}
+
+\title{Competitive Exam Practice 12b: Topological Sort and Union--Find\\
+  \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option;
+NAT = Numerical Answer Type. Throughout, $G = (V,E)$ has $|V| = n$ vertices
+and $|E| = m$ arcs or edges. A \emph{topological order} of a digraph lists
+every vertex so that each arc points from an earlier vertex to a later one.
+A \emph{union--find} structure keeps a partition of $\{0,\dots,n-1\}$ under
+\texttt{makeSet}, \texttt{find} and \texttt{union}; \emph{rank} is the
+height proxy used by union by rank, and compression is applied inside
+\texttt{find} only. Unless a question says otherwise, ties in union by rank
+are broken in favour of the first argument's root.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[GATE CSE 2007 Q5, verified --- GATEOverflow
+  V2 p.112 / ExamSIDE]} \textbf{[MCQ, 1 mark]} Consider the DAG with
+$V = \{1,2,3,4,5,6\}$ shown below.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85, every node/.style={font=\small}]
+  \node[vtx] (v1) at (0,1.2)   {1};
+  \node[vtx] (v2) at (2.3,2.4) {2};
+  \node[vtx] (v3) at (2.3,0)   {3};
+  \node[vtx] (v4) at (4.6,1.2) {4};
+  \node[vtx] (v5) at (6.9,2.4) {5};
+  \node[vtx] (v6) at (6.9,0)   {6};
+  \draw[sarc] (v1) -- (v2);
+  \draw[sarc] (v1) -- (v3);
+  \draw[sarc] (v2) -- (v4);
+  \draw[sarc] (v3) -- (v4);
+  \draw[sarc] (v4) -- (v5);
+  \draw[sarc] (v4) -- (v6);
+\end{tikzpicture}
+\end{center}
+
+Which of the following is \textbf{NOT} a topological ordering?
+\begin{enumerate}
+  \item[(A)] $1\ 2\ 3\ 4\ 5\ 6$
+  \item[(B)] $1\ 3\ 2\ 4\ 5\ 6$
+  \item[(C)] $1\ 3\ 2\ 4\ 6\ 5$
+  \item[(D)] $3\ 2\ 4\ 1\ 6\ 5$
+\end{enumerate}
+
+\pagebreak
+\item[\textbf{Q2}] \textit{[GATE CSE 2014 Set 1 Q13, verified --- GATEOverflow
+  V2 p.112 / Testbook]} \textbf{[MCQ, 1 mark]} Consider the directed graph
+given below.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85, every node/.style={font=\small}]
+  \node[vtx] (P) at (0,2.6)   {P};
+  \node[vtx] (S) at (0,0.4)   {S};
+  \node[vtx] (R) at (2.9,1.5) {R};
+  \node[vtx] (Q) at (5.9,1.5) {Q};
+  \draw[sarc] (P) to[bend left=22] (Q);
+  \draw[sarc] (S) to[bend right=22] (Q);
+  \draw[sarc] (P) -- (R);
+  \draw[sarc] (R) -- (Q);
+  \draw[sarc] (S) -- (R);
+\end{tikzpicture}
+\end{center}
+
+Which one of the following is TRUE?
+\begin{enumerate}
+  \item[(A)] The graph does not have any topological ordering.
+  \item[(B)] Both PQRS and SRQP are topological orderings.
+  \item[(C)] Both PSRQ and SPRQ are topological orderings.
+  \item[(D)] PSRQ is the only topological ordering.
+\end{enumerate}
+
+\item[\textbf{Q3}] \textit{[GATE CSE 2016 Set 1 Q11, verified --- GATEOverflow
+  V2 p.113 / Testbook]} \textbf{[NAT, 2 marks]} Consider the following
+directed graph.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85, every node/.style={font=\small}]
+  \node[vtx] (a) at (0,1.2)   {a};
+  \node[vtx] (b) at (2.1,2.3) {b};
+  \node[vtx] (d) at (2.1,0.1) {d};
+  \node[vtx] (c) at (4.2,2.3) {c};
+  \node[vtx] (e) at (4.2,0.1) {e};
+  \node[vtx] (f) at (6.3,1.2) {f};
+  \draw[sarc] (a) -- (b);
+  \draw[sarc] (a) -- (d);
+  \draw[sarc] (b) -- (c);
+  \draw[sarc] (d) -- (e);
+  \draw[sarc] (c) -- (f);
+  \draw[sarc] (e) -- (f);
+\end{tikzpicture}
+\end{center}
+
+The number of different topological orderings of the vertices of the graph
+is \underline{\hspace{2cm}}
+
+\item[\textbf{Q4}] \textit{[GATE CSE 2008 Q7, verified --- GATEOverflow
+  V2 p.104 / ExamSIDE]} \textbf{[MCQ, 1 mark]} The most efficient algorithm
+for finding the number of connected components in an undirected graph on
+$n$ vertices and $m$ edges has time complexity
+\begin{enumerate}
+  \item[(A)] $\Theta(n)$
+  \item[(B)] $\Theta(m)$
+  \item[(C)] $\Theta(m+n)$
+  \item[(D)] $\Theta(mn)$
+\end{enumerate}
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A
+digraph has $V = \{1,2,3,4,5,6,7\}$ and the seven arcs
+\[
+  1 \to 2, \quad 1 \to 4, \quad 2 \to 3, \quad 3 \to 7, \quad
+  4 \to 5, \quad 5 \to 6, \quad 6 \to 4 .
+\]
+Kahn's algorithm uses a \emph{FIFO queue}, seeded by scanning vertices in
+increasing label order; the queue empties after $k$ vertices are output.
+What is $k$? \underline{\hspace{2cm}}
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} A
+digraph has $V = \{1,2,3,4,5,6\}$ and the seven arcs
+\[
+  1 \to 2, \quad 1 \to 3, \quad 1 \to 4, \quad 2 \to 5, \quad
+  3 \to 6, \quad 4 \to 6, \quad 5 \to 6 .
+\]
+How many different topological orderings does this digraph have?
+\underline{\hspace{2cm}}
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 2 marks]}
+Which one of the following statements about union--find is TRUE?
+\begin{enumerate}
+  \item[(A)] With path compression but no union by rank, a sequence of $m$
+    operations costs $O(m\,\alpha(n))$.
+  \item[(B)] With union by rank but no path compression, every \texttt{find}
+    costs $O(\alpha(n))$ in the worst case.
+  \item[(C)] With union by rank \emph{and} path compression, $m$ operations
+    cost $O(m\,\alpha(n))$, so in Kruskal's algorithm the sorting step
+    dominates and the total is $O(m\log m)$.
+  \item[(D)] Since $\alpha(n) \le 4$ for every $n$ that can be written down,
+    \texttt{find} runs in $O(1)$ worst-case time.
+\end{enumerate}
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]}
+Nine elements $0,1,\dots,8$ start as singleton sets with
+\texttt{parent}$\,[x] = x$, \texttt{rank}$\,[x] = 0$. Union by rank is used,
+and \texttt{find} performs \emph{full} path compression. The operations are
+applied in this order:
+\[
+  \texttt{union}(0,5),\ \texttt{union}(2,7),\ \texttt{union}(0,2),\
+  \texttt{union}(3,4),\ \texttt{union}(6,8),
+\]
+\[
+  \texttt{union}(3,6),\ \texttt{union}(0,3),\ \texttt{find}(8).
+\]
+How many entries of \texttt{parent} does the final \texttt{find}(8) change?
+\underline{\hspace{2cm}}
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} A
+weighted DAG has $V = \{1,\dots,7\}$ and the nine arcs, written with
+the weight in brackets:
+\[
+  1\to 2\ (4), \quad 1\to 3\ (2), \quad 2\to 4\ (3), \quad
+  2\to 5\ (1), \quad 3\to 4\ (6),
+\]
+\[
+  3\to 5\ (5), \quad 4\to 6\ (2), \quad 5\to 6\ (4), \quad
+  6\to 7\ (3).
+\]
+What is the total weight of a longest path from $1$ to $7$?
+\underline{\hspace{2cm}}
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]}
+A weighted undirected graph has $V = \{0,1,2,3,4,5\}$ and the nine edges
+listed below with their weights.
+
+\begin{center}
+\begin{tabular}{l c c c c c c c c c}
+  \toprule
+  edge   & $0$--$1$ & $0$--$2$ & $1$--$2$ & $1$--$3$ & $2$--$3$
+         & $2$--$4$ & $3$--$4$ & $3$--$5$ & $4$--$5$ \\
+  \midrule
+  weight & $5$ & $4$ & $3$ & $2$ & $6$ & $7$ & $8$ & $1$ & $9$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Kruskal's algorithm is run with union--find, processing the edges in
+increasing order of weight and skipping an edge exactly when its two
+endpoints already have the same representative. What is the total weight of
+the minimum spanning tree it produces? \underline{\hspace{2cm}}
+\end{enumerate}
+
+\end{document}

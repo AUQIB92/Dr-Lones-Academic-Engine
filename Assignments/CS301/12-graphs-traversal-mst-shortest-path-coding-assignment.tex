@@ -1,0 +1,158 @@
+% =============================================================================
+% Assignments/CS301/12-graphs-traversal-mst-shortest-path-coding-assignment.tex
+% Coding Assignment 12: Graphs and Graph Traversals
+% (Week 12, syllabi/CS301.md lab P13 "Implement Graphs and Graph Traversals
+% (BFS, DFS)".)
+%
+% Student-facing problem statement. Instructor-only files live in
+% Assignments/CS301/12-graphs-traversal-mst-shortest-path-coding/:
+%   reference_solution.c  (NEVER published, gitignored)
+%   test_hidden.c         (NEVER published, gitignored)
+%   autograder.sh         (NEVER published, gitignored)
+%   graph.h, starter_graph.c, test_visible.c  (provided to students)
+%
+% Fresh instances: the deck's weighted six-vertex graph (0..5, edges
+% 0-1,0-2,1-3,2-3,2-4,3-4,3-5,4-5, DFS order 0,1,3,2,4,5) is NOT the worked
+% example here. This assignment uses the 7-vertex two-component graph
+% 0-1,0-3,1-2,2-3,2-4 | 5-6 and, in the hidden suite, an 8-vertex
+% triangle + 4-cycle + pendant graph.
+%
+% Compile with (macOS/Linux): cd Assignments/CS301 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 12-graphs-traversal-mst-shortest-path-coding-assignment.tex
+%   BIBINPUTS=../..:$BIBINPUTS bibtex 12-graphs-traversal-mst-shortest-path-coding-assignment
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 12-graphs-traversal-mst-shortest-path-coding-assignment.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS301}
+\renewcommand{\thesection}{12.\arabic{section}}
+\setlength{\emergencystretch}{6em}
+
+\title{Coding Assignment 12: Graphs and Graph Traversals}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Due:} two weeks from issue. There is no automatic late penalty --- if you need more time, ask before the deadline and an extension will be granted (see the course policy in the syllabus).
+
+\noindent This assignment autogrades Week~12's institute practical \textbf{P13} (\key{implement graphs and graph traversals}). The contract is in \texttt{graph.h} --- \emph{do not modify it}. Copy \texttt{starter\_graph.c} to \texttt{graph.c} and fill in the functions. The setting is the running calculator. In Week~11 its symbol table was a binary search tree: one root, no cycles, every node reachable from the top. The deck's last section turns the calculator itself into a graph --- \texttt{tokenize}, check the brackets, convert to postfix, evaluate, answer, with the symbol table hanging off the evaluate stage. A pipeline has no root and no guarantee of order, so the questions change: which stages can be reached from this one, and is there a cycle that would make the pipeline impossible to run? BFS and DFS answer those questions in one pass each.
+
+\section{Why this problem}
+
+An adjacency list stores a graph as $n$ chains, one per vertex, holding $2m$ cells in total --- the count the deck works out for its six-vertex example: $6$ head slots plus $16$ chain cells. Everything this week rests on one sentence about cost: a traversal that enters each vertex once and examines each chain cell once is $\Theta(n+m)$ on a list, and $\Theta(n^2)$ on a matrix. Getting that sentence into your fingers --- rather than memorising it --- is the point of the exercise, which is why the hidden tests run a $30{,}000$-vertex path and a $100{,}000$-vertex graph and refuse to wait while an accidental $O(n^2)$ scan finishes.
+
+The two traversals answer different questions with the same budget. BFS spreads in rings, so its \texttt{dist} array carries the fewest-edge distance and its colouring idea detects an odd cycle; DFS commits to one path, so a back edge --- an edge into a vertex that is still on the stack --- proves a cycle. Three of the five queries below are one line of bookkeeping on top of those two loops. Sedgewick covers graph definitions and BFS in \S4.1, p.~518 \cite{Sedgewick2011_algorithms}; Karumanchi's graph chapter is Ch.~9, pp.~426--503 (PDF) \cite{Karumanchi2017_data_structures_algorithms_made_easy}; the course's prescribed text is Horowitz \& Sahni, Ch.~6 \cite{HorowitzSahni2008_fundamentals_data_structures} (chapter-level attribution --- that book is not page-indexed for this course).
+
+\section{Your task}
+
+Implement every function declared in \texttt{graph.h}. The graph is \key{undirected} and \key{simple}: no self-loops (this course's definition excludes them), at most one edge between a pair, vertices numbered $0,\dots,n-1$.
+
+\subsection*{Creation, edges, queries}
+
+\begin{verbatim}
+Graph *graph_create(int n);
+void   graph_free(Graph *g);
+int    graph_n(const Graph *g);
+int    graph_m(const Graph *g);
+int    graph_add_edge(Graph *g, int u, int v);
+int    graph_has_edge(const Graph *g, int u, int v);
+int    graph_degree(const Graph *g, int v);
+\end{verbatim}
+
+\texttt{graph\_create} makes the $n$ head slots and no edges; $n = 0$ is a legal empty graph and $n < 0$ returns \texttt{NULL}. \texttt{graph\_add\_edge} inserts \emph{one} chain cell into each endpoint's chain and returns $1$; it returns $0$ for a duplicate edge (in either order), a self-loop, an endpoint outside $0..n-1$, or a \texttt{NULL} graph, and $-1$ if a cell cannot be allocated, in which case the graph must be left exactly as it was. \texttt{graph\_m} counts each undirected edge once, so summing \texttt{graph\_degree} over all vertices gives $2m$ --- the handshake lemma, which the tests check.
+
+\paragraph{Keep the chains sorted.} Each chain must be stored in \key{increasing} vertex order. Prepending (the deck's \texttt{O(1)} build) is easier, but it makes the visit order depend on the order you happened to insert the edges in, and then two correct traversals disagree on their output. Sorted insertion costs $O(\deg u + \deg v)$ per edge --- the \emph{traversals} are still $\Theta(n+m)$, which is the claim that matters. The price shows up when one vertex has very many neighbours: building an $n$-leaf star is $\Theta(n^2)$ this way, and a complete graph $\Theta(n^3)$, because every insertion scans the chain it is joining. At this assignment's sizes --- the largest dense graph in the suite is $250$ vertices --- that is milliseconds; the sorted order is what you paid for.
+
+\subsection*{The two traversals}
+
+\begin{verbatim}
+int bfs(const Graph *g, int src, int *dist, int *order);
+int dfs(const Graph *g, int src, int *order);
+\end{verbatim}
+
+\texttt{bfs} uses a plain array queue and the deck's trick of letting \texttt{dist} do two jobs: \texttt{dist[v] == -1} means unseen, and otherwise it is the fewest number of edges from \texttt{src}. It writes the vertices into \texttt{order} in the order they are dequeued and returns how many were reached. \texttt{dfs} writes the vertices in \key{recursive preorder} --- enter \texttt{src}, output it, then for each unvisited neighbour in increasing order recurse --- and returns how many were reached. A recursive \texttt{dfs} is expected and accepted; write it iteratively with an explicit stack if you prefer, as long as the sequence matches. In both, an output pointer may be \texttt{NULL} (``I do not need that array''), and an out-of-range \texttt{src} writes nothing and returns $0$ (with every \texttt{dist} entry set to $-1$).
+
+\subsection*{Three questions on top of a traversal}
+
+\begin{verbatim}
+int connected_components(const Graph *g, int *comp);
+int has_cycle(const Graph *g);
+int is_bipartite(const Graph *g);
+\end{verbatim}
+
+\texttt{connected\_components} labels each vertex with its component id, numbered $0,1,2,\dots$ in the order the components are found by scanning $\texttt{v} = 0,1,\dots,n-1$ for a vertex with no id yet, and returns the number of components. \texttt{has\_cycle} returns $1$ if any component contains a cycle: run a traversal with a \texttt{parent} array and report a cycle when you meet an already-seen neighbour that is not the parent. \texttt{is\_bipartite} runs the BFS 2-colouring: colour the source $0$, give each newly discovered neighbour the opposite colour, and return $0$ the moment an edge joins two vertices of the same colour --- which is exactly an odd cycle. All three are $\Theta(n+m)$; a per-vertex rescan of all $n$ vertices is not.
+
+\section{Constraints}
+
+\begin{itemize}
+  \item Compile with \texttt{gcc -std=c11 -Wall -Wextra -Werror}: no errors and no warnings. No global or static mutable state.
+  \item Every function is NULL-safe: a \texttt{NULL} graph has $n = 0$, $m = 0$, no edges, no components, no cycle, and is bipartite. \texttt{graph\_free(NULL)} does nothing.
+  \item No self-loops (return $0$), no duplicate edges (return $0$), out-of-range endpoints rejected (return $0$). \texttt{graph\_add\_edge} returns $-1$ only on allocation failure.
+  \item Each chain is in increasing order, so BFS and DFS must examine neighbours from smallest to largest. The tests compare \texttt{order} and \texttt{dist} exactly.
+  \item Every traversal and every query is $\Theta(n+m)$ \emph{worst case} on the adjacency list --- state the case when you quote the bound. An $O(n^2)$ scan, or an $O(n)$ search for an edge inside a loop, will time out at $n = 10^5$.
+  \item The whole suite runs under \texttt{-fsanitize=address,undefined}: a leak, a double free or undefined behaviour is a failure, not a deduction. \texttt{graph\_free} must release all $2m$ chain cells \emph{and} the vertex array.
+  \item \texttt{graph\_add\_edge} must not leave a half-added edge behind if the second cell cannot be allocated.
+\end{itemize}
+
+\section{Worked examples (these are the visible tests)}
+
+\textbf{Example 1 --- the two-component graph.} Seven vertices, six edges, in this order:
+\[
+  0\text{--}1,\quad 0\text{--}3,\quad 1\text{--}2,\quad 2\text{--}3,\quad 2\text{--}4,\quad 5\text{--}6 .
+\]
+The first five edges form the cycle $0,1,2,3,0$ with a pendant $4$ hanging off $2$; vertex $6$ hangs off $5$ and is in a component of its own. BFS and DFS from $0$ give different answers, which is the whole point:
+\begin{center}
+{\footnotesize
+\begin{tabular}{l l}
+  \toprule
+  BFS visit order & $0,1,3,2,4$ \\
+  \texttt{dist} from $0$ & $0,1,2,1,3,-1,-1$ \\
+  DFS visit order & $0,1,2,3,4$ \\
+  \bottomrule
+\end{tabular}}
+\end{center}
+BFS takes vertex $3$ before vertex $2$ (both are one edge from $0$), so \texttt{dist[2]} is $2$, through vertex $1$. DFS dives $0\to1\to2\to3$ and only then comes back for $4$. Both searches stop at the component boundary: five vertices reached, \texttt{dist[5] = dist[6] = -1}. There are two components, so \texttt{connected\_components} returns $2$ and the ids are $0,0,0,0,0,1,1$. The graph has a cycle (the 4-cycle) and it \emph{is} bipartite, because the cycle has even length.
+
+\textbf{Example 2 --- a path, the smallest kind of tree.} On five vertices $0\text{--}1\text{--}2\text{--}3\text{--}4$: no cycle, connected, bipartite. BFS from the middle vertex $2$ gives order $2,1,3,0,4$ and distances $2,1,0,1,2$; DFS from $2$ gives $2,1,0,3,4$, because it runs to the end of the left side before retracing to vertex $3$.
+
+\textbf{Example 3 --- an odd cycle.} The triangle $0,1,2$ with the pendant edge $2\text{--}3$: $m = 4$, one component, a cycle, and \emph{not} bipartite. Colour vertex $0$ with colour $0$; edge $0$--$1$ forces vertex $1$ to colour $1$, and edge $0$--$2$ forces vertex $2$ to colour $1$ as well. Now edge $1$--$2$ joins two vertices of the \emph{same} colour, so the colouring fails. That contradiction \emph{is} the odd cycle.
+
+\textbf{Example 4 --- the complete graph $K_4$.} All six edges: one component, $m = 6$, degree $3$ everywhere, cyclic, and not bipartite (it contains triangles). Every vertex is one edge from $0$, so BFS from $0$ has distances $0,1,1,1$.
+
+\textbf{Example 5 --- one vertex, and the empty graph.} $\texttt{graph\_create}(1)$ with no edges: BFS from $0$ reaches one vertex with distance $0$, there is one component, no cycle, and it is bipartite. $\texttt{graph\_create}(0)$ is a legal graph with $n = 0$: every traversal returns $0$, there are no components, no cycle, and the empty graph counts as bipartite.
+
+\textbf{Example 6 --- rejected edges and NULL.} On $K_4$: \texttt{graph\_add\_edge(g,1,2)} after $2$--$1$ returns $0$ and $m$ does not change; \texttt{graph\_add\_edge(g,3,3)} returns $0$; \texttt{graph\_add\_edge(g,0,4)} and \texttt{graph\_add\_edge(g,-1,2)} return $0$. \texttt{graph\_degree(NULL,0)} is $-1$, and \texttt{bfs(NULL,0,\dots)} returns $0$.
+
+\section{How to work}
+
+\begin{enumerate}
+  \item Copy \texttt{starter\_graph.c} to \texttt{graph.c}; keep \texttt{graph.h} unchanged.
+  \item Build and run the visible tests:
+\begin{verbatim}
+gcc -std=c11 -Wall -Wextra -Werror -o test_visible test_visible.c graph.c
+./test_visible
+\end{verbatim}
+  \item Get \texttt{graph\_create}, \texttt{graph\_add\_edge} and \texttt{graph\_degree} green before writing a traversal. If the chains are not sorted, every order comparison later looks like a traversal bug.
+  \item Write \texttt{bfs} and check Example~1's order and \texttt{dist} arrays by hand first. \texttt{dist} is the visited mark: initialise every entry to $-1$, and never enqueue a vertex whose \texttt{dist} is already set.
+  \item Then \texttt{dfs}, then the three queries as thin layers on top: components from a queue loop that starts at the next unlabelled vertex, a cycle from a \texttt{parent} array, bipartiteness from a colour array.
+  \item Run the same build under the sanitizers before submitting:
+\begin{verbatim}
+gcc -std=c11 -Wall -Wextra -Werror -g \
+    -fsanitize=address,undefined -o test_visible test_visible.c graph.c
+./test_visible
+\end{verbatim}
+  \item The hidden suite adds: a second fixed graph with exact orders from three sources, every \texttt{graph\_add\_edge} rejection, every odd cycle from $C_3$ to $C_{101}$ against every even cycle from $C_4$ to $C_{100}$, $K_{3,3}$ and $K_4$, stars, disjoint forests, a cycle hidden in the second component, $200$ randomized graphs compared against an independent adjacency-\emph{matrix} oracle, a $30{,}000$-vertex path, a $250$-vertex complete graph, a $100{,}000$-vertex sparse graph, and the NULL-output cases.
+\end{enumerate}
+
+\section{Submission and grading}
+
+Submit \texttt{graph.c} through the course submission form. Grading is by the autograder --- correctness on the hidden suite, compiled with \texttt{-Werror} and run under \texttt{-fsanitize=address,undefined} --- plus a short code read for four structural requirements: a real adjacency list (not a matrix behind the API), a BFS whose \texttt{dist} array is the visited mark, a DFS whose preorder matches the recursive definition on every graph, and queries that reuse one traversal instead of rescanning the whole graph per vertex. A solution that is correct on the small cases but never frees the chains is partially credited; a warning under \texttt{-Werror}, a leak, or a sanitizer report is a failure.
+
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

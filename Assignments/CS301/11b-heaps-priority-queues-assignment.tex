@@ -1,0 +1,152 @@
+% =============================================================================
+% Assignments/CS301/11b-heaps-priority-queues-assignment.tex
+% Assignment 11b: Binary Heaps and Priority Queues (Week 11b)
+%
+% Student set — NO answers. Solution key:
+% 11b-heaps-priority-queues-solutions.tex (gitignored via **/*-solutions.tex,
+% never deployed to docs/).
+%
+% Sourced from Slides/CS301/11b-heaps-priority-queues.tex (the Week 11b
+% supplement); no Notes chapter exists for this deck.
+%
+% Fresh instances throughout — no problem re-asks a deck trace. The deck's
+% arrays ([2,5,3,9,7,8,4], [9,5,8,3,7,2,6], [3,8,5,14,12,9,7],
+% [3,8,5,14,2,9,7], [1,4,2,9,8,7,3], [10,9,8,7,6,5,4,3,2,1], [1,3,2,7,6,5,4]),
+% its insert key (1 into [2,5,3,9,7,8,4]), its change-key (A[5]: 8 -> 0), its
+% Huffman weights, and its median stream (4,9,1,7,5) are NOT reused.
+% This set uses:
+%   Q1 heap checks   A=[4,11,6,20,15,9,8,25,19,17]
+%                    B=[4,11,6,20,15,9,8,25,21,19]
+%                    C=[3,5,4,9,5,7,6,10,12,11]
+%   Q2 extract bug   H=[1,5,3,9,6,4,8]
+%   Q3 build         D=[17,4,12,9,3,15,8,6,11,2,14,7], n=12
+%   Q4 insert        23,8,14,5,19,31,2,11,27; then 27->1, then 1->40
+%   Q5 scheduler     5,000 threads; 400 vertices / 3,000 edges
+%   Q6 median        12,4,9,15,6,1,20
+%
+% Every numeric claim in the solutions file (build swap/comparison counts,
+% extract sequences, insert trace, both change-key traces, the two-heap median
+% trace) was re-derived by an independent Python min-heap simulator that
+% prints each array state; the counts below match it exactly.
+%
+% Compile with (macOS/Linux): cd Assignments/CS301 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 11b-heaps-priority-queues-assignment.tex
+%   BIBINPUTS=../..:$BIBINPUTS bibtex 11b-heaps-priority-queues-assignment
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 11b-heaps-priority-queues-assignment.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS301}
+\renewcommand{\thesection}{11b.\arabic{section}}
+\setlength{\emergencystretch}{6em}
+\newcommand{\arr}[1]{\texttt{[#1]}}
+
+\title{Assignment 11b: Binary Heaps and Priority Queues}
+\author{PCC CS-301: Data Structures}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Due:} two weeks from issue. There is no automatic late penalty --- if you need more time, ask before the deadline and an extension will be granted (see the course policy in the syllabus).
+
+\noindent Answer every question. Show all working for Numerical and Design questions: a final array without the states that produced it scores as a guess. Each problem states its own assumptions; everything you need is in Week~11b's deck alone. Notation follows the deck exactly. A \key{binary min-heap} is a \emph{complete} binary tree stored in an array \arr{A[0..n-1]} with \key{0-based} indices (the C convention used throughout this course):
+\[
+  \text{parent}(i)=\left\lfloor\frac{i-1}{2}\right\rfloor,
+  \qquad \text{left}(i)=2i+1,
+  \qquad \text{right}(i)=2i+2,
+\]
+and the rule $A[i]\le A[\text{left}(i)]$ and $A[i]\le A[\text{right}(i)]$ at every node with children. Unless a problem says otherwise the heap is a \emph{min}-heap; indices $\ge \lfloor n/2\rfloor$ are leaves; the last internal node is $\lfloor n/2\rfloor-1$; the height is $\lfloor\log_2 n\rfloor$. A \key{max-heap} is the same object with both inequalities flipped. Ties may be broken arbitrarily unless a problem asks for a tie-break. Where a problem asks you to \emph{count comparisons}, count one comparison per parent--child test, plus one comparison per left--right test used to choose the smaller child.
+
+\section{Conceptual}
+
+\textbf{Q1.} Reading a heap off an array, and what the rule does not say (Karumanchi Ch.~7, pp.~369--408; Sedgewick Sec.~2.4, p.~308) \cite{Karumanchi2017_data_structures_algorithms_made_easy,Sedgewick2011_algorithms}.
+Three arrays of ten integers are indexed $0$ to $9$:
+\[
+\begin{array}{c|cccccccccc}
+ i & 0&1&2&3&4&5&6&7&8&9\\ \hline
+ A & 4&11&6&20&15&9&8&25&19&17\\
+ B & 4&11&6&20&15&9&8&25&21&19\\
+ C & 3&5&4&9&5&7&6&10&12&11
+\end{array}
+\]
+\begin{enumerate}
+  \item[(a)] Decide for each of $A$, $B$, $C$ whether it is a valid min-heap. Run the check in increasing index order over the internal nodes only, and for each internal node write its comparison(s) as explicit inequalities (one inequality when only a left child exists, two when both do). If an array fails, give the first violating pair of indices and the number of comparisons used up to and including that failure. If it passes, give the total comparison count.
+  \item[(b)] For array $B$: state every index at which the second smallest key could possibly sit, and which one it actually occupies. Do the same for the fourth smallest key, quoting the depth bound that makes the answer finite. Locate the maximum, and explain why a maximum of a min-heap can never sit at an internal node when all keys are distinct.
+  \item[(c)] Write the inorder traversal of $B$'s tree and use it to show that $B$ is not a binary search tree. Then explain in two or three sentences why the same structure that answers ``what is the smallest?'' in $O(1)$ cannot answer ``where is $21$?'' faster than $O(n)$.
+  \item[(d)] Array $C$ contains the value $5$ twice, at indices $1$ and $4$. Which of the two comparisons at the heap's invariant must be written non-strictly for $C$ to qualify, and which index pair would fail if it were written strictly? Then state whether a heap is a stable structure: name the operation that destroys arrival order, and give the two-field entry that restores it.
+\end{enumerate}
+Why this matters: every heap question on the exam begins with ``is this one?'' and the check is half a dozen inequalities; the other half is knowing exactly how little the rule promises.
+
+\textbf{Q2.} The direction of a repair, and the map that makes it useful (Karumanchi Ch.~7, pp.~369--408; Sedgewick Sec.~2.4, p.~308) \cite{Karumanchi2017_data_structures_algorithms_made_easy,Sedgewick2011_algorithms}.
+\begin{enumerate}
+  \item[(a)] State the min-heap invariant, the three index formulas, and the last internal index. Explain why \emph{completeness} --- not ``treeness'' --- is what lets an array index serve as a node label: say what a hole at index $5$ of a seven-node tree would do to $n$, to the leaf test, and to the child formulas.
+  \item[(b)] In a valid heap the key at index $i$ is \emph{decreased}. Name the only edge that can now be violated, the sift you run, and prove that no other edge can be violated by the change. Repeat for an \emph{increase}. Then give the best-case and worst-case swap counts for insert, extract-min and change-key, and prove this sharp claim: with $n\ge 4$ distinct keys, extract-min always performs at least one swap, so its best case is not zero.
+  \item[(c)] Here is the deck's ``never take the left child by default'' trap made concrete. Take the valid min-heap $H=\arr{1,5,3,9,6,4,8}$. \texttt{extractMin} saves $1$ and moves the last element to the root. Trace the sift-down twice --- once choosing the \emph{left} child whenever a left child exists, once choosing the \emph{smaller} child. Show the array after every swap in both traces, and in the first trace name every index pair that ends up violating the invariant.
+  \item[(d)] A generic \texttt{changeKey(x,k)} must first locate $x$. Give (i) the cost of locating $x$ by scanning the array, (ii) the cost with a \texttt{pos[]} map, (iii) how many extra assignments a single swap costs when \texttt{pos[]} is maintained, and (iv) what a single Dijkstra relaxation would cost without the map, and what that does to the algorithm's total.
+\end{enumerate}
+Why this matters: the two sift directions are one rule seen from two sides, and the extra array is the difference between a textbook heap and one a graph algorithm can actually use.
+
+\section{Numerical}
+
+\textbf{Q3.} Build-heap, then three extract-mins (Karumanchi Ch.~7, pp.~369--408; Sedgewick Sec.~2.4, p.~308) \cite{Karumanchi2017_data_structures_algorithms_made_easy,Sedgewick2011_algorithms}.
+Let
+\[
+  D=\arr{17,\ 4,\ 12,\ 9,\ 3,\ 15,\ 8,\ 6,\ 11,\ 2,\ 14,\ 7},
+  \qquad n=12 .
+\]
+\begin{enumerate}
+  \item[(a)] Heapify $D$ bottom-up: sift down from index $\lfloor n/2\rfloor-1$ down to $0$. Give a table with one row per \emph{swap}, and a row for each sift that stops without swapping. Each row must show: the outer index, the key sitting at that index, the children values examined, the child chosen, the comparison count for that row, and the whole array after the row. Give the total swap count and the total comparison count.
+  \item[(b)] Verify the final array is a min-heap by writing the invariant check for every internal node. Give the leaves, the maximum, and its index, and say why that index is where it must be.
+  \item[(c)] From the final array of part (a), perform \texttt{extractMin} three times. For each extraction state: the key returned, the element moved into the root, the new $n$, every left--right child choice, every parent--child comparison, every swap with the whole array after it, and the array left over. Give the three keys returned, in order, and the final array.
+  \item[(d)] For $n=12$, list how many nodes sit at each height, and check that your swap count in (a) is at most $\sum_h h\cdot(\text{nodes at height }h)$. Then compute the worst-case swap total of building the same heap by $12$ successive inserts, i.e.\ $\sum_{k=1}^{12}\lfloor\log_2 k\rfloor$, and give the ratio to your measured build count. Finally, state why the height sum over a heap of $n$ nodes is $\Theta(n)$ and not $\Theta(n\log n)$.
+\end{enumerate}
+Why this matters: the linear build is the one place where counting beats intuition; a trace with the right count is the only convincing answer, and the height table is where the count comes from.
+
+\textbf{Q4.} Insert, then move a key in both directions (Karumanchi Ch.~7, pp.~369--408; Sedgewick Sec.~2.4, p.~308) \cite{Karumanchi2017_data_structures_algorithms_made_easy,Sedgewick2011_algorithms}.
+\begin{enumerate}
+  \item[(a)] Insert
+  \[
+    23,\ 8,\ 14,\ 5,\ 19,\ 31,\ 2,\ 11,\ 27
+  \]
+  in that order into an initially empty min-heap. For every insertion give the index appended, each parent comparison with its result, and each swap with the complete array after it. Give the total number of swaps and of comparisons over the nine insertions.
+  \item[(b)] Build the \texttt{pos[]} table for the final array: one entry per distinct key, giving its index. Verify the table in both directions --- $\texttt{pos}[A[i]]=i$ and $A[\texttt{pos}[v]]=v$ --- for every entry.
+  \item[(c)] Decrease the key $27$ to $1$. Give the index it occupies, each comparison, each swap, and, after every swap, both the array and the \texttt{pos[]} entries that changed.
+  \item[(d)] Then increase the root's key, now $1$, to $40$. Give every left--right choice, every parent--child comparison, every swap with the array after it, and the final array and \texttt{pos[]} table.
+  \item[(e)] State the worst-case cost of one insert in terms of the height, and the worst-case cost of \texttt{changeKey} in each direction. Give the comparison counts your two changes actually used in (c) and (d), and explain in one sentence each why (c) needs no child comparison and (d) needs no parent comparison.
+\end{enumerate}
+Why this matters: insert and change-key are the same loop with the comparison reversed, and the \texttt{pos[]} bookkeeping is what makes the second one usable at all. Both are worth being able to write by hand, in order.
+
+\section{Design}
+
+\textbf{Q5.} Design an indexed priority queue for a process scheduler (Karumanchi Ch.~9, Sec.~9.7--9.8, pp.~426--503; Sedgewick Sec.~2.4, p.~308) \cite{Karumanchi2017_data_structures_algorithms_made_easy,Sedgewick2011_algorithms}.
+A kernel keeps $5{,}000$ runnable threads. Each thread has a unique integer id in $0\dots4999$, a priority (smaller is more urgent), and an arrival counter that increases by one on every insertion. The scheduler needs: \texttt{insert(id, priority)}, \texttt{peek()}, \texttt{extractMin()}, \texttt{changeKey(id, newPriority)} in \emph{both} directions (an interrupt raises a thread's urgency, aging lowers it), \texttt{remove(id)} when a thread exits, and \texttt{contains(id)}. Equal priorities must dispatch in arrival order.
+\begin{enumerate}
+  \item[(a)] Give the entry layout and every array you need. State the invariant that ties the heap array to \texttt{pos[]}, and write the swap primitive including exactly which \texttt{pos[]} entries it rewrites.
+  \item[(b)] Justify \texttt{pos[]}: price \texttt{changeKey(id,k)} and \texttt{remove(id)} with the map and without it. Define \texttt{remove(id)} in terms of \texttt{changeKey} and \texttt{extractMin}, and say why that route is cheaper than ``scan for the element, then delete it in place''.
+  \item[(c)] Give pseudocode for \texttt{changeKey(id,k)} that handles either direction without being told which one occurred, and for \texttt{remove(id)}. State the cost of each, and say which of the two sifts can run when the priority is unchanged.
+  \item[(d)] Explain why the plain heap is not stable, and how storing \texttt{(priority, arrival)} and comparing lexicographically makes the extraction order deterministic. Does the tie-break change any asymptotic cost? Which field of \texttt{pos[]} remains keyed by thread id? What happens to \texttt{pos[]} when a thread is removed?
+  \item[(e)] The same structure is reused for Dijkstra on a graph with $400$ vertices and $3{,}000$ edges. Give the total cost in terms of $n$ and $m$, name the operation that makes that bound possible, and give the time and space cost of the \emph{lazy-insertion} alternative. State the one workload property that decides between the two.
+\end{enumerate}
+Why this matters: this is the structure Week~12 builds Dijkstra and Prim on. The design question is not ``can you sift'' --- you can --- but whether the bookkeeping is complete enough that every operation stays logarithmic.
+
+\textbf{Q6.} Design a running-median service with two heaps (Sedgewick Sec.~2.4, p.~308; Karumanchi Ch.~7, pp.~369--408) \cite{Sedgewick2011_algorithms,Karumanchi2017_data_structures_algorithms_made_easy}.
+A monitoring service receives one latency sample at a time and must report the median of \emph{everything seen so far} after each sample. It may use $O(n)$ memory and must not re-sort the prefix per query.
+\begin{enumerate}
+  \item[(a)] State the design: which heap type holds which half, the ordering invariant across the boundary, and the size-balance invariant. Say which heap may be larger, by how much, and why that convention fixes the median read. Include the case of duplicate samples.
+  \item[(b)] Give pseudocode for \texttt{insert(x)} --- the routing decision, the insertion, and the rebalancing --- and for \texttt{median()}. Prove that both invariants hold after an insertion, assuming they held before.
+  \item[(c)] Trace the design on the stream
+  \[
+    12,\ 4,\ 9,\ 15,\ 6,\ 1,\ 20 .
+  \]
+  After each sample give both heaps (as arrays, showing the heap property holds), the two sizes, and the median. Check each median against the sorted prefix.
+  \item[(d)] Give the per-sample time, the total time for $n$ samples, and the space. Price the naive alternative that sorts the prefix at every query, and compare the two for $n=10^{7}$ samples with the numbers. Say which one you would ship.
+  \item[(e)] The service is now asked for the median of the \emph{last $w$} samples (a sliding window) instead of all samples. Explain precisely why the two-heap design as it stands cannot delete the outgoing sample in $O(\log n)$, and give two repairs --- one using a \texttt{pos[]} map, one using lazy deletion with a count --- with the cost of each. Then answer a different question on the same stream: for ``the $10$ largest latencies of the last minute'', state the heap type and size you would use instead, and why.
+\end{enumerate}
+Why this matters: the running median is the cleanest example of two heaps cooperating, and its failure on a sliding window is the cleanest example of why delete-any-key needs the map from Q5.
+
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

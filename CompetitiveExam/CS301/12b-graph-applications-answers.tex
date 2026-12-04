@@ -1,0 +1,115 @@
+% =============================================================================
+% CompetitiveExam/CS301/12b-graph-applications-answers.tex
+% Answer key for Competitive Exam Practice 12b — Topological Sort and
+% Union--Find. Correct option/value + one-line justification; a short
+% derivation for every numerical answer. Every value re-derived mechanically
+% (Python 3); see the header of the questions file for the checks run.
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS301}
+\renewcommand{\thesection}{12b.\arabic{section}}
+\setlength{\emergencystretch}{3em}
+
+\title{Competitive Exam Practice 12b --- Answer Key\\\large Topological Sort
+  and Union--Find}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent Each answer gives the correct option or value, the line that decides
+it, and (for numerical answers) the derivation. $n = |V|$ and $m = |E|$
+throughout.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(D).} $3$ has in-degree $1$ (from $1$), so no
+topological ordering can begin with $3$; equivalently $1 \to 2$ and
+$1 \to 3$ are violated because $1$ sits after both.
+\emph{Check:} the DAG has exactly four topological orderings,
+$123456$, $123465$, $132456$, $132465$ --- options (A), (B), (C) are three of
+them, and (D) is not.
+
+\item[\textbf{Q2}] \textbf{(C).} In-degrees are $P = 0$, $S = 0$, $R = 2$,
+$Q = 3$, so $P$ and $S$ occupy the first two positions in either order, then
+$R$, then $Q$: the only orderings are $PSRQ$ and $SPRQ$. (B) fails because in
+$PQRS$ the vertex $Q$ comes before $R$ while $R \to Q$, and in $SRQP$ both
+$Q$ and $R$ come before $P$; (D) fails because $SPRQ$ also works.
+
+\item[\textbf{Q3}] \textbf{$6$.} $a$ has in-degree $0$ so it comes first, $f$
+has out-degree $0$ so it comes last, and the middle four positions hold
+$b,c,d,e$ with $b$ before $c$ and $d$ before $e$: exactly
+$\binom{4}{2} = 4!/(2!\,2!) = 6$ interleavings. They are $abcdef$, $abdcef$,
+$abdecf$, $adbcef$, $adbecf$, $adebcf$.
+
+\item[\textbf{Q4}] \textbf{(C).} One DFS (or BFS) restarted at each unvisited
+vertex visits every vertex once and scans every edge a constant number of
+times: $\Theta(m+n)$, which is optimal since all input must be read. Union--find
+gives $O(m\,\alpha(n))$, which is not better, so the traversal is the most
+efficient choice here.
+
+\item[\textbf{Q5}] \textbf{$4$.} In-degrees are $(0,1,1,2,1,1,1)$ for
+$1..7$; the queue starts as $[1]$, and each step enqueues only newly
+zero-in-degree vertices:
+\[
+  1 \to [2]; \quad 2 \to [3]; \quad 3 \to [7]; \quad 7 \to [\,].
+\]
+So $k = 4$, and the $3$ unoutput vertices $\{4,5,6\}$ are exactly the cycle
+$4 \to 5 \to 6 \to 4$: Kahn's algorithm has \emph{detected} the cycle (the
+graph has no topological order at all).
+
+\item[\textbf{Q6}] \textbf{$12$.} Vertex $1$ has in-degree $0$ and vertex $6$
+has out-degree $0$, so $1$ is first and $6$ last; the middle four positions
+hold $2,3,4,5$ subject only to $2$ before $5$. The four middle slots can be
+filled in $4! = 24$ ways, and exactly half of them put $2$ before $5$, so
+$24/2 = 12$. (Brute-force enumeration confirms $12$: $123456$, $123546$,
+$124356$, $124536$, $125346$, $125436$, $132456$, $132546$, $134256$,
+$142356$, $142536$, $143256$.)
+
+\item[\textbf{Q7}] \textbf{(C).} Both tricks together give the
+Tarjan--van Leeuwen bound $O(m\,\alpha(n))$, and since
+$\alpha(n) = O(\log n)$ the $O(m\log m)$ sort dominates Kruskal's total.
+(A) is false: compression alone is $O(\log n)$ amortised, i.e.\
+$O(m\log n)$, and the $\alpha$ needs both tricks. (B) is false: union by
+rank alone gives $O(\log n)$ worst-case \texttt{find}. (D) is false:
+$\alpha(n)\le 4$ in practice, but \texttt{find} still walks a path, so no
+$O(1)$ \emph{worst-case} claim is available.
+
+\item[\textbf{Q8}] \textbf{$2$.} Tracing the seven unions with union by rank
+(ties to the first argument) ends at
+\[
+  \texttt{parent} = [0,1,0,0,3,0,3,2,6], \qquad
+  \texttt{rank} = [3,0,1,2,0,0,1,0,0],
+\]
+where $0$ has children $5,2,3$; $2$ has child $7$; $3$ has children $4,6$;
+$6$ has child $8$. So \texttt{find}(8) walks $8 \to 6 \to 3 \to 0$ (three
+links). Compression rewrites every node on that path that is not already a
+child of the root: $\texttt{parent}[8]{:}\,6\to 0$ and
+$\texttt{parent}[6]{:}\,3\to 0$ change, while $\texttt{parent}[3]$ is
+already $0$. Hence \emph{two} entries change, and the array becomes
+$[0,1,0,0,3,0,0,2,0]$. Note $4$ and $7$ keep their old parents: compression
+touches only the searched path, and no rank ever decreases.
+
+\item[\textbf{Q9}] \textbf{$14$.} Topological DP with
+$\texttt{dist}[v] = \max_{u\to v}(\texttt{dist}[u]+w)$ over the order
+$1,2,3,4,5,6,7$ gives $\texttt{dist} = (0,4,2,8,7,11,14)$, so the answer is
+$14$ along $1 \to 3 \to 5 \to 6 \to 7$ ($2+5+4+3$). The greedy-looking
+alternative $1\to 3\to 4\to 6\to 7$ gives only $13$, and
+$1\to 2\to 4\to 6\to 7$ only $12$ --- longest path is not longest-edge-first.
+
+\item[\textbf{Q10}] \textbf{$17$.} Sorted weights:
+$3$--$5\,(1)$, $1$--$3\,(2)$, $1$--$2\,(3)$, $0$--$2\,(4)$, $0$--$1\,(5)$,
+$2$--$3\,(6)$, $2$--$4\,(7)$, $3$--$4\,(8)$, $4$--$5\,(9)$. Kruskal accepts
+$3$--$5$, $1$--$3$, $1$--$2$, $0$--$2$; rejects $0$--$1$ (same set) and
+$2$--$3$ (same set); accepts $2$--$4$ as its fifth edge and stops with
+$n-1 = 5$ edges. Total $1+2+3+4+7 = 17$. (Brute-force enumeration of all
+five-edge spanning subgraphs confirms the minimum is $17$; note the accepted
+$2$--$4$ of weight $7$ while the lighter $0$--$1$ of weight $5$ was
+rejected --- the decision is membership, not weight.)
+\end{enumerate}
+
+\end{document}

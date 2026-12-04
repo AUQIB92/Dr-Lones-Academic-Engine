@@ -153,8 +153,8 @@
   \begin{center}
     % Diagram: the seven values 2,5,3,9,7,8,4 drawn twice -- as a complete
     % tree above, and as the array below. Each node carries its array index
-    % in a small label anchored north at (x, y-0.40), so it sits between the
-    % child edges and never on one.
+    % in a small label anchored north at (x, y-0.54), so it sits between the
+    % child edges and never on one, and clear of the node border (P7c).
     % Tree: root (0,3.0); level 1 (+-1.7,1.9); level 2 at y=0.8.
     % Cells: index i at (-2.55+0.85*i, -0.9), width 0.8 cm.
     \begin{tikzpicture}[every node/.style={font=\scriptsize}]
@@ -169,12 +169,12 @@
         \draw[hedge] (n\i) -- (n\j);
       \foreach \i/\x/\y in {0/0/3.0, 1/-1.7/1.9, 2/1.7/1.9, 3/-2.5/0.8,
                             4/-0.9/0.8, 5/0.9/0.8, 6/2.5/0.8}
-        \node[text=neutral, font=\tiny, anchor=north] at (\x, \y-0.40) {\i};
+        \node[text=neutral, font=\tiny, anchor=north] at (\x, \y-0.54) {\i};
       \foreach \i/\v in {0/2, 1/5, 2/3, 3/9, 4/7, 5/8, 6/4}
         \node[hcell, minimum width=0.8cm] (c\i)
           at (-2.55+0.85*\i, -0.9) {\v};
       \foreach \i in {0,...,6}
-        \node[text=neutral, font=\tiny] at (-2.55+0.85*\i, -1.38) {\i};
+        \node[text=neutral, font=\tiny] at (-2.55+0.85*\i, -1.44) {\i};
     \end{tikzpicture}
   \end{center}
   \vspace{-0.25cm}
@@ -694,7 +694,8 @@ int peek(int A[]) { return A[0]; }   /* O(1), nothing moves */
       $O(\log n)$ worst case.
     \item Final array \texttt{[2,3,6,5,7,8,9]} is a min-heap:
       $2 \le 3,6$; $3 \le 5,7$; $6 \le 8,9$.
-    \item Compare the leaf count: 4 of the 7 nodes never moved at all.
+    \item Compare the leaf count: 4 of the 7 positions are leaves, so they
+      are never sifted at all.
       That is the whole source of the saving.
   \end{itemize}
 \end{frame}
@@ -930,8 +931,9 @@ int peek(int A[]) { return A[0]; }   /* O(1), nothing moves */
     % Diagram: Huffman tree for a:5 b:9 c:12 d:13 e:16 f:45.
     % Leaves at y=0: a(0), b(1.2), e(3.0), c(4.8), d(6.0), f(8.0).
     % Internal: 14(0.6,1.1), 30(1.8,2.2), 25(5.4,1.1), 55(3.6,3.3),
-    % 100(5.8,4.4). Codes below leaves at y=-0.5.
-    \begin{tikzpicture}[scale=0.85, transform shape,
+    % 100(5.8,4.4). Codes below leaves, anchored 0.46 cm under each leaf so the
+    % text clears the leaf circle (P7c).
+    \begin{tikzpicture}[scale=0.80, transform shape,
       every node/.style={font=\tiny}]
       \node[hnodesm] (a) at (0,0) {5};
       \node[hnodesm] (b) at (1.2,0) {9};
@@ -949,10 +951,10 @@ int peek(int A[]) { return A[0]; }   /* O(1), nothing moves */
         \draw[hedge] (\p) -- (\q);
       \foreach \x/\lab in {0/{a:0000}, 1.2/{b:0001}, 3.0/{e:001},
                            4.8/{c:010}, 6.0/{d:011}, 8.0/{f:1}}
-        \node[text=neutral, font=\scriptsize, below=0.26cm] at (\x,0) {\lab};
+        \node[text=neutral, font=\scriptsize, below=0.46cm] at (\x,0) {\lab};
     \end{tikzpicture}
   \end{center}
-  \vspace{-0.45cm}
+  \vspace{-0.36cm}
   \begin{itemize}
     \item A min-heap holds the symbols keyed by frequency. Each step
       \texttt{extractMin}s twice, merges the two trees, and
@@ -1051,8 +1053,8 @@ int peek(int A[]) { return A[0]; }   /* O(1), nothing moves */
     12 & ---      & insert & 5, 12 \\
     3  & ---      & insert & 3, 5, 12 \\
     9  & $9 > 3$  & replace root & 5, 9, 12 \\
-    20 & $20 > 5$ & replace root & 9, 12, 20 \\
-    1  & $1 < 9$  & discard & 9, 12, 20 \\
+    20 & $20 > 5$ & replace root & 9, 20, 12 \\
+    1  & $1 < 9$  & discard & 9, 20, 12 \\
     \bottomrule
   \end{tabular}}
   \end{center}
@@ -1073,7 +1075,8 @@ int peek(int A[]) { return A[0]; }   /* O(1), nothing moves */
   \begin{center}
     % Diagram: two boxes with a double arrow between them. Left box spans
     % x -4.7..-0.5, right box 0.5..4.7, both y -0.65..0.65. Arrow at x=0
-    % between y=-0.8 and 0.8; median label above at y=1.15.
+    % between y=-0.55 and 0.55; invariant label centred on x=0, its base
+    % 0.28 cm above the arrow tip, so it clears both box tops (P7c).
     \begin{tikzpicture}[every node/.style={font=\scriptsize}]
       \node[draw=primary-blue, fill=light-bg, rounded corners=2pt,
         minimum width=4.2cm, minimum height=1.3cm, text width=3.9cm,
@@ -1087,7 +1090,7 @@ int peek(int A[]) { return A[0]; }   /* O(1), nothing moves */
          \tiny smallest of the big ones on top};
       \draw[{Latex[length=1.6mm]}-{Latex[length=1.6mm]}, thick,
         primary-blue] (0,-0.55) -- (0,0.55);
-      \node[text=neutral, above=0.14cm] at (0,0.55) {sizes differ by $\le 1$};
+      \node[text=neutral, above=0.28cm] at (0,0.55) {sizes differ by $\le 1$};
     \end{tikzpicture}
   \end{center}
   \vspace{0.1cm}

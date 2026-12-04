@@ -101,10 +101,11 @@ int bfs(const Graph *g, int src, int *dist, int *order);
  * vertices were reached.
  *
  * Implement it either way you like as long as the order matches that
- * definition. A recursive implementation is fine for small graphs but can put
- * n frames on the C stack (the deck's warning: a 10^6-vertex chain overflows
- * it); the reference emulates the recursion with an explicit frame stack, so
- * it survives the deep-chain test. Theta(n + m).
+ * definition. A recursive implementation is expected and accepted: the
+ * deepest chain in the hidden suite is 30,000 vertices, which fits the default
+ * 8 MB stack. The deck's warning is about 10^6-vertex chains; the reference
+ * dodges it entirely by emulating the recursion with an explicit frame stack,
+ * which is worth reading once you have the recursive version working. Theta(n + m).
  */
 int dfs(const Graph *g, int src, int *order);
 

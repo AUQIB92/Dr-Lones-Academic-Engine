@@ -1,0 +1,190 @@
+% =============================================================================
+% Assignments/CS301/12b-graph-applications-coding-assignment.tex
+% Coding Assignment 12b: Topological Order and Union--Find
+% (Week 12b, the supplement to Week 12: "Order and Membership".)
+%
+% Student-facing problem statement. Instructor-only files live in
+% Assignments/CS301/12b-graph-applications-coding/:
+%   reference_solution.c  (NEVER published, gitignored)
+%   test_hidden.c         (NEVER published, gitignored)
+%   autograder.sh         (NEVER published, gitignored)
+%   graph_apps.h, starter_graph_apps.c, test_visible.c  (provided to students)
+%
+% Fresh instances: the deck's 7-task DAG and its 8-element union--find trace
+% are NOT the worked example here. This assignment uses a 7-task project with
+% different arcs and weights, and a 7-element online union--find trace.
+%
+% Compile with (macOS/Linux): cd Assignments/CS301 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 12b-graph-applications-coding-assignment.tex
+%   BIBINPUTS=../..:$BIBINPUTS bibtex 12b-graph-applications-coding-assignment
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 12b-graph-applications-coding-assignment.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS301}
+\renewcommand{\thesection}{12b.\arabic{section}}
+\setlength{\emergencystretch}{6em}
+
+\title{Coding Assignment 12b: Topological Order and Union--Find}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Due:} two weeks from issue. There is no automatic late penalty --- if you need more time, ask before the deadline and an extension will be granted (see the course policy in the syllabus).
+
+\noindent This assignment builds the two machines that Week~12 named but did not construct: the \key{topological order} hidden inside DFS, and the \key{disjoint-set} structure that makes Kruskal's complexity claim honest. The contract is in \texttt{graph\_apps.h} --- \emph{do not modify it}. Copy \texttt{starter\_graph\_apps.c} to \texttt{graph\_apps.c} and fill in the functions. One program answers both questions from the Week~12b supplement: \emph{in what order may dependent work run}, and \emph{are these two elements in the same group now}.
+
+\section{Why this problem}
+
+A directed graph is a set of tasks and a set of promises: an arc $u \to v$ says ``$u$ before $v$''. A topological order turns those promises into one straight line, and a directed cycle makes the line impossible --- no order can put $a$ before $b$, $b$ before $c$, and $c$ before $a$ at once. This is the shape of a build system, a package resolver, a spreadsheet recalculation, and a compiler's instruction scheduler. The supplement gives two independent algorithms: Kahn's in-degree queue and DFS reverse postorder. Both cost $\Theta(n+m)$ on an adjacency list, and both must \emph{report} a cycle rather than print a best-effort order.
+
+The same graph supports a second kind of question. Once the order is fixed, the longest path in a DAG is one relaxation pass: every predecessor is final before it is needed. That is the critical path of a project, and it is why ``longest path'' is easy on a DAG and hard on a general graph.
+
+Membership is a different problem. When groups only ever merge, a forest of parent pointers answers ``same group?'' in almost constant time. Union by rank keeps the trees shallow; path compression flattens them while answering. With both, a sequence of $m$ operations costs $O(m\,\alpha(n))$, where $\alpha$ is the inverse Ackermann function. That is the missing derivation behind Week~12's Kruskal analysis, and it is the structure behind connected components computed online, image labelling, percolation, and type unification.
+
+Sedgewick treats directed graphs in \S4.2 from p.~566 and the union--find case study in \S1.5 from p.~216 \cite{Sedgewick2011_algorithms}. Karumanchi's graph chapter is Ch.~9, pp.~426--503 (PDF), and his disjoint-sets chapter is Ch.~8, pp.~409--425 (PDF) \cite{Karumanchi2017_data_structures_algorithms_made_easy}. The graph chapters of Horowitz--Sahni and Aho--Hopcroft--Ullman are chapter-level background \cite{HorowitzSahni2008_fundamentals_data_structures,AhoHopcroftUllman1983_data_structures_algorithms}.
+
+\section{Your task}
+
+Implement every function declared in \texttt{graph\_apps.h}. The graph is given as an edge array, not as adjacency lists: you choose the internal representation, but it must meet the cost target below. Parallel arcs are legal and count as separate arcs; a self-loop is a cycle of length one.
+
+\subsection*{Part A --- two topological sorts and a longest path}
+
+\begin{verbatim}
+int topo_kahn(int n, int m, const Edge *edges, int *out);
+int topo_dfs (int n, int m, const Edge *edges, int *out);
+int dag_longest_path(int n, int m, const Edge *edges,
+                     const int *weight, int src, int *dist);
+\end{verbatim}
+
+Both topological functions return $1$ when the graph is acyclic and write a permutation of $0,\dots,n-1$ into \texttt{out}: an order in which every arc points forward. They return $0$ when the graph contains a directed cycle, and $-1$ for invalid arguments. \texttt{out} may be \texttt{NULL}, meaning ``only tell me the verdict''. \texttt{topo\_kahn} must use in-degrees and a FIFO queue; \texttt{topo\_dfs} must use DFS colours and reverse postorder. \emph{Any} valid order is accepted --- the order is not unique, and no particular tie-breaking rule is imposed.
+
+\texttt{dag\_longest\_path} computes, for every vertex $v$,
+\[
+  \texttt{dist}[v] = \max_{u \to v}\bigl(\texttt{dist}[u] + w(u,v)\bigr),
+\]
+with $\texttt{dist}[src]=0$ and $\texttt{dist}[v]=\texttt{INT\_MIN}$ when $v$ is unreachable from \texttt{src}. It returns $0$ if the graph is cyclic, $-1$ for invalid arguments, and $1$ otherwise. Weights may be negative, so Dijkstra's greedy choice is not valid here; the topological order is what makes one pass correct.
+
+\subsection*{Part B --- union--find}
+
+\begin{verbatim}
+UnionFind *uf_create(int cap);
+void       uf_free(UnionFind *uf);
+int        uf_make_set(UnionFind *uf, int x);
+int        uf_find(UnionFind *uf, int x);
+int        uf_union(UnionFind *uf, int a, int b);
+int        uf_connected(UnionFind *uf, int a, int b);
+int        uf_components_count(const UnionFind *uf);
+\end{verbatim}
+
+The structure is created \emph{empty}: room for the elements $0,\dots,\texttt{cap}-1$, but no element belongs to a set until \texttt{uf\_make\_set} activates it. That is the supplement's \texttt{makeSet}, and it is what makes the structure usable online: elements and edges may arrive interleaved with the question ``how many pieces are there right now?''.
+
+\texttt{uf\_make\_set} returns $1$ for a new singleton, $0$ if the element is already active, and $-1$ if the index is out of range. \texttt{uf\_find} returns the canonical representative, or $-1$ for an inactive or out-of-range element, and must compress the path it walks. \texttt{uf\_union} merges two different sets and returns $1$, returns $0$ when the elements are already together, and $-1$ when either is invalid; it must use union by rank, hanging the shorter tree under the taller one. \texttt{uf\_connected} is the two-find test. \texttt{uf\_components\_count} is $O(1)$; a fresh structure reports $0$, and every successful union lowers the count by one.
+
+\section{Constraints}
+
+\begin{itemize}
+  \item Compile with \texttt{gcc -std=c11 -Wall -Wextra -Werror}: no errors and no warnings. No global or static mutable state.
+  \item All three graph functions are $\Theta(n+m)$ time with an adjacency-list or compressed-adjacency-list representation, and use $\Theta(n+m)$ extra space. An adjacency matrix is $\Theta(n^2)$ and will not survive the scale tests.
+  \item Every union--find operation is $O(\alpha(n))$ amortized \emph{with both} path compression and union by rank. Neither optimisation alone meets the target: compression alone is $O(\log n)$ amortized, weighting alone is $O(\log n)$.
+  \item Invalid arguments return $-1$: negative $n$ or $m$, $m>0$ with \texttt{edges == NULL}, an endpoint outside $0,\dots,n-1$, \texttt{weight == NULL} when $m>0$, or \texttt{src} outside $0,\dots,n-1$. A \texttt{NULL} output array still produces the verdict.
+  \item The hidden suite reaches $n=30{,}000$ for a single chain (so a recursive DFS fits the default stack) and $n=100{,}000$, $m\approx300{,}000$ for a layered DAG. The union--find chain test performs two million finds on $100{,}000$ elements.
+  \item The total weight of any path in the test data fits in a 32-bit \texttt{int}. Do not let an unreachable \texttt{INT\_MIN} vertex enter an addition.
+  \item The whole suite runs under \texttt{-fsanitize=address,undefined}: a leak, a double free, an out-of-bounds access or undefined behaviour is a failure, not a deduction.
+\end{itemize}
+
+\section{Worked examples (these are the visible tests)}
+
+\textbf{Example 1 --- a seven-task project.} The eight arcs and their weights are:
+\begin{center}
+{\footnotesize
+\begin{tabular}{c c c}
+  \toprule
+  arc & weight & meaning \\
+  \midrule
+  $0\to1$ & 3 & design before parser \\
+  $0\to2$ & 2 & design before tests \\
+  $1\to3$ & 4 & parser before codegen \\
+  $2\to3$ & 1 & tests before codegen \\
+  $3\to4$ & 5 & codegen before packaging \\
+  $1\to5$ & 2 & parser before benchmarks \\
+  $5\to4$ & 6 & benchmarks before packaging \\
+  $4\to6$ & 2 & packaging before release \\
+  \bottomrule
+\end{tabular}}
+\end{center}
+Every arc points forward in $0,1,2,5,3,4,6$ (Kahn's order on this input) and in $0,2,1,5,3,4,6$ (a DFS reverse-postorder). Both are correct. So is $0,1,2,3,5,4,6$, and many others; the tests validate the promise arc by arc, never a single expected list.
+
+\textbf{Example 2 --- one arc too many.} Add $6\to0$ to Example~1. The arc $0\to1\to3\to4\to6\to0$ is now a directed cycle, so both topological functions return $0$. The same verdict holds for the self-loop $3\to3$ and for the two-cycle $0\to1\to0$.
+
+\textbf{Example 3 --- the critical path.} With the weights above and \texttt{src} $=0$, the distances are:
+\begin{center}
+{\footnotesize
+\begin{tabular}{c c c c c c c c}
+  \toprule
+  $v$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 \\
+  \midrule
+  \texttt{dist} & 0 & 3 & 2 & 7 & 12 & 5 & 14 \\
+  \bottomrule
+\end{tabular}}
+\end{center}
+The maximum is $14$ on $0\to1\to3\to4\to6$. Vertex~$4$ is reached by two paths: $0\to1\to3\to4$ has weight $12$, and $0\to1\to5\to4$ has weight $11$; the maximum wins. From \texttt{src} $=2$ the distances are $0$ at vertex~$2$, $1$ at~$3$, $6$ at~$4$ and $8$ at~$6$; vertices $0$, $1$ and $5$ are unreachable and stay at \texttt{INT\_MIN}. A cyclic graph makes the function return $0$.
+
+\textbf{Example 4 --- union--find, online.} Create a structure with capacity $7$ and activate $0,\dots,6$ one at a time. The count rises from $0$ to $7$. Then:
+\begin{center}
+{\footnotesize
+\begin{tabular}{l c l}
+  \toprule
+  operation & count after & sets \\
+  \midrule
+  \texttt{union(0,1)} & 6 & $\{0,1\},\{2\},\{3\},\{4\},\{5\},\{6\}$ \\
+  \texttt{union(2,3)} & 5 & $\{0,1\},\{2,3\},\{4\},\{5\},\{6\}$ \\
+  \texttt{union(1,2)} & 4 & $\{0,1,2,3\},\{4\},\{5\},\{6\}$ \\
+  \texttt{union(4,5)} & 3 & $\{0,1,2,3\},\{4,5\},\{6\}$ \\
+  \texttt{union(0,3)} & 3 & already together: returns $0$ \\
+  \texttt{union(5,6)} & 2 & $\{0,1,2,3\},\{4,5,6\}$ \\
+  \texttt{union(0,6)} & 1 & all seven elements \\
+  \bottomrule
+\end{tabular}}
+\end{center}
+Afterwards \texttt{uf\_find(3)} equals \texttt{uf\_find(6)}, and \texttt{uf\_find(7)} is $-1$ because no element~$7$ exists. A second \texttt{make\_set(3)} returns $0$: unions are irreversible, so an active element cannot be split back out.
+
+\textbf{Example 5 --- empty, single, invalid.} The empty graph has an empty topological order: both topological functions return $1$ with $n=0$, and \texttt{dag\_longest\_path} returns $-1$ because no source is valid. A single vertex has the order $0$ and distance $0$ from itself. Negative $n$, an out-of-range endpoint, a \texttt{NULL} edge array with $m>0$, a \texttt{NULL} weight array with $m>0$, and an out-of-range source all return $-1$.
+
+\section{How to work}
+
+\begin{enumerate}
+  \item Copy \texttt{starter\_graph\_apps.c} to \texttt{graph\_apps.c}; keep \texttt{graph\_apps.h} unchanged.
+  \item Write one internal adjacency builder and reuse it. Count the out-arcs of every vertex, prefix-sum the counts into offsets, then fill a head array. That is $\Theta(n+m)$ and it makes every later loop a simple index range.
+  \item Build and run the visible tests:
+\begin{verbatim}
+gcc -std=c11 -Wall -Wextra -Werror -o test_visible \
+    test_visible.c graph_apps.c
+./test_visible
+\end{verbatim}
+  \item Get Kahn green first. Trace it by hand on Example~1: the queue starts with $0$, and after $0$ is output, $1$ and $2$ become runnable. If a vertex is output twice or never, the in-degree bookkeeping is wrong.
+  \item Write DFS reverse postorder next. A grey target is a back arc, hence a cycle; a black target is harmless. Finish a vertex only after every out-arc has been examined.
+  \item Only then write the longest-path pass. Initialise every distance to \texttt{INT\_MIN}, set the source to $0$, and skip unreachable tails so \texttt{INT\_MIN} never enters an addition.
+  \item Implement union--find last. Test \texttt{find} on a root (it must return the element itself), then a two-element merge, then a repeated merge. A repeated union must return $0$ and leave the count unchanged.
+  \item Run the same build under the sanitizers before submitting:
+\begin{verbatim}
+gcc -std=c11 -Wall -Wextra -Werror -g \
+    -fsanitize=address,undefined -o test_visible \
+    test_visible.c graph_apps.c
+./test_visible
+\end{verbatim}
+  \item The hidden suite adds: random DAGs and random digraphs checked against independent oracles, cycles in every position, ties and negative weights in the longest-path DP, 200 random union--find operation sequences against a label-array model, the scale runs listed above, and leak checking.
+\end{enumerate}
+
+\section{Submission and grading}
+
+Submit \texttt{graph\_apps.c} through the course submission form. Grading has two parts: the autograder runs the hidden suite (compiled with \texttt{-Werror}, then run under the address and undefined-behaviour sanitizers), and a short code read checks five structural requirements. Those requirements are a genuine adjacency-list representation (not a matrix in disguise), Kahn driven by in-degrees, DFS driven by colours with reverse postorder, a longest-path pass that follows a topological order, and union--find with \emph{both} path compression and union by rank. A solution that is correct on the small cases but uses a matrix, omits one of the two union--find optimisations, or never frees the structure is partially credited; a warning under \texttt{-Werror}, a leak, or a sanitizer report is a failure.
+
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}
