@@ -81,19 +81,19 @@ PO1 (Engineering knowledge)      & 8 of 8 & 9 of 9 & 17 \\
 PO2 (Problem analysis)           & 8 of 8 & 9 of 9 & 17 \\
 PO3 (Design/development)         & 4 of 8 & 6 of 9 & 10 \\
 PO4 (Investigations)             & 0 of 8 & 0 of 9 & 0 \\
-PO5 (Modern tool usage)          & 3 of 8 & 1 of 9 & 4 \\
-PO6--PO11                        & 0 of 8 & 0 of 9 & 0 \\
-PO12 (Life-long learning)        & 3 of 8 & 2 of 9 & 5 \\
+PO5 (Engineering tool usage)     & 3 of 8 & 1 of 9 & 4 \\
+PO6--PO10                       & 0 of 8 & 0 of 9 & 0 \\
+PO11 (Life-long learning)        & 3 of 8 & 2 of 9 & 5 \\
 \bottomrule
 \end{tabular}
-\caption{Raw CO-count coverage per PO, both rolled-up courses. \texttt{[FILL]}-caveat: this is a coverage count, not an attainment percentage -- computing a real program-level PO attainment number requires the weighted-average formula from each course's own Section~4, which in turn requires real per-student score data that does not exist yet. PO4 and PO6--PO11 show zero coverage from these two courses specifically; a full 8-semester rollup would very plausibly cover them from later/other courses (labs, projects, humanities/ethics electives) not yet built in this repository.}
+\caption{Raw CO-count coverage per PO, both rolled-up courses. \texttt{[FILL]}-caveat: this is a coverage count, not an attainment percentage -- computing a real program-level PO attainment number requires the plain-average formula NBA Table~3.8.1 specifies (each course's own Section~4), which in turn requires real per-student score data that does not exist yet. PO4 and PO6--PO10 show zero coverage from these two courses specifically; a full 8-semester rollup would very plausibly cover them from later/other courses (labs, projects, humanities/ethics electives) not yet built in this repository.}
 \label{tab:po-coverage}
 \end{table}
 
 \section{Regulatory Note}
 \label{sec:regulatory}
 
-The 12-PO table encoded in both source files (and reproduced by reference here) matches NBA's current standard UG engineering outcome set as encoded in \texttt{.claude/skills/accreditation/SKILL.md} at the time this rollup was generated. A full ``Regulatory Diff'' phase (checking this encoded table against a freshly-supplied NBA circular for drift, modeled on \texttt{/textbook-edition-diff}'s diff-against-prior-mapping pattern) is Phase 3 (Differentiation) of this feature and is explicitly out of scope for this proof of concept.
+The 11-PO GAPC v4.0 table encoded in both source files (and reproduced by reference here) matches NBA's current standard UG engineering outcome set as encoded in the \texttt{accreditation} skill at the time this rollup was generated. GAPC v4.0 became mandatory for Tier-I programmes from 1 January 2025; the earlier 12-PO set (GAPC v3) merged its PO6 and PO7 into a single new PO6 and is no longer the current standard. A full ``Regulatory Diff'' phase (checking this encoded table against a freshly-supplied NBA circular for drift, modeled on \texttt{/textbook-edition-diff}'s diff-against-prior-mapping pattern) is Phase 3 (Differentiation) of this feature and is explicitly out of scope for this proof of concept.
 
 \section{What This Proof of Concept Does Not Do}
 
