@@ -6,6 +6,26 @@ If you have forked this template, see the **Upgrading** section at the bottom fo
 
 ---
 
+## Unreleased — 2026-12-06
+
+### Fixed — **NBA GAPC v4.0: 11 POs, not 12**
+
+NBA's 2025 SAR revision (GAPC v4.0) merged old PO6 "The engineer and society" and PO7 "Environment and sustainability" into a single new PO6 "The Engineer and the World", renumbering everything after it; the 12-PO set (GAPC v3) has not been current since 1 January 2025. Every CO-PO artifact in this repo was still on v3, so **any matrix it emitted would be structurally wrong for a current filing** — a wrong matrix, not a formatting nit.
+
+- `.claude/skills/accreditation/SKILL.md` — 11-PO table with WK mappings; explicit migration rule; PO-attainment formula corrected from a correlation-weighted mean to **NBA Table 3.8.1's plain average across courses**, with correlation weighting now named as a declared institute variant rather than assumed.
+- `.claude/skills/accreditation-autopilot/SKILL.md` — 12-PO references and the `PO1–PO12` matrix range corrected.
+- `Accreditation/{CS301,CS401}/co-po-attainment.tex` — matrices migrated 12→11 columns (`new PO6 = max(old PO6, old PO7)`, then one-column shift) with the rule recorded in the document so a reviewer can audit the transform; the stale "no `/grade` skill has been built yet" claim removed.
+- `Accreditation/CSE/self-assessment-report.tex` — coverage rows `PO6–PO11`→`PO6–PO10`, `PO12`→`PO11`, regulatory note rewritten.
+- All three PDFs recompiled clean (0 errors, 0 undefined references).
+
+### Added
+
+- **`scripts/publish-video.py`** — probes a rendered lecture video (duration, resolution, bitrate), extracts a 1080p poster, and writes the `syllabi/<CODE>.videos.yaml` entry. Entries written without a confirmed link carry `url: ""` and `status: "unpublished"`, preserving the registry's no-fabrication rule. Credentials review caught one real bug before ship: the first `--apply` overwrote the *lecture* title with the *video* title.
+- `.gitignore` — `*.mp4`/`*.mov` blocked with the reason inline. The existing library is 19 files / 3.67 GB and is hosted externally; only posters, captions and registry entries belong in git.
+- `quality_reports/2026-12-06_competitive_feature_bets.md` and `quality_reports/2026-12-06_ivy_benchmark_and_tool_landscape.md` — the two competitive analyses these changes came from.
+
+---
+
 ## v2.1.0 — 2026-06-10
 
 A **currency + citability release**, driven by a 48-agent web-verified audit ("is this actually up to date and the best for economists, today?"). The architecture audit came back clean — the fixes are facts, not structure.

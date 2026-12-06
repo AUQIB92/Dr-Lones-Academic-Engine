@@ -1,6 +1,6 @@
 ---
 name: accreditation
-description: Generate NBA-style Course Outcome (CO) to Program Outcome (PO) mapping and an attainment-calculation template for a course — numbers the syllabus's existing learning objectives as COs, Bloom-tags them, drafts a CO-PO-PSO correlation matrix against NBA's fixed 12 POs, maps each CO to the assessment tool that tests it, and emits the standard attainment formulas, substituting real per-CO percentages wherever `/grade --tally` has already produced `Accreditation/<CODE>/attainment-data.yaml` and leaving `[FILL]` elsewhere. Use when user says "run accreditation", "CO-PO mapping", "NBA attainment", "generate the course file", "map outcomes to POs", or when preparing an NBA/AICTE self-assessment report. NOT for grading student submissions or producing attainment data itself (use `/grade`, whose `--tally` output this skill reads) and NOT an authoritative filing on its own — the CO-PO correlation matrix is a faculty-review draft, never a final submission without instructor sign-off.
+description: Generate NBA-style Course Outcome (CO) to Program Outcome (PO) mapping and an attainment-calculation template for a course — numbers the syllabus's existing learning objectives as COs, Bloom-tags them, drafts a CO-PO-PSO correlation matrix against the 11 fixed POs of NBA GAPC v4.0 (the 2025 SAR format, in which old PO6 and PO7 merged into a single new PO6), maps each CO to the assessment tool that tests it, and emits the standard attainment formulas, substituting real per-CO percentages wherever `/grade --tally` has already produced `Accreditation/<CODE>/attainment-data.yaml` and leaving `[FILL]` elsewhere. Use when user says "run accreditation", "CO-PO mapping", "NBA attainment", "generate the course file", "map outcomes to POs", or when preparing an NBA/AICTE self-assessment report. NOT for grading student submissions or producing attainment data itself (use `/grade`, whose `--tally` output this skill reads) and NOT an authoritative filing on its own — the CO-PO correlation matrix is a faculty-review draft, never a final submission without instructor sign-off.
 argument-hint: "[CourseCode]"
 allowed-tools: ["Read", "Write", "Edit", "Grep", "Glob"]
 effort: high
@@ -8,7 +8,7 @@ effort: high
 
 # Accreditation — CO-PO Mapping & Attainment
 
-Turn a course's already-written learning objectives into the CO-PO-PSO mapping and attainment-calculation scaffold that NBA/AICTE-accredited institutes must file every semester — currently done entirely by hand. `/syllabus` already emits Bloom's-verb-style measurable objectives; this skill numbers them as Course Outcomes, drafts their correlation against NBA's 12 fixed Program Outcomes, and produces the standard attainment formulas ready for real assessment data once it exists.
+Turn a course's already-written learning objectives into the CO-PO-PSO mapping and attainment-calculation scaffold that NBA/AICTE-accredited institutes must file every semester — currently done entirely by hand. `/syllabus` already emits Bloom's-verb-style measurable objectives; this skill numbers them as Course Outcomes, drafts their correlation against the 11 fixed Program Outcomes of **NBA GAPC v4.0** (the framework NBA made mandatory for Tier-I programmes from January 2025), and produces the standard attainment formulas ready for real assessment data once it exists.
 
 **Posture:** the CO-PO correlation matrix this skill drafts is a **starting point for faculty review, never an authoritative filing**. Assigning a correlation strength (1/2/3) between a course outcome and a program outcome is a professional judgment call NBA auditors expect the instructor to own — the skill proposes a defensible first draft, not a final answer. Numeric attainment is never fabricated: every attainment cell is `[FILL]` until real assessment scores exist, the same discipline `/replication-package` already uses for missing data.
 
@@ -18,7 +18,7 @@ Turn a course's already-written learning objectives into the CO-PO-PSO mapping a
 - After `/syllabus` has produced (or updated) a course's learning objectives and you need them formalized as numbered, Bloom-tagged Course Outcomes.
 - Setting up the CO-PO-PSO matrix scaffold for a new course before the semester starts, so the attainment-calculation slots are ready once assessments are graded.
 
-Not for: computing real attainment percentages (needs actual student scores — no data source exists in this repo yet); writing the syllabus itself (`/syllabus`); grading individual student submissions (no `/grade` skill exists yet).
+Not for: computing real attainment percentages (needs actual student scores — `/grade --tally` supplies them when a batch has been graded and approved); writing the syllabus itself (`/syllabus`); grading individual student submissions (use `/grade`).
 
 ## Inputs
 
@@ -51,24 +51,25 @@ Confirm `syllabi/<CODE>.md` exists with a populated `## Learning objectives` sec
 
 ### Phase 2: CO-PO-PSO correlation matrix (DRAFT)
 
-NBA mandates exactly these 12 Program Outcomes for every accredited UG engineering program (not institute-configurable):
+NBA mandates exactly these 11 Program Outcomes for every accredited UG engineering programme (GAPC v4.0, not institute-configurable). The count went 12 → 11 in the 2025 SAR revision: old PO6 "The engineer and society" and old PO7 "Environment and sustainability" were merged into a single new PO6 "The Engineer and the World".
 
 | PO | Graduate Attribute |
 | --- | --- |
-| PO1 | Engineering knowledge |
-| PO2 | Problem analysis |
-| PO3 | Design/development of solutions |
-| PO4 | Conduct investigations of complex problems |
-| PO5 | Modern tool usage |
-| PO6 | The engineer and society |
-| PO7 | Environment and sustainability |
-| PO8 | Ethics |
-| PO9 | Individual and team work |
-| PO10 | Communication |
-| PO11 | Project management and finance |
-| PO12 | Life-long learning |
+| PO1 | Engineering knowledge (WK1–WK4) |
+| PO2 | Problem analysis (WK1–WK4) |
+| PO3 | Design/development of solutions (WK5) |
+| PO4 | Conduct investigations of complex problems (WK8) |
+| PO5 | Engineering tool usage (WK2, WK6) |
+| PO6 | The Engineer and the World — societal, environmental, sustainability, health, safety, legal, cultural (WK1, WK5, WK7) |
+| PO7 | Ethics (WK9) |
+| PO8 | Individual and collaborative team work |
+| PO9 | Communication |
+| PO10 | Project management and finance |
+| PO11 | Life-long learning (WK8) |
 
-For each CO, draft a correlation level against every PO: **1** (slight), **2** (moderate), **3** (substantial), or blank (no correlation). Base the draft on what the CO's statement and its underlying activity actually require — e.g. a CO about deriving a hardware trade-off quantitatively correlates strongly with PO1/PO2, weakly if at all with PO6/PO7/PO8 unless the course explicitly engages those. Do not force every CO to touch every PO; blank cells are the expected, honest default for most pairs.
+For each CO, draft a correlation level against every PO: **1** (slight), **2** (moderate), **3** (substantial), or blank (no correlation). Base the draft on what the CO's statement and its underlying activity actually require — e.g. a CO about deriving a hardware trade-off quantitatively correlates strongly with PO1/PO2, weakly if at all with PO6/PO7 unless the course explicitly engages sustainability or ethics. Do not force every CO to touch every PO; blank cells are the expected, honest default for most pairs.
+
+**Migrating an existing v3 matrix (12 PO columns) to GAPC v4.0:** drop the old PO7 column and fold it into the new PO6 by taking `max(old PO6, old PO7)` for each CO, then shift old PO8→new PO7, old PO9→PO8, old PO10→PO9, old PO11→PO10, old PO12→PO11. Record the merge rule in the emitted document so a reviewer can audit the transform rather than trust it.
 
 **PSOs** (Program-Specific Outcomes) are department-defined and not standardized anywhere in this repository yet — leave the PSO columns as `[FILL]` rather than inventing department-specific outcomes.
 
@@ -85,7 +86,7 @@ Emit the standard NBA attainment-calculation methodology, with every numeric slo
 - **Direct attainment** (per CO): percentage of students scoring at or above a target threshold (typically 60%) in the assessment(s) mapped to that CO in Phase 3. Attainment level: Level 3 if `[FILL]`% of students ≥ target, Level 2 if `[FILL]`%, Level 1 if `[FILL]`% (institute-specific cutoffs — leave as `[FILL]` unless the syllabus/KB already states them).
 - **Indirect attainment** (per CO): from a course-exit survey (student self-assessment), typically normalized to the same 1-3 scale. `[FILL]` — no survey data exists in this repo.
 - **Overall CO attainment**: a weighted blend, typically `0.8 × direct + 0.2 × indirect` (weights are institute policy — state them as `[FILL]` if not already fixed elsewhere).
-- **PO attainment**: for each PO, the weighted average of the overall CO attainments mapped to it, using the Phase 2 correlation levels as weights.
+- **PO attainment**: NBA's SAR format (Table 3.8.1) defines a PO's direct attainment as the **plain average of the overall CO attainments, across all courses that address that PO** — not a correlation-weighted mean. Emit the plain average as the default. A correlation-weighted mean is a legitimate *institute variant*, but it must be declared in the programme's own policy (`Accreditation/program.yaml` once it exists) and named in the emitted document; never assume it silently, because an auditor comparing your table against Table 3.8.1's stated method will flag the mismatch.
 
 Include a short "how to fill this in" note: once real assessment scores exist (per-student, per-question, mapped to the CO each question tests), the direct-attainment percentages can be computed and substituted for the `[FILL]` cells. Before emitting `[FILL]`, check whether `Accreditation/<CODE>/attainment-data.yaml` already exists — that file is `/grade --tally`'s output (built only from instructor-approved scores, per `.claude/rules/grading-protocol.md`), and if present, its per-CO direct-attainment percentages replace the corresponding `[FILL]` cells directly. This still carries the same "faculty-review draft, needs sign-off" framing verbatim — a real number from `/grade --tally` is not itself an authoritative filing any more than a `[FILL]` placeholder was.
 
@@ -110,7 +111,7 @@ Deliverable: Accreditation/<CODE>/co-po-attainment.tex (compiled, N pages)
 
 - A CO with no assessment-tool mapping in Phase 3 is flagged explicitly in the output, not silently left blank — a CO the syllabus never actually assesses is a real gap worth surfacing, not hiding.
 - The CO-PO-PSO matrix is never presented as final; every emission carries the review-required notice from Phase 2.
-- No attainment number is ever computed or estimated from anything other than real supplied score data — there is currently no such data source, so every attainment cell stays `[FILL]`.
+- No attainment number is ever computed or estimated from anything other than real supplied score data. Absent an `accreditation/<CODE>/attainment-data.yaml` produced by `/grade --tally`, every attainment cell stays `[FILL]`.
 - If a Bloom-level inference is ambiguous for a given CO's verb, it is flagged for the user rather than silently resolved.
 
 ## Cross-references

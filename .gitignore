@@ -174,3 +174,11 @@ syllabi/*Prompt2Render*
 Videos/marketing/.work/
 Videos/marketing/out/
 Videos/marketing/my-voice/
+
+# Rendered lecture video is hosted externally, never committed.
+# The existing library is 19 files / 3.67 GB — it cannot live in git (Pages
+# soft limit is 1 GB) and does not need to: only the poster, the caption file
+# and the registry entry belong here. See scripts/publish-video.py.
+*.mp4
+*.mov
+docs/videos/*.mp4
