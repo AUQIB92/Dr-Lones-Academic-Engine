@@ -16,7 +16,7 @@ Perform a comprehensive pedagogical review.
    - If just a name, look in `Quarto/` or `Slides/`
 
 2. **Launch the pedagogy-reviewer agent** with the full file path
-   - The agent checks 13 pedagogical patterns
+   - The agent checks 13 content patterns **plus 5 deck-level checks** (mechanism→figure, claim titles, predict→reveal, one running instance, prose density)
    - Performs deck-level analysis (narrative arc, pacing, visual rhythm, notation)
    - Considers student perspective (prerequisites, objections)
 
@@ -24,8 +24,8 @@ Perform a comprehensive pedagogical review.
    `quality_reports/[FILENAME_WITHOUT_EXT]_pedagogy_report.md`
 
 4. **Present summary to user:**
-   - Patterns followed vs violated (out of 13)
-   - Deck-level assessments
+   - Content patterns followed vs violated (out of 13)
+   - Deck-level checks: each pass / flag
    - Critical recommendations (top 3-5)
 
 ## Important Notes

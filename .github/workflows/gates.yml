@@ -25,3 +25,18 @@ jobs:
           python-version: "3.12"
       - name: Run gate suite
         run: ./scripts/check-surface-sync.sh
+
+  a11y:
+    # WCAG 2.2 AA gate: structural checks plus a curated contrast pair list.
+    # Known debt is baselined in docs/a11y-baseline.json, so this job fails on
+    # NEW violations only — reducing a baseline count is welcome and should be
+    # committed by re-running the script with --update-baseline.
+    name: accessibility (WCAG 2.2 AA)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run accessibility gate
+        run: python3 scripts/check-a11y.py --baseline docs/a11y-baseline.json

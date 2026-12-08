@@ -4,7 +4,33 @@ Copy-paste starting points for common academic diagrams. Every snippet:
 
 - Compiles standalone via `\documentclass{standalone}` — verify quickly with `xelatex snippet.tex`.
 - Satisfies [`tikz-prevention.md`](../../.claude/rules/tikz-prevention.md): explicit node dimensions (P1), coordinate map comment (P2), no `scale=` (P3), directional keyword on every edge label (P4).
-- Uses color names from [`Preambles/header.tex`](../../Preambles/header.tex) once TX2 ships. Until then, snippets embed their palette inline.
+- Uses the palette names from [`Preambles/header.tex`](../../Preambles/header.tex); a standalone copy defines the same colours inline so it still compiles outside a course deck.
+
+## Slide-level styles (from `Preambles/header.tex`)
+
+When a diagram lives in a Beamer deck, prefer these house styles over hand-rolled
+`draw`/`fill` options — they keep colour meaning and label size consistent across
+lectures:
+
+| Style / macro | Meaning |
+| --- | --- |
+| `cs-node` | A structural box (blue border, light fill, `\footnotesize`) |
+| `cs-bar` | A Gantt/interval bar |
+| `cs-arrow` | Control or data flow (solid, dark) |
+| `cs-flow` | The step currently under discussion (gold) |
+| `cs-callout` | An annotation badge (gold tint) |
+| `\dlabel{...}` | Diagram label at the legibility floor (`\footnotesize`) |
+
+Rules of use: blue = the structure itself, gold = the operation being taught on
+this slide, green = safe/success, red = the failure being prevented. Nothing
+inside a figure may be smaller than `\footnotesize`; `\tiny` and `\scriptsize`
+are banned. For code, the listing style is `cs` (`\begin{lstlisting}[style=cs]`
+inside a `[fragile]` frame).
+
+For whole-frame shapes rather than a single picture — claim title + mechanism
+figure, a code-listing frame, a predict→answer pair, a legibility-floor figure —
+start from [`templates/beamer-frame-patterns.tex`](../beamer-frame-patterns.tex),
+which compiles against `Preambles/header.tex` as a smoke test.
 
 ## Inventory
 

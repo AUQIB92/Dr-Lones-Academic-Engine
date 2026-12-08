@@ -85,6 +85,13 @@ Quarto pair:  Quarto/Lecture2.qmd (found)
 R chunks:     none
 ```
 
+For a `.tex` deck, also run the read-only measurement and carry the numbers into
+the synthesis (they are evidence, not a substitute for the reviewers):
+
+```bash
+python3 scripts/slide_metrics.py "$FILE"
+```
+
 ## Step 3: Domain-reviewer customization check (MANDATORY for .tex)
 
 Before spawning the substance-review agent on a `.tex` file, verify `.claude/agents/domain-reviewer.md` has been customized for this project. The ship-state domain-reviewer is a **template** — running it unmodified produces generic "are assumptions stated?" feedback, not real domain review.
@@ -127,7 +134,7 @@ Spawn only the agents whose conditions hold:
   Save: `quality_reports/[FILE]_visual_audit.md`.
 
 - **Agent B: Pedagogical Review** (`pedagogy-reviewer`)
-  13 pedagogical patterns, narrative, pacing, notation.
+  13 content patterns + 5 deck-level checks (mechanism→figure, claim titles, predict→reveal, one running instance, prose density), narrative, pacing, notation.
   Save: `quality_reports/[FILE]_pedagogy_report.md`.
 
 - **Agent C: Proofreading** (`proofreader`)
@@ -168,6 +175,8 @@ Only include sections for agents that actually ran.
 **Detected:** TikZ=N | pair=[path or none] | R=[yes/no]
 **Agents spawned:** [A, B, C, D, G] (skipped: E [no pair], F [no R])
 
+**Deck metrics (Beamer only):** frames N | mean prose words N | diagram frames N | font-floor violations N
+
 ## Overall Quality Score: [EXCELLENT / GOOD / NEEDS WORK / POOR]
 
 | Dimension | Critical | Medium | Low |
@@ -177,6 +186,15 @@ Only include sections for agents that actually ran.
 | Proofreading | | | |
 | TikZ (if ran) | | | |
 | Substance (if ran) | | | |
+
+### Deck-Level Checks (pedagogy-reviewer)
+| Check | Verdict | Evidence (frames) |
+|---|---|---|
+| Mechanism → figure | | |
+| Claim titles | | |
+| Predict → reveal | | |
+| One running instance | | |
+| Prose density | | |
 
 ### Critical Issues (Immediate Action Required)
 ### Medium Issues (Next Revision)

@@ -1,0 +1,452 @@
+% =============================================================================
+% Post-Quantum Cryptography: The Career Window
+% GCSCP Knowledge Session "The Quantum Countdown" — 12 December 2026
+%
+% 12 frames, 16:9, 20-minute slot (15 min talk + 5 min Q&A).
+% Course theme from Preambles/header.tex. One idea per frame, plain language,
+% every claim tied to something a security team owns: a browser padlock,
+% a patient record, a passport chip, a DNS answer.
+%
+% Content checked against primary sources (Dec 2026): NIST IR 8547 (final,
+% Oct 2026), FIPS 203/204/205, Cloudflare/Apple/NCSC framing, ICAO e-passport
+% constraints, OMB M-26-15.
+%
+% Compile (from this directory):
+%   TEXINPUTS=../../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode \
+%     The-Quantum-Countdown_GCSCP_2026-12-12.tex      (run twice)
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{GCSCP}
+\setlength{\columnsep}{0.5cm}
+
+\title{Post-Quantum Cryptography: The Career Window}
+\subtitle{What breaks, what replaces it, what to do first}
+\author[Dr. Auqib]{Dr. Auqib}
+\institute[GCSCP]{\small GCSCP Knowledge Session \emph{The Quantum Countdown}\\
+  Global Cybersecurity Career Platform}
+\date{12 December 2026}
+
+\begin{document}
+
+\frame{\titlepage}
+
+% =============================================================================
+\section{The promise}
+% =============================================================================
+
+\begin{frame}{Three things you can do}
+  \vfill
+  \begin{enumerate}
+    \item \key{Explain the risk} --- to a boss, a board, or your mum.
+    \item \key{Name the standards} --- three names, two jobs.
+    \item \key{Start the plan} --- six steps, with a clock on them.
+  \end{enumerate}
+  \vspace{0.5cm}
+  {\large If you can explain it, you can fund it.\par}
+  \vfill
+  \note{Promise and roadmap: the challenge, the standards, the plan.
+
+  And one promise --- by the end you can explain this to a boss, a board, or your mum.
+  If you can explain it, you can fund it.}
+\end{frame}
+
+% =============================================================================
+\section{The challenge}
+% =============================================================================
+
+\begin{frame}{Multiply is easy. Factor is hard.}
+  \[
+    61 \times 53 = 3233
+  \]
+  \begin{itemize}
+    \item This is the arithmetic inside your browser's \key{padlock}.
+    \item Multiplying is free. Factoring is not.
+    \item 1994: a quantum computer does the factoring in \key{hours}.
+  \end{itemize}
+  \vspace{0.3cm}
+  {\small\muted{Public keys break. AES-256 does not.}\par}
+  \vspace{0.45cm}
+  {\Large\key{The lock is not picked. It is obsolete.}}
+  \note{A toy key you can check on paper: $61\times53=3233$.
+
+  This is exactly what sits inside the padlock: your browser checks three signatures
+  before it shows you a page --- leaf certificate, intermediate, root --- often three
+  different algorithms, and none of them can be reversed.
+
+  Multiplying is free. Factoring 3233 takes a moment; factoring a 617-digit number takes
+  longer than the universe has existed. Shor 1994: a quantum computer does that same job
+  in hours.
+
+  One correction, because it is the most common misconception in the room: this breaks
+  public-key cryptography. It does not break AES. Grover gives a quadratic speed-up, and
+  the measured cost with error correction is so high that NIST still approves AES-128.
+  Public keys break; AES-256 does not.}
+\end{frame}
+
+\begin{frame}{They cannot read it. They keep it.}
+  \begin{center}
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \draw[neutral, thick] (0.3,0) -- (12.6,0);
+    \fill[neutral] (0.3,0) circle[radius=1.8pt];
+    \fill[primary-gold] (12.6,0) circle[radius=3.8pt];
+    \node[above=0.10cm, font=\scriptsize\ttfamily, text=neutral] at (6.45,0)
+      {stored, encrypted};
+    \node[below=0.12cm, anchor=north west, align=left, font=\scriptsize] at (0.3,-0.03)
+      {\textbf{2026}\\[0.06cm]\MakeUppercase{harvest now}\\[0.02cm]
+       traffic recorded, unreadable};
+    \node[below=0.12cm, anchor=north east, align=right, font=\scriptsize] at (12.6,-0.03)
+      {\textbf{2036}\\[0.06cm]\MakeUppercase{decrypt later}\\[0.02cm]
+       read with a quantum computer};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.45cm}
+  {\large A patient record must stay secret for \key{30 years}.\par}
+  \vspace{0.2cm}
+  {\large The machine arrives in about \key{12}.\par}
+  \vspace{0.35cm}
+  {\Large\key{Read the past. Forge the future.}\par}
+  \note{This is the retroactive turn. An attacker records the connection now, cannot read
+  it, files it away, and comes back when the machine is bigger. Apple's wording: they
+  "collect large amounts of today's encrypted data and file it all away for future
+  reference."
+
+  Two sentences that carry the whole talk. The NCSC's: a quantum computer lets an attacker
+  "read information that has been encrypted in the past, and forge information in the
+  future." Reading is confidentiality. Forging is signatures. They are two different
+  migrations, and the second one is harder.
+
+  Honesty check, because this room does not do hype: the NSA says adversaries are
+  investing in harvest-now-decrypt-later today. Europol says there is no clear evidence it
+  is happening systematically at scale. Both are assessments. Plan on the one that costs
+  you nothing to plan for.
+
+  And the arithmetic: a patient record has to stay secret thirty years; the machine is
+  about twelve years away. The record outlives the lock.}
+\end{frame}
+
+\begin{frame}{The machine keeps getting smaller}
+  \begin{center}
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[anchor=north, align=center] at (3.4,0)
+      {{\Large\bfseries\color{primary-blue}20 million}\\[0.08cm]
+       {\small qubits, 8 hours}\\[0.02cm]{\scriptsize\muted{2021, peer-reviewed}}};
+    \draw[-{Latex[length=3mm]}, primary-gold, very thick] (5.6,-0.85) -- (7.3,-0.85);
+    \node[above=0.05cm, font=\scriptsize, text=primary-gold] at (6.45,-0.85)
+      {4 years};
+    \node[anchor=north, align=center] at (9.5,0)
+      {{\Large\bfseries\color{primary-blue}under 1 million}\\[0.08cm]
+       {\small qubits, under a week}\\[0.02cm]{\scriptsize\muted{2025, preprint}}};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.45cm}
+  \begin{itemize}
+    \item A \key{20$\times$} fall in four years --- on paper, not in a lab.
+    \item One million qubits is a building, not a box.
+    \item Experts: \key{28--49\%} chance by 2035.
+  \end{itemize}
+  \vspace{0.2cm}
+  {\large The date is uncertain. The deadline is not.\par}
+  \note{Two honest caveats.
+
+  The estimate keeps falling: twenty million noisy qubits in 2021, under a million and
+  under a week by May 2025. A factor of twenty in four years.
+
+  But do not picture a bigger laptop. A quantum computer is a specialised device, like a
+  GPU is for graphics --- a single 150-qubit cryostat costs about five million dollars,
+  most of it wiring, and a million-qubit machine means several fridges, a building, and
+  roughly a megawatt.
+
+  Hardware has not followed the paper: 100 to 1,200 physical qubits today, no
+  fault-tolerant machine. Experts put the odds at 28 to 49 percent by 2035.
+
+  So do not argue about the date. Plan against the deadline.}
+\end{frame}
+
+% =============================================================================
+\section{The standards}
+% =============================================================================
+
+\begin{frame}{Three names, two jobs}
+  \begin{center}
+  \small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Name & FIPS & What it does & Where you meet it \\
+    \midrule
+    ML-KEM  & 203 & agrees a key & the TLS handshake \\
+    ML-DSA  & 204 & signs        & certificates, code signing \\
+    SLH-DSA & 205 & signs, slowly & the backup \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item Final since \key{August 2024}. Not drafts. Nothing has changed.
+  \end{itemize}
+  \vspace{0.2cm}
+  {\large 71\% of human traffic to Cloudflare already uses \key{ML-KEM}.\par}
+  \note{The maths is done for the two functions you need.
+
+  ML-KEM agrees a key --- it replaces the Diffie-Hellman part of the TLS handshake.
+  ML-DSA signs --- it replaces RSA and ECDSA in certificates and code signing. SLH-DSA
+  signs too, slowly, on a different foundation, and exists as the backup.
+
+  All three were final on 13 August 2024 and have not changed; the errata are
+  typographical. FN-DSA (FIPS 206) and HQC (FIPS 207) are not drafts yet --- do not claim
+  them.
+
+  And it is already deployed where it is easy: Cloudflare reports 71 percent of human
+  traffic using ML-KEM in October 2026, but only 18 percent of origins. That gap is the
+  next slide's problem.
+
+  Two clocks worth saying out loud: key agreement can be upgraded now and re-keyed
+  quickly; certificates and signatures are slower to deploy and only break at Q-day.
+  Most organisations need two migrations, not one.}
+\end{frame}
+
+\begin{frame}{Two kinds of hard}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1cm,y=1cm]
+        \foreach \c in {0,...,8}{
+          \foreach \r in {0,...,5}{
+            \fill[primary-blue!35] (\c*0.62,\r*0.62) circle[radius=1.5pt];
+          }
+        }
+        \draw[primary-blue, very thick, -{Latex[length=1.6mm]}]
+          (0,0) -- (0.62,0) node[below right, font=\scriptsize, text=black] {$b_1$};
+        \draw[primary-blue, very thick, -{Latex[length=1.6mm]}]
+          (0,0) -- (0,0.62) node[above left, font=\scriptsize, text=black] {$b_2$};
+        \draw[primary-gold, very thick]
+          (0,0) -- (0.62,0.62) -- (1.24,0.62) -- (1.24,1.24) -- (1.86,1.24);
+        \fill[primary-gold] (0,0) circle[radius=2.4pt];
+        \fill[primary-gold] (0.62,0.62) circle[radius=2.4pt];
+        \fill[primary-gold] (1.86,1.24) circle[radius=2.4pt];
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1cm,y=1cm]
+        \foreach \lx in {0, 0.85, 1.70, 2.55}{
+          \draw[primary-blue, thick, fill=white] (\lx,0) rectangle ++(0.62,0.62);
+        }
+        \foreach \mx in {0.425, 2.125}{
+          \draw[primary-blue, thick, fill=white] (\mx,1.15) rectangle ++(0.62,0.62);
+        }
+        \draw[primary-blue, thick, fill=white] (1.275,2.30) rectangle ++(0.62,0.62);
+        \draw[neutral] (1.585,2.30) -- (1.585,2.02);
+        \draw[neutral] (0.735,2.02) -- (2.435,2.02);
+        \draw[neutral] (0.735,2.02) -- (0.735,1.77);
+        \draw[neutral] (2.435,2.02) -- (2.435,1.77);
+        \draw[neutral] (0.735,1.15) -- (0.735,0.87);
+        \draw[neutral] (2.435,1.15) -- (2.435,0.87);
+        \draw[neutral] (0.31,0.87) -- (2.86,0.87);
+        \foreach \lx in {0.31, 1.16, 2.01, 2.86}{
+          \draw[neutral] (\lx,0.87) -- (\lx,0.62);
+        }
+        \fill[primary-gold!35] (1.275,2.30) rectangle ++(0.62,0.62);
+        \draw[primary-blue, thick] (1.275,2.30) rectangle ++(0.62,0.62);
+        \fill[primary-gold!35] (2.125,1.15) rectangle ++(0.62,0.62);
+        \draw[primary-blue, thick] (2.125,1.15) rectangle ++(0.62,0.62);
+        \fill[primary-gold!35] (2.55,0) rectangle ++(0.62,0.62);
+        \draw[primary-blue, thick] (2.55,0) rectangle ++(0.62,0.62);
+        \draw[primary-gold, very thick] (1.585,2.30) -- (1.585,2.02)
+          -- (2.435,2.02) -- (2.435,1.77);
+        \draw[primary-gold, very thick] (2.435,1.15) -- (2.435,0.87)
+          -- (2.86,0.87) -- (2.86,0.62);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \vspace{0.1cm}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \centering
+      {\small\textbf{Lattice} (ML-KEM, ML-DSA): fast and small. Newer maths.}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \centering
+      {\small\textbf{Hash} (SLH-DSA): big and slow. Almost nothing to break.}
+    \end{column}
+  \end{columns}
+  \vspace{0.35cm}
+  {\large Two bets. \key{If one falls, the other still stands.}\par}
+  \note{Two families, and the point is not the mathematics --- it is that they are
+  independent bets.
+
+  Lattices give you small, fast keys and signatures; that is why ML-KEM is what your
+  browser is already using.
+
+  Hash-based signatures are big and slow, but they rest on almost nothing except that
+  hashes are one-way. Lamport and Merkle showed in 1979 that you can sign with nothing
+  else. That is the parachute.
+
+  Google Cloud KMS sells both from one API, which is the honest way to think about it:
+  you are buying two different hard problems, not two products.}
+\end{frame}
+
+\begin{frame}{Size is the migration's tax}
+  \begin{center}
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \draw[neutral] (0,0) -- (7.0,0);
+    \draw[primary-blue, thick] (0.15,0) rectangle ++(0.26,0.26);
+    \node[above=0.06cm, font=\scriptsize] at (0.28,0.26) {64 B};
+    \node[below=0.04cm, font=\scriptsize, text=neutral] at (0.28,0) {ECDSA};
+    \fill[primary-blue] (1.10,0) rectangle ++(1.87,1.87);
+    \node[above=0.06cm, font=\scriptsize] at (2.04,1.87) {3{,}309 B};
+    \node[below=0.04cm, font=\scriptsize, text=neutral] at (2.04,0) {ML-DSA-65};
+    \draw[primary-blue, thick] (3.70,0) rectangle ++(2.89,2.89);
+    \node[above=0.06cm, font=\scriptsize] at (5.15,2.89) {7{,}856 B};
+    \node[below=0.04cm, font=\scriptsize, text=neutral] at (5.15,0) {SLH-DSA};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.35cm}
+  \begin{itemize}
+    \item $52\times$ and $123\times$ larger. Fine in an email.
+    \item Not fine on a \key{passport chip}: 32 kB of storage, 50 kB of signature.
+  \end{itemize}
+  \vspace{0.3cm}
+  {\large TLS is the easy part. \key{The estate is the hard part.}\par}
+  \note{Size is the migration's tax. An elliptic-curve signature is 64 bytes; ML-DSA-65 is
+  3,309; SLH-DSA is 7,856. That is 52 and 123 times larger.
+
+  Fine attached to an email. Not fine where space is fixed. The clearest example: an
+  electronic passport chip holds about 32 kilobytes of signed data, and a strong
+  hash-based signature runs to around 50 kilobytes --- it physically does not fit. A
+  lattice signature does, at about 14 kilobytes. That is why the family you choose depends
+  on the device, not on taste.
+
+  Same story in DNSSEC, where the answer must fit one UDP packet, and in firmware and
+  smart cards. TLS is the visible ten percent.}
+\end{frame}
+
+\begin{frame}{2030 and 2035 are real}
+  \begin{center}
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \fill[light-bg] (4.4,-0.26) rectangle (11.4,0.26);
+    \draw[neutral, thick] (0.4,0) -- (11.4,0);
+    \fill[neutral] (0.4,0) circle[radius=1.8pt];
+    \node[above=0.10cm, font=\scriptsize\ttfamily, text=neutral, anchor=south west]
+      at (0.30,0) {2026 · today};
+
+    \fill[primary-gold] (4.4,0) circle[radius=4.2pt];
+    \node[above=0.24cm, font=\large\bfseries, text=primary-blue] at (4.4,0) {2030};
+    \node[below=0.12cm, font=\scriptsize\ttfamily, text=primary-gold] at (4.4,0)
+      {DEPRECATE};
+    \node[below=0.48cm, font=\scriptsize] at (4.4,0) {RSA / ECC};
+
+    \fill[primary-gold] (11.4,0) circle[radius=4.2pt];
+    \node[above=0.24cm, font=\large\bfseries, text=primary-blue] at (11.4,0) {2035};
+    \node[below=0.12cm, font=\scriptsize\ttfamily, text=primary-gold] at (11.4,0)
+      {DISALLOW};
+    \node[below=0.48cm, font=\scriptsize] at (11.4,0) {RSA / ECC};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.6cm}
+  {\large The first deadline has already passed: \key{22 October 2026}.\par}
+  \vspace{0.25cm}
+  {\large The last is 2035. A 12-year migration started now ends in \key{2038}.\par}
+  \note{The clock is not metaphorical. NIST IR 8547 is final: RSA and elliptic curve are
+  deprecated after 2030 and disallowed after 2035. The EU, the UK and Australia use the
+  same window.
+
+  And the first deadline is already behind us: under OMB memo M-26-15, every US federal
+  agency had to submit a post-quantum migration plan by 22 October 2026. That is what
+  "real" looks like --- paperwork with dates on it.
+
+  Then the arithmetic. A large organisation needs twelve to fifteen years. Start in 2026
+  and you finish in 2038, three years past the disallowance date. That is the argument:
+  arithmetic, not fear.}
+\end{frame}
+
+% =============================================================================
+\section{The plan}
+% =============================================================================
+
+\begin{frame}{Six steps. The first costs nothing.}
+  \begin{description}
+    \item[\textbf{01 Find it}] every key, certificate, library, HSM, appliance.
+    \item[\textbf{02 Rank it}] longest-lived secret first.
+    \item[\textbf{03 Make it agile}] swap the algorithm, not the architecture.
+    \item[\textbf{04 Go hybrid}] two locks on one door, until you retire one.
+    \item[\textbf{05 Test at scale}] it breaks in operations, not in maths.
+    \item[\textbf{06 Govern it}] an owner, a budget, dates.
+  \end{description}
+  \vspace{0.3cm}
+  {\small\muted{Most firms cannot count their own certificates. Start there.}\par}
+  \note{Six steps, and the first costs nothing.
+
+  One: find your cryptography. And here is the uncomfortable number --- in the 2026 PKI
+  research only about a third of enterprises had a complete, current certificate
+  inventory, and one in six did not know how many certificates they had. You cannot
+  migrate what you cannot count.
+
+  Two: rank by exposure, not convenience. Three: make it agile before you make it
+  post-quantum --- keys in configuration, one library, a rollback you have tested.
+
+  Four: go hybrid --- two locks on one door, and the attacker must break both. Five: test
+  at scale; the failures are operational. Six: govern it.}
+\end{frame}
+
+\begin{frame}{A clock you can actually hit}
+  \begin{center}
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \fill[primary-blue] (0,0) rectangle (8.2,1.05);
+    \node[anchor=west, text=white, font=\bfseries] at (0.25,0.52) {90 DAYS};
+    \node[anchor=west, text=white] at (3.05,0.52) {\small inventory + a named owner};
+
+    \draw[primary-blue, thick, fill=light-bg] (0,-1.42) rectangle (10.4,-0.37);
+    \node[anchor=west, text=primary-blue, font=\bfseries] at (0.25,-0.90) {12 MONTHS};
+    \node[anchor=west, text=black] at (3.05,-0.90)
+      {\small hybrid on the most exposed service};
+
+    \draw[primary-blue, thick, fill=white] (0,-2.84) rectangle (12.6,-1.79);
+    \node[anchor=west, text=primary-blue, font=\bfseries] at (0.25,-2.32) {36 MONTHS};
+    \node[anchor=west, text=black] at (3.05,-2.32)
+      {\small funded, dated plan for the rest};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.3cm}
+  {\large Boring is what success looks like.\par}
+  \note{Ninety days: an inventory and a named owner. Twelve months: hybrid key exchange on
+  your most exposed internet-facing service. Thirty-six months: a funded, dated plan for
+  everything else.
+
+  That is not a moonshot. It is a migration --- and migrations are boring. Boring is what
+  success looks like.}
+\end{frame}
+
+\begin{frame}{The ask, this week}
+  \begin{enumerate}
+    \item \key{The five secrets} that must stay secret longest.
+    \item \key{What protects them} today.
+    \item \key{Who owns} that protection.
+  \end{enumerate}
+  \vspace{0.5cm}
+  {\large You cannot un-copy the hospital file. You can shorten the window.\par}
+  \vspace{0.4cm}
+  {\Large\key{The countdown is a deadline.}\par}
+  \vspace{0.35cm}
+  {\small\muted{Banks already pay \$114k--\$171k for this work. · gcscp.org}\par}
+  \note{Bring it back to the hospital. That file is still out there, on someone else's
+  disk. You cannot un-copy it. What you can do is shorten the window in which it is worth
+  reading.
+
+  So the ask, this week. Write down the five secrets that must stay secret longest. Find
+  out what protects them. Find out who owns that protection.
+
+  If you can answer those three questions you are ahead of most organisations on earth; if
+  you cannot, you have just found your first project, and it cost nothing.
+
+  And for the people building a career here: this is a hiring market already. Citi posted a
+  post-quantum architect role in November 2026 with a band of $113,840 to $170,760. The
+  number of people who understand both the mathematics and the migration is small, and
+  that gap is open now.
+
+  The countdown is not a countdown to disaster. It is a countdown to a deadline --- and
+  deadlines are the one thing security people know how to meet.}
+\end{frame}
+
+\end{document}

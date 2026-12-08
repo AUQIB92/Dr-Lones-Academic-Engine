@@ -56,7 +56,7 @@ paths:
 | Registers | Uppercase abbreviation, `\texttt{}` in prose, no spelled-out re-expansion after first use | `\texttt{PC}`, `\texttt{MAR}` | Lowercase `pc`; re-spelling "Program Counter" every slide |
 | Register transfer | `\gets` for transfer, `[X]` for "contents of register/location X" | `\texttt{R1} \gets \texttt{[R2]}` | Using `=` for transfer (reserve `=` for equality/definition) |
 | Memory reference | `M[address]` | `M[\text{EA}]`, `M[1000]` | `MEM(EA)`, `Mem[EA]` (inconsistent casing) |
-| Effective address | `EA`, always the *computed* address after applying the addressing mode | `EA = [\text{PC}] + \text{disp}` | Conflating EA (an address) with the operand value stored there |
+| Effective address | `EA`, always the *computed* address after applying the addressing mode; a displacement is written `d` (not `disp`) | `EA = [\text{PC}] + d` | Conflating EA (an address) with the operand value stored there; mixing `d` and `disp` for the same field |
 | Bus naming | Single-bus organization: "the common bus" (unlabeled, one bus). Multi-bus: `Bus A`, `Bus B` (ALU inputs), `Bus C` (ALU output) | "Bus A carries `[R2]`" | Calling buses "wire 1 / wire 2"; renaming buses mid-deck |
 | Binary / hex literals | Subscript base notation in prose/math; `0x` prefix only inside verbatim/code blocks | $1010_2$, $1A_{16}$ | `0x1A` in running prose text |
 | Bit widths | "$n$-bit", always with the value of $n$ stated at first use | "16-bit address bus" | Unhyphenated/inconsistent "16 bit" vs "16-bit" |
@@ -89,6 +89,8 @@ paths:
 | R0..Rn-1 | General-purpose register file | **Week 4 (confirmed)** |
 | SP | Stack Pointer | **Week 4 (confirmed: stack organization)** |
 | EA | Effective Address — actual operand address after applying an addressing mode | **Week 5 (new)** |
+| $A$ (address field) | Address field of a memory-reference instruction. Collides with $A$ = Booth accumulator / division remainder — disambiguate by context (instruction format vs arithmetic) | **Week 4 (confirmed), reused Week 5** |
+| SELA / SELB / SELD | Register-selection control lines on the common-ALU datapath: `SELA` selects the register driving the ALU's first input, `SELB` the second, `SELD` the destination register whose load-enable is asserted | **Week 4 (new), reused Week 5** |
 | Y, Z | Internal hidden registers in the single-bus CPU datapath that buffer ALU operands/results | **Week 5 (new)** |
 | Bus A / Bus B / Bus C | Three parallel buses in the multiple-bus datapath: A, B feed ALU inputs, C carries the ALU output | **Week 5 (new)** |
 | $T_1, T_2, \dots$ | Control step — one clock cycle's worth of RTL transfers | Week 5 (introduced in the RTL-notation slide; reused and made "automatic" via `SC` in Week 6) |
@@ -180,6 +182,23 @@ paths:
 |-----------|----------|-----------------|
 | Motivate every addressing mode with the C/assembly idiom it implements, not the mode name first | Prevents "list of modes to memorize" fatigue; ties notation to code students already reason about | Week 5 |
 | Thread one worked instruction trace across competing hardware designs to make trade-offs quantitative (cycle counts), not just qualitative (adjectives like "faster") | Cost/speed trade-offs are the recurring theme of CPU-organization content (Weeks 5-7) | Week 5 (bus organization), Week 6 (state table + Boolean equations for hardwired control), Week 7 (same trace rebuilt as a microprogram — CM rows + MPC — closing the three-week arc with a direct hardwired-vs.-microprogrammed head-to-head) |
+
+## Visual Grammar
+
+The course's approved figure per concept class. The presentation floor (frame
+budget, prose budget, claim titles, label floor) is defined once in
+`/create-lecture` constraints 12–19; figure-specific rules are in
+`.claude/rules/knowledge-base-template.md` §12. This table records which
+picture CS401 uses.
+
+| Concept class | Approved figure | Do not use | First used |
+|---|---|---|---|
+| Instruction cycle / datapath | block diagram of registers, ALU and buses; control steps as a labelled step sequence | a prose list of micro-operations | Week 5 |
+| Bus transaction / arbitration | timing diagram with address, data and control lanes, plus a master timeline | a table of signal values as the only visual | Week 5 |
+| Addressing mode | register + memory picture with the effective-address arrow; the mode summary table is a reference, each mode also gets one worked picture | prose definition of the mode | Week 5 |
+| I/O technique (polling / interrupt / DMA) | two-lane CPU/device timeline per technique, side by side | a bulleted comparison only | Week 8 |
+| Pipelining / hazards | stage-time diagram with the hazard arrow drawn on the cycle it costs | prose saying "the stages overlap" | Week 11 |
+| Memory hierarchy | block/pyramid diagram with size, speed and cost axes aligned | a table as the only visual | Week 9 |
 
 ## Anti-Patterns (Don't Do This)
 

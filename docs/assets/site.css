@@ -10,11 +10,11 @@
 
   --primary: #2c5e2a;
   --primary-dark: #1d3f1c;
-  --secondary: #4a8e3a;
+  --secondary: #3f7a31;
   --accent: #d4a464;
   --ink: #1a2810;
   --ink-soft: #485440;
-  --muted: #7a8870;
+  --muted: #5f6b57;
   --surface: #ffffff;
   --surface-alt: #faf8ef;
   --surface-sunken: #f0eee2;
@@ -520,7 +520,7 @@ code {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   text-align: center;
-  color: color-mix(in srgb, var(--accent) 65%, var(--ink-soft));
+  color: color-mix(in srgb, var(--accent) 45%, var(--ink));
 }
 @media (prefers-color-scheme: dark) { .strip-label { color: var(--accent); } }
 .strip-label::before,
@@ -594,7 +594,7 @@ code {
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--accent) 65%, var(--ink-soft));
+  color: color-mix(in srgb, var(--accent) 45%, var(--ink));
   margin-bottom: 0.5rem;
 }
 @media (prefers-color-scheme: dark) { .section-eyebrow { color: var(--accent); } }
@@ -642,6 +642,38 @@ code {
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
 .grid-2 .card { margin-bottom: 0; }
 @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* ---------- Video cards ---------- */
+
+.cards .card { margin-bottom: 0; }
+
+.video-thumb {
+  display: block;
+  position: relative;
+  margin: -1.5rem -1.5rem 1rem;
+  overflow: hidden;
+  background: var(--surface-sunken);
+}
+.video-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  transition: transform var(--fast) var(--ease);
+}
+.video-thumb:hover img { transform: scale(1.03); }
+.video-thumb:focus-visible { outline: 3px solid var(--secondary); outline-offset: 3px; }
+.video-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 2.25rem;
+  color: #ffffff;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
 
 /* ---------- Photos ---------- */
 
@@ -739,7 +771,7 @@ code {
   padding: 0.22rem 0.65rem;
   white-space: nowrap;
 }
-.badge-accent { background: var(--glow); color: color-mix(in srgb, var(--accent) 80%, var(--ink)); }
+.badge-accent { background: var(--glow); color: color-mix(in srgb, var(--accent) 50%, var(--ink)); }
 .badge-muted { background: var(--surface-sunken); color: var(--muted); }
 /* Unit headings are section markers, not metadata: make them read at a glance. */
 .badge-unit {

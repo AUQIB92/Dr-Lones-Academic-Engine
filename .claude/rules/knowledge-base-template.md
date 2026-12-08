@@ -54,12 +54,17 @@ lecture request conflicts with a rule here, follow the rule and say so in one li
 2. Read §5 (lecture progression) — reuse prior notation, examples, and figures
    instead of inventing parallel ones; never re-derive something already built.
 3. Read §7 (misconceptions) and §9 (anti-patterns) before drafting explanations.
-4. Cite textbooks only per §1's verification protocol.
+4. Read §12 (visual grammar) before drawing any figure — it names the approved
+   picture per concept class, so a new lecture reuses a figure instead of
+   inventing a parallel one.
+5. Cite textbooks only per §1's verification protocol.
 
 **After a lecture is finalized (same session, not "later"):**
 - Append one row to §5; add any new symbol to §3, new rule to §2.
 - Add any misconception surfaced in class to §7; any mistake made while drafting
   to §9 — the correction, not the apology.
+- Add a row to §12 when the lecture introduced a concept class with no approved
+  figure, or promoted a one-off diagram into the course's figure for that class.
 - Update frontmatter `last_updated`, `lectures_recorded`, `kb_version`.
 
 **Write rules.**
@@ -114,7 +119,7 @@ aren't confused when they read the text.
      "cycle counts"). "Status" ∈ active | superseded by NOT-xx | book-divergent.
      Changing an active rule mid-course is expensive: if you must, mark the old
      row superseded, add the new row, and list every lecture needing a fix in
-     §12. Never silently switch. -->
+     §13. Never silently switch. -->
 
 ---
 
@@ -237,7 +242,46 @@ aren't confused when they read the text.
 
 ---
 
-## 12. Open Items & Change Log
+## 12. Visual Grammar
+
+One approved picture per concept class, so every lecture reuses the course's
+figure instead of inventing a parallel one. `/create-lecture` reads this before
+Phase 2 and `/redesign-lecture` reads it before replacing prose with a diagram.
+Fill 3–5 rows on the course's first lecture; add a row when a new concept class
+appears.
+
+| Concept class | Approved figure | Do not use | First used |
+|---|---|---|---|
+| e.g. state machine | labelled state map with directional transitions | a bulleted list of the states | LEC-?? |
+| e.g. schedule / timeline | bars on a shared time axis with arrival markers | a table of numbers as the only visual | LEC-?? |
+| e.g. algorithm trace | before/after structure per step (`/trace-execution`) | prose describing the mutation | LEC-?? |
+| e.g. architecture / data path | block diagram with labelled buses and control lines | a paragraph naming the components | LEC-?? |
+| e.g. protocol exchange | two-lane message sequence diagram | prose saying "it sends" | LEC-?? |
+
+The presentation floor — frame budget, prose budget, claim titles, the
+`\footnotesize` label floor, and `lstlisting[style=cs]` — is defined once in
+`/create-lecture` constraints 12–19. This section records only what is specific
+to figures; it does not restate the floor.
+
+Rules that apply to every figure:
+
+1. **One message per figure.** If a picture needs a paragraph to explain what to
+   look at, it is two pictures.
+2. **A figure must carry the argument** — removing the prose should leave the
+   idea legible; an icon beside a bullet is decoration.
+3. **Arrow semantics are fixed:** solid `cs-arrow` = control/data flow, gold
+   `cs-flow` = the step under discussion, dashed `neutral` = blocked or
+   counterfactual.
+4. **Colour carries meaning, never decoration:** blue = the structure itself,
+   gold = the operation being taught on this slide, green = success/safe,
+   red = the failure being prevented.
+
+<!-- Course-specific examples belong in the rows above, not in this rules list.
+     Keep the rules generic so every course inherits the same presentation floor. -->
+
+---
+
+## 13. Open Items & Change Log
 
 | Date | KB ver. | Change | Follow-up needed |
 |------|---------|--------|------------------|
