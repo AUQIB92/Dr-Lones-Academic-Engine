@@ -195,6 +195,34 @@ paths:
 | Thread one worked example across each unit (e.g. a 3-process workload through FCFS→SJF→RR→MLFQ; a reference string through FIFO→OPT→LRU→Clock) so trade-offs are quantitative, not adjectives | Cost/speed and correctness trade-offs are the recurring theme of OS content | Units I-IV |
 | Plain language first, then GATE-level escalation | Students need a low-friction entry point before exam rigor. Each idea starts with the smallest concrete example, then a full trace, then a GATE/UG exam variant; simplicity never removes correctness or edge cases (INV-13) | All units (from Lecture 10 onward) |
 
+## Visual Grammar
+
+House rules for diagrams in CS502 decks. They exist because "add a picture" produces decoration unless each concept class has an agreed picture.
+
+| Concept class | Approved figure | Do not use |
+|---|---|---|
+| Process states, schedulers | 5-state map with labelled transitions | a bulleted list of the five states |
+| Scheduling policy | Gantt bars on a shared time axis; arrival arrows below | a table of numbers as the only visual |
+| Bounded buffer | ring of slots with `in`/`out` pointers and a count badge | prose describing the pointers |
+| Semaphore blocking | two-lane "running / blocked queue" picture with the held lock shown | text saying "it blocks" |
+| Readers–writers | lane diagram: readers inside, writer queued, `rw_mutex` held | a table of read_count values alone |
+| Dining philosophers | table with forks between seats; circular-wait arrows when deadlocked | the code alone |
+| Monitor | box with active thread, entry queue, one queue per condition variable | a definition paragraph |
+| Condition variable | timeline: wait() moves the thread to the queue and releases the lock; signal() moves it back | prose |
+| Page tables / TLB / deadlock graph | use the `templates/tikz-snippets/` families | hand-drawn rectangles |
+
+The presentation floor — frame budget, prose budget, claim titles, the
+`\footnotesize` label floor, and `lstlisting[style=cs]` — is defined once in
+`/create-lecture` constraints 12–19. This section records only what is specific
+to figures; it does not restate the floor.
+
+Rules that apply to every figure:
+
+1. **One message per figure.** If a picture needs a paragraph to explain what to look at, it is two pictures.
+2. **Arrow semantics are fixed**: solid `cs-arrow` = control/data flow, gold `cs-flow` = the step under discussion, dashed `neutral` = blocked or counterfactual.
+3. **Colour carries meaning, never decoration**: blue = the structure itself, gold = the operation being taught on this slide, green = success/safe, red = the failure being prevented.
+4. **A figure must carry the argument** — removing the prose should leave the idea legible; an icon beside a bullet is decoration.
+
 ## Anti-Patterns (Don't Do This)
 
 | Anti-Pattern | What Happened | Correction |

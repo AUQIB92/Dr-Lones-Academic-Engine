@@ -185,6 +185,24 @@ paths:
 | Draw memory, don't describe it | Pointer bugs are spatial. A consistent memory diagram (stack down, heap up, arrows to nodes) reused across Weeks 1, 6, 7, 11 does more than any prose warning | Weeks 1, 6, 7, 11 |
 | Plain language first, then GATE-level escalation | Students need a low-friction entry point before exam rigor. Each idea starts with the smallest concrete example, then a full trace, then a GATE/UG exam variant; simplicity never removes correctness or edge cases (INV-13) | All weeks (from Week 12 onward) |
 
+## Visual Grammar
+
+The course's approved figure per concept class. The presentation floor (frame
+budget, prose budget, claim titles, label floor) is defined once in
+`/create-lecture` constraints 12–19; figure-specific rules are in
+`.claude/rules/knowledge-base-template.md` §12. This table records which
+picture CS301 uses.
+
+| Concept class | Approved figure | Do not use | First used |
+|---|---|---|---|
+| Linear structure (array / stack / queue) | memory-cell strip with index or pointer positions and the active end marked | an English description of "top" or "front" | Weeks 3–5 |
+| Linked structure | box-and-arrow node chain, with a before/after pair per pointer mutation (`/trace-execution`) | a single static chain when the operation moves pointers | Weeks 6–7 |
+| Tree / BST | node-link diagram with the traversal order annotated on the nodes | a list of visited keys as the only visual | Weeks 10–11 |
+| Graph / traversal | adjacency drawing with visited / frontier / tree-edge states distinguished | a table of adjacency entries alone | Week 12 |
+| Sorting trace | one array row per pass, moved elements highlighted, comparison counts in the margin | prose describing the swap | Week 8 |
+| Search trace | array with low/high/mid markers redrawn per step | prose saying "the midpoint moves" | Week 8 |
+| Growth-rate comparison | curves on shared axes with the crossover marked | a table of Big-O values as the only visual | Weeks 2, 9 |
+
 ## Anti-Patterns (Don't Do This)
 
 | Anti-Pattern | What Happened | Correction |

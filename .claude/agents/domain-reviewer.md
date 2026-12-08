@@ -68,6 +68,10 @@ When pseudocode, assembly, RTL, Verilog, or a worked numerical example appears o
 - [ ] Do variable names in code/RTL match the ones the surrounding theory/notation registry uses?
 - [ ] Does a worked numerical trace (e.g., an RTL microoperation sequence, a proof-by-example) actually **instantiate** the general procedure being taught, not a special case that hides a subtlety (e.g., an example that happens to avoid the addressing mode that would expose an edge case)?
 - [ ] Do stated cycle counts / control-step counts in a worked trace match what the design (single-bus vs. multi-bus, hardwired vs. microprogrammed) actually requires?
+- [ ] **Re-derive every number, including inherited ones.** Compute the arithmetic yourself before accepting it. A number copied from a previous version, another deck, or a paper is exactly where an error survives — a pilot deck inherited a "never terminates" claim for a run that provably terminates.
+- [ ] **Does the code match the figure, index for index?** When a diagram numbers resources (`fork[i]`, `channel[j]`, `P_i`) and the code indexes them, check that the same element is meant. A figure placing `F_i` between `P_i` and `P_{i+1}` while the code asks for `F_{i+1}` deadlocks a different way than the slide claims.
+- [ ] **For concurrent code, write down each process's acquisition order.** Two paths that take the same two locks in opposite orders (A-then-B vs B-then-A) deadlock on a multicore even when each line looks correct in isolation.
+- [ ] If a monitor or condition variable uses `if` rather than `while`, say why it is safe here (e.g., the signaller grants the state directly) — or flag it, because the deck's own rule says `while`.
 
 ---
 

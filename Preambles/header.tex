@@ -150,6 +150,49 @@
 \newcommand{\good}[1]{\textcolor{positive}{#1}}
 \newcommand{\bad}[1]{\textcolor{negative}{#1}}
 
+% -----------------------------------------------------------------------------
+% Code listings — one house style for every CS code slide.
+% Palette colours only (no syntax rainbow); frames using it must be [fragile].
+% Added for the slide-quality upgrade; purely additive.
+% -----------------------------------------------------------------------------
+\usepackage{listings}
+\lstdefinestyle{cs}{
+  language=C,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{primary-blue}\bfseries,
+  commentstyle=\color{neutral}\itshape,
+  stringstyle=\color{positive},
+  numbers=none,
+  frame=none,
+  backgroundcolor=\color{light-bg},
+  showstringspaces=false,
+  keepspaces=true,
+  columns=fullflexible,
+  breaklines=true,
+  breakatwhitespace=false,
+  xleftmargin=0pt,
+  xrightmargin=0pt,
+  aboveskip=0.25em,
+  belowskip=0.25em,
+}
+\lstset{style=cs}
+
+% Diagram label floor — a figure label is never smaller than \footnotesize.
+\newcommand{\dlabel}[1]{{\footnotesize #1}}
+
+% Reusable diagram styles — narrower variants of the dag-node family, so a
+% textbook figure does not have to hand-roll rectangles and font sizes.
+\tikzset{
+  cs-node/.style    = {draw=primary-blue, fill=light-bg, rounded corners=2pt,
+                       minimum width=1.2cm, minimum height=0.7cm, align=center,
+                       font=\footnotesize, inner sep=3pt},
+  cs-bar/.style     = {draw=primary-blue, fill=light-bg, minimum height=0.55cm},
+  cs-arrow/.style   = {-{Latex[length=1.6mm]}, thick, draw=jet},
+  cs-flow/.style    = {-{Latex[length=1.6mm]}, thick, draw=primary-gold},
+  cs-callout/.style = {draw=primary-gold, fill=primary-gold!12, rounded corners=2pt,
+                       align=center, font=\footnotesize, inner sep=4pt},
+}
+
 % Standout frame macro: full-bleed dark background for section transitions.
 % Beamer-only (uses \begin{frame}/\setbeamercolor/\usebeamerfont) -- do not
 % call from an article-class file (e.g. Notes/<CODE>/*-notes.tex). \muted,

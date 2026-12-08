@@ -14,6 +14,18 @@
 - [ ] Tests pass (if applicable)
 - [ ] Quality gates >= 80
 
+## Slide design (Beamer decks only)
+| Axis | Score /20 | Evidence |
+|---|---|---|
+| Back-of-room legibility | | |
+| Diagram-over-text | | |
+| One message per slide | | |
+| Technical correctness | | |
+| Cohort consistency | | |
+
+**Deck metrics** (`scripts/slide_metrics.py`): frames N | mean prose words N |
+diagram frames N | font-floor violations N | frame budget target N (±5%)
+
 ## Status
 MERGED
 

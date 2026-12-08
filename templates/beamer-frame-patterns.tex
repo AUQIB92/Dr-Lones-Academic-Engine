@@ -1,0 +1,107 @@
+% =============================================================================
+% templates/beamer-frame-patterns.tex
+%
+% Canonical frame shapes for the slide presentation floor
+% (/create-lecture constraints 12-19). Copy a shape into a lecture instead of
+% re-inventing it. Every shape here compiles against Preambles/header.tex and
+% uses only palette colours.
+%
+% What each shape demonstrates:
+%   1. Claim-title frame whose mechanism figure carries the argument
+%   2. Code in lstlisting[style=cs] inside a [fragile] frame
+%   3. Predict -> answer pair implemented as two frames (INV-6 bans overlays)
+%   4. Legibility floor inside a figure (\footnotesize / \dlabel, no \tiny)
+%
+% Compile as a smoke test:
+%   cd templates && TEXINPUTS=../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode beamer-frame-patterns.tex
+% =============================================================================
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{DEMO}
+
+\begin{document}
+
+% -----------------------------------------------------------------------------
+% 1. CLAIM TITLE + MECHANISM FIGURE
+% The title states the claim; the figure is the mechanism, not decoration.
+% -----------------------------------------------------------------------------
+\begin{frame}{The order of the waits decides whether it deadlocks}
+  \small
+  % Coordinate map (cm): A=(0,0), B=(2.6,0), Q=(5.2,0); nodes 2.2x0.8,
+  % gap 0.4 between A/B and B/Q; arrows leave the east anchor and enter west.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=2.2cm] (a) at (0,0)      {Take \texttt{mutex}};
+    \node[cs-node, minimum width=2.2cm] (b) at (2.6,0)    {Wait \texttt{full}};
+    \node[cs-node, minimum width=2.2cm] (q) at (5.2,0)    {Blocked};
+    \draw[cs-arrow] (a.east) -- (b.west);
+    \draw[cs-flow]  (b.east) -- (q.west);
+    \node[cs-callout, anchor=north] at (3.9,0.9)
+      {Holding \texttt{mutex} while waiting is the trap};
+  \end{tikzpicture}
+
+  \vspace{0.4em}
+  Two producers that take the same locks in opposite orders deadlock even
+  though each line is correct on its own.
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% 2. CODE LISTING
+% [fragile] is mandatory; style=cs is defined in Preambles/header.tex.
+% -----------------------------------------------------------------------------
+\begin{frame}[fragile]{A condition variable must be re-checked in a loop}
+  \small
+\begin{lstlisting}[style=cs]
+while (!ready) {
+    wait(cv);          /* releases the lock while blocked */
+}
+/* ready is now true: this thread owns the state it checked */
+\end{lstlisting}
+
+  \vspace{0.3em}
+  An \texttt{if} here would let a spurious wake-up through with the predicate
+  still false.
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% 3. PREDICT -> ANSWER PAIR
+% Two frames, never \pause. The second frame pays for itself by merging two
+% frames elsewhere when the frame budget is fixed.
+% -----------------------------------------------------------------------------
+\begin{frame}{Socratic Check: what happens if the waits are swapped?}
+  \small
+  Producer: \texttt{wait(empty); wait(mutex);} \quad
+  Consumer: \texttt{wait(full); wait(mutex);}
+
+  \vspace{0.6em}
+  With one full slot and one empty slot, does the first producer block before
+  or after it takes the mutex? Commit to an answer before the next frame.
+\end{frame}
+
+\begin{frame}{Answer: either order works --- one of them wastes a wake-up}
+  \small
+  Swapping the waits changes when a thread blocks, not whether progress is
+  possible. The failure a deck must prevent is the opposite order across
+  producer and consumer, which is a real deadlock.
+
+  \vspace{0.4em}
+  \muted{Page-cited source line goes here, e.g. Silberschatz et al., Ch.~6, p.~243.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% 4. LEGIBILITY FLOOR
+% \dlabel sets a diagram label at \footnotesize. \tiny and \scriptsize are banned.
+% -----------------------------------------------------------------------------
+\begin{frame}{A figure label at the floor is still readable from the back}
+  \small
+  % Coordinate map (cm): three bars 1.6 wide at x = 0, 2, 4; shared baseline y=0.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \foreach \x/\w/\lab in {0/1.4/{P1}, 1.8/1.0/{P2}, 3.0/1.6/{P3}} {
+      \draw[cs-bar, fill=light-bg] (\x,0) rectangle ++(\w,0.55);
+      \node at (\x+\w/2,0.275) {\dlabel{\lab}};
+    }
+    \draw[cs-arrow] (-0.2,0) -- (4.8,0);
+    \node[anchor=north] at (2.3,-0.1) {\dlabel{time $\rightarrow$}};
+  \end{tikzpicture}
+\end{frame}
+
+\end{document}

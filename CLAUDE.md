@@ -75,6 +75,9 @@ TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode file.tex
 # Quality score
 python scripts/quality_score.py Slides/CS401/file.tex
 
+# Slide density / presentation-floor metrics (frames, prose words, diagram frames, font floor)
+python scripts/slide_metrics.py Slides/CS401/file.tex
+
 # Palette sync (LaTeX ↔ SCSS)
 ./scripts/check-palette-sync.sh
 

@@ -361,7 +361,7 @@ This workflow is designed as a **single hub for an entire research program** —
 ## What's Included
 
 <details>
-<summary><strong>23 agents, 76 skills, 42 rules, 8 hooks</strong> (click to expand)</summary>
+<summary><strong>23 agents, 78 skills, 42 rules, 8 hooks</strong> (click to expand)</summary>
 
 ### Agents (`.claude/agents/`)
 
@@ -410,6 +410,8 @@ This workflow is designed as a **single hub for an entire research program** —
 | `/validate-bib` | Cross-reference citations against bibliography |
 | `/devils-advocate` | Challenge design decisions before committing |
 | `/create-lecture` | Full lecture creation workflow |
+| `/redesign-lecture` | Rebuild an existing deck in place: same count, less prose, more diagrams |
+| `/build-talk-deck` | Event talk deck as Beamer PDF from locked copy + poster/brand |
 | `/commit` | Stage, commit, create PR, and merge to main |
 | `/lit-review` | Literature search, synthesis, and gap identification |
 | `/research-ideation` | Generate research questions and empirical strategies |

@@ -18,7 +18,7 @@
 # =============================================================================
 
 course: CS502
-last_updated: 2026-10-17
+last_updated: 2026-12-07
 
 recommended_sources:
   - name: "Neso Academy — Operating Systems"
@@ -39,15 +39,78 @@ units:
     title: "Introduction to Operating Systems & Process Management"
     videos: []
     lectures:
-      "01": { title: "Introduction to OS: Functions, Evolution, Structure, Services, System Calls", videos: [] }
-      "02": { title: "Operating-System Operations and System Protection", videos: [] }
-      "03": { title: "System Calls: Mechanics, Parameter Passing, and Types", videos: [] }
-      "04": { title: "System Programs and Operating-System Structures", videos: [] }
-      "05": { title: "Process Concept and the Process Control Block", videos: [] }
-      "06": { title: "Process State Diagram, Schedulers, and Context Switch", videos: [] }
-      "07": { title: "Operations on Processes: Creation, Termination, fork/exec", videos: [] }
-      "08": { title: "CPU Scheduling: Concepts, Criteria, FCFS and SJF", videos: [] }
-      "09": { title: "Priority, Round Robin, Multilevel Queues, Multiprocessor Scheduling", videos: [] }
+      "01":
+        title: "Introduction to OS: Functions, Evolution, Structure, Services, System Calls"
+        videos:
+          - title: "What Happens in the 20 Seconds Before Your Computer Starts?"
+            youtube_id: "MErTdF8WZfE"
+            url: "https://youtu.be/MErTdF8WZfE"
+            lang: "English"
+            note: "Lecture 1 of the Unit I series."
+      "02":
+        title: "Operating-System Operations and System Protection"
+        videos:
+          - title: "Who Really Controls Your CPU? Interrupts, Timers and the Kernel"
+            youtube_id: "3rGn1wF1LhI"
+            url: "https://youtu.be/3rGn1wF1LhI"
+            lang: "English"
+            note: "Lecture 2 of the Unit I series."
+      "03":
+        title: "System Calls: Mechanics, Parameter Passing, and Types"
+        videos:
+          - title: "What Really Happens When You Call write()? The Journey of a System Call"
+            youtube_id: "iV1NtwDMPso"
+            url: "https://youtu.be/iV1NtwDMPso"
+            lang: "English"
+            note: "Lecture 3 of the Unit I series."
+      "04":
+        title: "System Programs and Operating-System Structures"
+        videos:
+          - title: "Where Does a Driver Bug Land? Five Ways to Build an OS"
+            youtube_id: "qmZGbOvsjos"
+            url: "https://youtu.be/qmZGbOvsjos"
+            lang: "English"
+            note: "Lecture 4 of the Unit I series."
+      "05":
+        title: "Process Concept and the Process Control Block"
+        videos:
+          - title: "One File, Two Processes: What Is a Process, Really?"
+            youtube_id: "4Stj7ut7FIs"
+            url: "https://youtu.be/4Stj7ut7FIs"
+            lang: "English"
+            note: "Lecture 5 of the Unit I series."
+      "06":
+        title: "Process State Diagram, Schedulers, and Context Switch"
+        videos:
+          - title: "One CPU, Three Programs: How Processes Wait, Run and Switch"
+            youtube_id: "4WWNLsaS6kc"
+            url: "https://youtu.be/4WWNLsaS6kc"
+            lang: "English"
+            note: "Lecture 6 of the Unit I series."
+      "07":
+        title: "Operations on Processes: Creation, Termination, fork/exec"
+        videos:
+          - title: "One Call, Two Returns: fork, exec, wait, Zombies and Orphans"
+            youtube_id: "T3mIx4yQm90"
+            url: "https://youtu.be/T3mIx4yQm90"
+            lang: "English"
+            note: "Lecture 7 of the Unit I series."
+      "08":
+        title: "CPU Scheduling: Concepts, Criteria, FCFS and SJF"
+        videos:
+          - title: "FCFS, SJF, SRTF, and the Convoy Effect in CPU Scheduling"
+            youtube_id: "yXoy7wQ3Qes"
+            url: "https://youtu.be/yXoy7wQ3Qes"
+            lang: "English"
+            note: "Lecture 8 of the Unit I series."
+      "09":
+        title: "Priority, Round Robin, Multilevel Queues, Multiprocessor Scheduling"
+        videos:
+          - title: "Priority, Round Robin, and MLFQ CPU Scheduling"
+            youtube_id: "0EZGeA8kocQ"
+            url: "https://youtu.be/0EZGeA8kocQ"
+            lang: "English"
+            note: "Lecture 9 of the Unit I series."
   "II":
     title: "Concurrent Processes & Deadlock"
     videos: []
