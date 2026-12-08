@@ -1,0 +1,113 @@
+% =============================================================================
+% CompetitiveExam/CS502/20-io-hardware-techniques-questions.tex
+% Competitive Exam Practice 20: I/O Hardware and I/O Techniques
+%
+% Student-facing --- NO answers. Answer key: 20-io-hardware-techniques-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/20-io-hardware-techniques.tex and
+% Notes/CS502/20-io-hardware-techniques-notes.tex.
+%
+% Every numerical answer is re-derived from the stated model:
+%   Q2: 1024 words * 300 ns = 307.2 us.          Q3: 8192/4 = 2048.
+%   Q4: 1024 * 700 ns = 716.8 us.                Q6: 4 B / 700 ns = 5.71 MB/s.
+%   Q7: 1024 * 100 ns = 102.4 us.                Q9: 4 * 4 B = 16 B.
+%   Q10: 102.4 / 204.8 = 50%.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 20-io-hardware-techniques-questions.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{20.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 20: I/O Hardware and I/O Techniques\\
+  \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT =
+Numerical Answer Type. \emph{All questions are original, written in the GATE
+pattern; none is claimed to be a past-year question.}
+
+\noindent Unless stated otherwise, every bus or memory access costs 100 ns,
+entering and leaving an interrupt handler costs 500 ns, the controller sustains
+20 MB/s, and its data register is 4 bytes wide.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+driver reads the STATUS register before writing to DATA because:
+\begin{enumerate}
+  \item[(A)] STATUS holds the address of the next word to be written
+  \item[(B)] DATA is a single-word register, so a second write before the first
+        is taken would destroy it
+  \item[(C)] the bus forbids two writes in consecutive cycles
+  \item[(D)] reading STATUS refreshes the DATA register
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} One
+4 KB block is moved by polling with a 4-byte data register. The total processor
+time, in $\mu$s, is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} The
+same machine polls one 8 KB block. The number of STATUS reads performed is
+\underline{\hspace{2cm}}.
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} One
+4 KB block is moved with one interrupt per word. The total processor time, in
+$\mu$s, is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+maskable interrupt is one that:
+\begin{enumerate}
+  \item[(A)] cannot be recognised while a handler is running
+  \item[(B)] can be deferred by the processor, typically because it is disabled
+        in a critical section
+  \item[(C)] has no entry in the vector table
+  \item[(D)] is raised only by software
+\end{enumerate}
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} With
+one interrupt per 4-byte word, the fastest device rate at which the processor can
+still keep up is \underline{\hspace{1.4cm}} MB/s (one decimal place).
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} A
+4 KB block is moved by DMA, one 4-byte word per bus cycle. The bus time taken
+from other masters, in $\mu$s, is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+controller with four 4-byte registers is memory-mapped at base
+\texttt{0xFE00\_0000}. A store to \texttt{0xFE00\_0010}:
+\begin{enumerate}
+  \item[(A)] writes DATA a second time
+  \item[(B)] writes COUNT
+  \item[(C)] is not decoded by this controller, because it lies outside the
+        16-byte window
+  \item[(D)] traps as an illegal instruction
+\end{enumerate}
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} For
+the controller above, the number of bytes of physical address space that must be
+reserved for it is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+DMA controller must be able to win bus arbitration because:
+\begin{enumerate}
+  \item[(A)] it has to interrupt the processor before each word
+  \item[(B)] it becomes a bus master and moves words itself, so it must be
+        granted the bus before it can write memory
+  \item[(C)] it needs to read the processor's registers
+  \item[(D)] otherwise the processor would poll the device instead
+\end{enumerate}
+\end{enumerate}
+
+\end{document}

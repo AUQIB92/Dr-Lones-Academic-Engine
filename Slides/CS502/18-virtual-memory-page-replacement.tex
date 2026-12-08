@@ -1,0 +1,546 @@
+% =============================================================================
+% 18-virtual-memory-page-replacement.tex - Lecture 18:
+% Virtual Memory and Page Replacement
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit III (5-lecture format). Covers syllabus lecture(s) 26--27.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. - Ch. 9 §9.1-9.4 (pp. 357-382): virtual memory p.357, demand paging
+%   p.361, page-fault handling p.364, copy-on-write p.367, replacement p.369,
+%   FIFO p.371, Optimal and Belady's anomaly p.374, LRU p.375.
+%   Stallings, Operating Systems: Internals and Design Principles, 6th ed. -
+%   Ch. 8 §8.1-8.2 (demand paging p.366; replacement policies p.368).
+%   Bovet & Cesati, Understanding the Linux Kernel, 3rd ed. - Ch. 9.
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Numbers: reference string 7,0,1,2,0,3,0,4,2,3,0,3,2,1,2,0,1,7,0,1 at 3 frames
+%   -> FIFO 15 faults, OPT 9, LRU 12. Same string at 4 frames, FIFO -> 10.
+%   Belady string 1,2,3,4,1,2,5,1,2,3,4,5 -> FIFO 9 faults at 3 frames,
+%   10 faults at 4 frames (10 at 5); LRU 10, 8, 8 (stack algorithm).
+%   EAT: ma = 200 ns, fault service = 8 ms.
+%
+% Compile with: /compile-latex CS502/18-virtual-memory-page-replacement
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS502}
+
+\title{Virtual Memory and Page Replacement}
+\subtitle{Lecture 18 --- Unit III, Lecture 4 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date{}
+
+\begin{document}
+
+\frame{\titlepage}
+
+\begin{frame}{Paging gave each process a map, not extra memory}
+  \small
+  \begin{itemize}
+    \item Lectures 16--17: the page table maps page $p$ to frame $f$, fast via
+      the TLB.
+    \item But the map had to be \key{complete}: every page needed its own frame.
+    \item So a 1 GB program could not run on the 256 MB machine.
+    \item Today: let an entry say \bad{not here}, and load pages on demand.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Roadmap: one bit buys an address space bigger than memory}
+  \small
+  \begin{enumerate}
+    \item Virtual memory and demand paging: the valid--invalid bit.
+    \item The page-fault handler, and what a fault costs.
+    \item Copy-on-write: share pages until someone writes.
+    \item FIFO, OPT and LRU on one reference string.
+    \item Belady's anomaly: more frames, more faults.
+  \end{enumerate}
+  \muted{Silberschatz et al., Ch.~9 \S9.1--9.4 (pp.~357--382).}
+\end{frame}
+
+\transitionslide{A page-table entry has spare bits. Spend one on ``not here'' and physical memory stops being the limit.}
+
+% =============================================================================
+% ACT 1 --- VIRTUAL MEMORY, DEMAND PAGING, FAULTS
+% =============================================================================
+\section{Virtual Memory and Demand Paging}
+
+\begin{frame}{Virtual memory separates the address used from the frame that holds it}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      The \key{logical address space} is what the program sees; frames are what
+      exist.
+      \begin{itemize}
+        \item $2^{32}$ bytes at 4 KB pages: $2^{20}=1{,}048{,}576$ pages.
+        \item 256 MB of RAM: $2^{28}/2^{12}=2^{16}=65{,}536$ frames.
+        \item Only resident pages hold a frame.
+      \end{itemize}
+      \muted{Silberschatz et al., Ch.~9 \S9.1, p.~357.}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      % Coordinate map (cm): logical stack x=0, y = 2.0, 1.35, 0.7, 0.05,
+      % -0.6; frame stack x=4.25, y = 1.35, 0.7, 0.05; boxes 2.0x0.5.
+      \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+        \node[cs-node, minimum width=2.0cm, minimum height=0.5cm] (p0) at (0,2.0) {page 0};
+        \node[cs-node, draw=neutral, fill=white, text=neutral,
+              minimum width=2.0cm, minimum height=0.5cm] (p1) at (0,1.35) {page 1};
+        \node[cs-node, minimum width=2.0cm, minimum height=0.5cm] (p2) at (0,0.7) {page 2};
+        \node[cs-node, draw=neutral, fill=white, text=neutral,
+              minimum width=2.0cm, minimum height=0.5cm] (p3) at (0,0.05) {page 3};
+        \node[cs-node, minimum width=2.0cm, minimum height=0.5cm] (p4) at (0,-0.6) {page 4};
+        \node[cs-node, minimum width=1.85cm, minimum height=0.5cm] (f0) at (4.25,1.35) {frame 12};
+        \node[cs-node, minimum width=1.85cm, minimum height=0.5cm] (f1) at (4.25,0.7) {frame 7};
+        \node[cs-node, minimum width=1.85cm, minimum height=0.5cm] (f2) at (4.25,0.05) {frame 3};
+        \draw[cs-arrow] (p0.east) -- (f0.west);
+        \draw[cs-arrow] (p2.east) -- (f1.west);
+        \draw[cs-arrow] (p4.east) -- (f2.west);
+        \node[anchor=north] at (0,-1.15) {\dlabel{logical pages}};
+        \node[anchor=north] at (4.25,-1.15) {\dlabel{frames}};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Demand paging loads a page at first touch, so start-up needs almost nothing}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      A \key{demand paging} system loads a page only when it is referenced;
+      \key{pure demand paging} starts with none resident.
+      \begin{itemize}
+        \item One bit per entry: the \key{valid--invalid bit}.
+        \item $v=1$: the frame number is real.
+        \item $v=0$: on disk, or illegal.
+      \end{itemize}
+      Locality is what makes it work.
+      \muted{Silberschatz et al., Ch.~9 \S9.2, p.~361.}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \centering
+      % Coordinate map (cm): page-table rows x=0 at y = 1.4, 0.6, -0.2;
+      % targets at x=3.9; boxes 2.3 and 1.9 wide.
+      \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+        \node[cs-node, minimum width=2.3cm, minimum height=0.6cm] (e0) at (0,1.4) {page 0: $v=1$};
+        \node[cs-node, draw=neutral, fill=white, text=neutral,
+              minimum width=2.3cm, minimum height=0.6cm] (e1) at (0,0.6) {page 1: $v=0$};
+        \node[cs-node, minimum width=2.3cm, minimum height=0.6cm] (e2) at (0,-0.2) {page 2: $v=1$};
+        \node[cs-node, minimum width=1.9cm, minimum height=0.6cm] (g0) at (3.9,1.4) {frame 5};
+        \node[cs-node, draw=neutral, fill=white, text=neutral,
+              minimum width=1.9cm, minimum height=0.6cm] (g1) at (3.9,0.6) {disk 9};
+        \node[cs-node, minimum width=1.9cm, minimum height=0.6cm] (g2) at (3.9,-0.2) {frame 2};
+        \draw[cs-arrow] (e0.east) -- (g0.west);
+        \draw[cs-arrow, dashed, draw=neutral] (e1.east) -- (g1.west);
+        \draw[cs-arrow] (e2.east) -- (g2.west);
+        \node[cs-callout, text width=4.6cm] at (1.9,-1.25)
+          {$v=0$: a touch of page 1 traps};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A fault is a trap, and the handler turns it into an ordinary access}
+  \small
+  \centering
+  % Coordinate map (cm): two rows of four boxes, x = 0, 2.9, 5.8, 8.7;
+  % row 1 y = 1.0, row 2 y = -0.5; boxes 2.5x0.95.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=2.9cm, minimum height=0.95cm] (s1) at (0,1.0) {1 trap to kernel};
+    \node[cs-node, minimum width=2.9cm, minimum height=0.95cm] (s2) at (3.1,1.0) {2 save registers};
+    \node[cs-node, minimum width=2.9cm, minimum height=0.95cm] (s3) at (6.2,1.0) {3 validate address};
+    \node[cs-node, minimum width=2.9cm, minimum height=0.95cm] (s4) at (9.3,1.0) {4 find on disk};
+    \node[cs-node, minimum width=2.9cm, minimum height=0.95cm] (s5) at (9.3,-0.5) {5 find or evict};
+    \node[cs-node, minimum width=2.9cm, minimum height=0.95cm] (s6) at (6.2,-0.5) {6 read page in};
+    \node[cs-node, minimum width=2.9cm, minimum height=0.95cm] (s7) at (3.1,-0.5) {7 update PTE};
+    \node[cs-node, minimum width=2.9cm, minimum height=0.95cm] (s8) at (0,-0.5) {8 restart instruction};
+    \draw[cs-arrow] (s1.east) -- (s2.west);
+    \draw[cs-arrow] (s2.east) -- (s3.west);
+    \draw[cs-arrow] (s3.east) -- (s4.west);
+    \draw[cs-flow] (s4.south) -- (s5.north);
+    \draw[cs-arrow] (s5.west) -- (s6.east);
+    \draw[cs-arrow] (s6.west) -- (s7.east);
+    \draw[cs-flow] (s7.west) -- (s8.east);
+    \node[cs-callout, minimum width=6.2cm] at (4.65,-1.55)
+      {step 5 is the only hard one: with no free frame, something must leave};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  \muted{Steps 2 and 8 are why it is a trap: the state is saved and the faulting
+  instruction re-executed. Handler code is pinned so it cannot fault itself.
+  Silberschatz et al., Ch.~9 \S9.2, p.~364.}
+\end{frame}
+
+\begin{frame}{One fault in a thousand costs forty-one memory accesses}
+  \small
+  \[
+    \mathrm{EAT} = (1-p)\cdot ma + p\cdot(\text{fault service time})
+  \]
+  With $ma=200$\,ns and a fault service time of 8\,ms:
+  \[
+    p=10^{-3}:\quad 0.999(200)+0.001(8\times10^{6}) = 8199.8\ \mathrm{ns}
+      \approx 8.2\ \mu\mathrm{s}\ (41\times)
+  \]
+  A 10\% slowdown needs $p\cdot8\times10^{6}\le 20$\,ns, i.e.\
+  $p\le 2.5\times10^{-6}$: one fault per 400{,}000 accesses.
+  \muted{Silberschatz et al., Ch.~9 \S9.2, pp.~361--369.}
+\end{frame}
+
+\begin{frame}{Socratic Check: is one fault in 10,000 accesses rare?}
+  \small
+  A process faults once every 10{,}000 accesses. An access costs 200 ns; a
+  fault costs 8 ms. Your teammate calls a 0.01\% fault rate negligible.
+  \vspace{0.6em}
+
+  Is the program near full speed? Commit to a slowdown factor.
+\end{frame}
+
+\begin{frame}{Answer: no --- that rate costs a factor of five}
+  \small
+  \[
+    \mathrm{EAT} = 0.9999(200) + 0.0001(8\times10^{6}) = 999.98\ \mathrm{ns}
+  \]
+  Five times slower, not 0.01\% slower. The 10\% budget is
+  $p\le 2.5\times10^{-6}$, about one fault per 400{,}000 accesses. Reaching it
+  is the job of the replacement policy.
+\end{frame}
+
+\begin{frame}{Copy-on-write defers the copy until a page is actually written}
+  \small
+  After \texttt{fork}, parent and child share every page, read-only in both page
+  tables. A write traps; the kernel copies \emph{that} page and makes both
+  writable. Pages never written are never copied.
+
+  \vspace{0.3em}
+  \centering
+  % Coordinate map (cm): panel A x 0-3.6, panel B x 6.1-9.0; divider x=5.0;
+  % table boxes 1.5x0.55, frame boxes 2.0x0.8.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=south] at (1.5,1.9) {\dlabel{before the write}};
+    \node[cs-node, minimum width=1.5cm, minimum height=0.55cm] (pa) at (0,0.7) {parent};
+    \node[cs-node, minimum width=1.5cm, minimum height=0.55cm] (ca) at (0,-0.1) {child};
+    \node[cs-node, minimum width=2.0cm, minimum height=0.8cm] (fa) at (3.0,0.3)
+      {frame 12\\ \dlabel{r--, shared}};
+    \draw[cs-arrow] (pa.east) -- (fa.west);
+    \draw[cs-arrow] (ca.east) -- (fa.west);
+    \draw[neutral, thick] (5.0,2.0) -- (5.0,-0.5);
+    \node[anchor=south] at (7.9,1.9) {\dlabel{after the child writes}};
+    \node[cs-node, minimum width=1.5cm, minimum height=0.55cm] (pb) at (6.1,0.7) {parent};
+    \node[cs-node, minimum width=1.5cm, minimum height=0.55cm] (cb) at (6.1,-0.1) {child};
+    \node[cs-node, minimum width=2.0cm, minimum height=0.7cm] (fb) at (9.0,0.8)
+      {frame 12\\ \dlabel{rw}};
+    \node[cs-node, draw=primary-gold, minimum width=2.0cm, minimum height=0.7cm]
+      (fc) at (9.0,-0.25) {frame 14\\ \dlabel{the copy}};
+    \draw[cs-arrow] (pb.east) -- (fb.west);
+    \draw[cs-flow] (cb.east) -- (fc.west);
+  \end{tikzpicture}
+
+  \vspace{0.1em}
+  \raggedright
+  \muted{Silberschatz et al., Ch.~9 \S9.3, p.~367.}
+\end{frame}
+
+\transitionslide{Demand paging makes a fault normal. So the question is no longer whether we fault, but which page we throw out.}
+
+% =============================================================================
+% ACT 2 --- PAGE REPLACEMENT
+% =============================================================================
+\section{Page Replacement}
+
+\begin{frame}{With every frame in use, a fault becomes a choice of victim}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      The handler's step 5 needs a free frame. When the free list is empty, a
+      \key{replacement algorithm} names a victim:
+      \begin{enumerate}
+        \item locate the page on disk;
+        \item pick a victim;
+        \item write it back only if dirty;
+        \item read the page in;
+        \item update tables; restart.
+      \end{enumerate}
+      \muted{Silberschatz et al., Ch.~9 \S9.4, p.~369.}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      % Coordinate map (cm): four frame boxes 1.35 wide at x = 0, 1.55, 3.1,
+      % 4.65, y = 0.9, height 0.95; victim is the second box.
+      \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+        \node[cs-node, minimum width=1.35cm, minimum height=0.95cm] (b1) at (0,0.9)
+          {p7\\ \dlabel{r1 m0}};
+        \node[cs-node, draw=primary-gold, line width=1.1pt,
+              minimum width=1.35cm, minimum height=0.95cm] (b2) at (1.55,0.9)
+          {p3\\ \dlabel{r1 m1}};
+        \node[cs-node, minimum width=1.35cm, minimum height=0.95cm] (b3) at (3.1,0.9)
+          {p0\\ \dlabel{r0 m0}};
+        \node[cs-node, minimum width=1.35cm, minimum height=0.95cm] (b4) at (4.65,0.9)
+          {p4\\ \dlabel{r0 m1}};
+        \draw[cs-flow] (b2.south) -- ++(0,-0.55)
+          node[below] {\dlabel{write back, then read p9}};
+        \node[cs-callout, text width=4.4cm] at (2.3,-1.6)
+          {clean: no I/O; dirty: one write};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A reference string plus a frame count turns a policy into a number}
+  \small
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4.2pt}
+  \begin{tabular}{c|cccccccccccccccccccc}
+    \textbf{ref} & 1&2&3&4&5&6&7&8&9&10&11&12&13&14&15&16&17&18&19&20 \\ \hline
+    page & 7&0&1&2&0&3&0&4&2&3&0&3&2&1&2&0&1&7&0&1
+  \end{tabular}
+
+  \vspace{0.8em}
+  \raggedright
+  Six distinct pages over twenty references, three frames. A
+  \key{reference string} lists the pages a run touched; faults are counted,
+  hits are free. It is an evaluation device: it hides locality and depends on
+  the frame count.
+  \muted{Silberschatz et al., Ch.~9 \S9.4, p.~371.}
+\end{frame}
+
+\begin{frame}{FIFO evicts the oldest arrival, so a hot page can leave}
+  \small
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4.2pt}
+  \renewcommand{\arraystretch}{1.0}
+  \begin{tabular}{c|cccccccccccccccccccc}
+    \textbf{ref} & 7&0&1&2&0&3&0&4&2&3&0&3&2&1&2&0&1&7&0&1 \\ \hline
+    $q_1$ (next out) & 7&7&7&0&0&1&2&3&0&4&2&2&2&3&0&0&0&1&2&7 \\
+    $q_2$ & --&0&0&1&1&2&3&0&4&2&3&3&3&0&1&1&1&2&7&0 \\
+    $q_3$ (newest) & --&--&1&2&2&3&0&4&2&3&0&0&0&1&2&2&2&7&0&1 \\ \hline
+    fault? & \bad{F}&\bad{F}&\bad{F}&\bad{F}&$\cdot$&\bad{F}&\bad{F}&\bad{F}&
+      \bad{F}&\bad{F}&\bad{F}&$\cdot$&$\cdot$&\bad{F}&\bad{F}&$\cdot$&
+      $\cdot$&\bad{F}&\bad{F}&\bad{F}
+  \end{tabular}
+
+  \vspace{0.45em}
+  \raggedright
+  \good{15 faults}. FIFO needs no bits and no per-access work, but evicts by
+  arrival order: page 0 leaves at reference 6 and is wanted again at 7.
+  \muted{Silberschatz et al., Ch.~9 \S9.4, p.~371.}
+\end{frame}
+
+\begin{frame}{OPT evicts the page whose next use is farthest away}
+  \small
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4.2pt}
+  \renewcommand{\arraystretch}{1.0}
+  \begin{tabular}{c|cccccccccccccccccccc}
+    \textbf{ref} & 7&0&1&2&0&3&0&4&2&3&0&3&2&1&2&0&1&7&0&1 \\ \hline
+    slot 1 & 7&0&0&0&0&0&0&2&2&2&0&0&0&0&0&0&0&0&0&0 \\
+    slot 2 & --&7&1&1&1&2&2&3&3&3&2&2&2&1&1&1&1&1&1&1 \\
+    slot 3 & --&--&7&2&2&3&3&4&4&4&3&3&3&2&2&2&2&7&7&7 \\ \hline
+    fault? & \bad{F}&\bad{F}&\bad{F}&\bad{F}&$\cdot$&\bad{F}&$\cdot$&\bad{F}&
+      $\cdot$&$\cdot$&\bad{F}&$\cdot$&$\cdot$&\bad{F}&$\cdot$&$\cdot$&
+      $\cdot$&\bad{F}&$\cdot$&$\cdot$
+  \end{tabular}
+
+  \vspace{0.45em}
+  \raggedright
+  \good{9 faults}, the minimum here: six distinct pages must each fault once.
+  At reference 6, page 1 is next used at 14, so 1 goes. OPT needs the future:
+  a benchmark, never an implementation.
+  \muted{Silberschatz et al., Ch.~9 \S9.4, p.~374.}
+\end{frame}
+
+\begin{frame}{LRU evicts the least recently used page and lands between the two}
+  \small
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4.2pt}
+  \renewcommand{\arraystretch}{1.0}
+  \begin{tabular}{c|cccccccccccccccccccc}
+    \textbf{ref} & 7&0&1&2&0&3&0&4&2&3&0&3&2&1&2&0&1&7&0&1 \\ \hline
+    least recent & 7&7&7&0&1&2&2&3&0&4&2&2&0&3&3&1&2&0&1&7 \\
+    middle & --&0&0&1&2&0&3&0&4&2&3&0&3&2&1&2&0&1&7&0 \\
+    most recent & --&--&1&2&0&3&0&4&2&3&0&3&2&1&2&0&1&7&0&1 \\ \hline
+    fault? & \bad{F}&\bad{F}&\bad{F}&\bad{F}&$\cdot$&\bad{F}&$\cdot$&\bad{F}&
+      \bad{F}&\bad{F}&\bad{F}&$\cdot$&$\cdot$&\bad{F}&$\cdot$&\bad{F}&
+      $\cdot$&\bad{F}&$\cdot$&$\cdot$
+  \end{tabular}
+
+  \vspace{0.45em}
+  \raggedright
+  \good{12 faults}: better than FIFO, worse than OPT. A hit moves the page to
+  the most-recent end, work FIFO skips. Real hardware would need a counter or
+  stack per access, so LRU is approximated (Lecture 19).
+  \muted{Silberschatz et al., Ch.~9 \S9.4, p.~375.}
+\end{frame}
+
+\begin{frame}{Same twenty references: FIFO 15, LRU 12, OPT 9}
+  \small
+  \centering
+  % Coordinate map (cm): bars 0.5 cm per fault from x=0; y0 = 0.2, -0.75,
+  % -1.7; height 0.5; axis at y = -2.4 with ticks every 2.5 cm.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \foreach \i/\algo/\f in {1/FIFO/15, 2/LRU/12, 3/OPT/9} {
+      \draw[cs-bar, fill=light-bg] (0,{0.2-0.95*(\i-1)})
+        rectangle ({0.5*\f},{0.7-0.95*(\i-1)});
+      \node[anchor=east] at (-0.15,{0.45-0.95*(\i-1)}) {\algo};
+      \node[anchor=west] at ({0.5*\f+0.12},{0.45-0.95*(\i-1)}) {\f};
+    }
+    \draw[cs-arrow] (-0.1,-2.4) -- (10.7,-2.4);
+    \foreach \t in {0,2.5,5,7.5,10} {
+      \draw[jet] (\t,-2.4) -- (\t,-2.55);
+      \node[anchor=north] at (\t,-2.6)
+        {\dlabel{\pgfmathparse{int(2*\t)}\pgfmathresult}};
+    }
+    \draw[neutral, dashed] (10,-2.4) -- (10,0.9);
+    \node[anchor=south, text=neutral] at (10,0.9) {\dlabel{20 references, no reuse}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  \raggedright
+  Every fault costs a disk read, so FIFO's six extra faults are six extra I/O
+  operations on the same twenty references. That is the case for a better
+  policy.
+\end{frame}
+
+\begin{frame}{Four frames instead of three: FIFO drops from 15 faults to 10}
+  \small
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4.2pt}
+  \renewcommand{\arraystretch}{1.0}
+  \begin{tabular}{c|cccccccccccccccccccc}
+    \textbf{ref} & 7&0&1&2&0&3&0&4&2&3&0&3&2&1&2&0&1&7&0&1 \\ \hline
+    $q_1$ & 7&7&7&7&7&0&0&1&1&1&2&2&2&3&4&4&4&0&0&0 \\
+    $q_2$ & --&0&0&0&0&1&1&2&2&2&3&3&3&4&0&0&0&1&1&1 \\
+    $q_3$ & --&--&1&1&1&2&2&3&3&3&4&4&4&0&1&1&1&2&2&2 \\
+    $q_4$ & --&--&--&2&2&3&3&4&4&4&0&0&0&1&2&2&2&7&7&7 \\ \hline
+    fault? & \bad{F}&\bad{F}&\bad{F}&\bad{F}&$\cdot$&\bad{F}&$\cdot$&\bad{F}&
+      $\cdot$&$\cdot$&\bad{F}&$\cdot$&$\cdot$&\bad{F}&\bad{F}&$\cdot$&
+      $\cdot$&\bad{F}&$\cdot$&$\cdot$
+  \end{tabular}
+
+  \vspace{0.45em}
+  \raggedright
+  Ten faults, five hits: here more memory behaved as intuition says --- fewer
+  evictions, fewer faults. The next frame breaks that intuition.
+\end{frame}
+
+\begin{frame}{Belady's anomaly: FIFO can fault more with more frames}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \centering\footnotesize
+      \setlength{\tabcolsep}{4.2pt}
+      \renewcommand{\arraystretch}{1.0}
+      {\dlabel{3 frames --- 9 faults}}\par\vspace{0.15em}
+      \begin{tabular}{c|cccccccccccc}
+        \textbf{ref} & 1&2&3&4&1&2&5&1&2&3&4&5 \\ \hline
+        $q_1$ & 1&1&1&2&3&4&1&1&1&2&5&5 \\
+        $q_2$ & --&2&2&3&4&1&2&2&2&5&3&3 \\
+        $q_3$ & --&--&3&4&1&2&5&5&5&3&4&4 \\ \hline
+        fault? & \bad{F}&\bad{F}&\bad{F}&\bad{F}&\bad{F}&\bad{F}&\bad{F}&
+          $\cdot$&$\cdot$&\bad{F}&\bad{F}&$\cdot$
+      \end{tabular}
+
+      \vspace{0.5em}
+      {\dlabel{4 frames --- 10 faults}}\par\vspace{0.15em}
+      \begin{tabular}{c|cccccccccccc}
+        \textbf{ref} & 1&2&3&4&1&2&5&1&2&3&4&5 \\ \hline
+        $q_1$ & 1&1&1&1&1&1&2&3&4&5&1&2 \\
+        $q_2$ & --&2&2&2&2&2&3&4&5&1&2&3 \\
+        $q_3$ & --&--&3&3&3&3&4&5&1&2&3&4 \\
+        $q_4$ & --&--&--&4&4&4&5&1&2&3&4&5 \\ \hline
+        fault? & \bad{F}&\bad{F}&\bad{F}&\bad{F}&$\cdot$&$\cdot$&\bad{F}&
+          \bad{F}&\bad{F}&\bad{F}&\bad{F}&\bad{F}
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \centering
+      % Coordinate map (cm): x = 1.75*(frames-3); y = 0.62*(faults-5)+0.10,
+      % so 5..10 faults map to 0.10, 0.72, 1.34, 1.96, 2.58, 3.20.
+      \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+        \draw[cs-arrow] (0,0) -- (3.9,0);
+        \draw[cs-arrow] (0,0) -- (0,3.5);
+        \foreach \f in {3,4,5} \draw[jet] ({1.75*(\f-3)},0) -- ({1.75*(\f-3)},-0.08);
+        \foreach \n in {5,6,7,8,9,10}
+          \draw[jet] (0,{0.62*(\n-5)+0.10}) -- (-0.08,{0.62*(\n-5)+0.10});
+        \node[anchor=north] at (0,-0.1) {\dlabel{3}};
+        \node[anchor=north] at (1.75,-0.1) {\dlabel{4}};
+        \node[anchor=north] at (3.5,-0.1) {\dlabel{5}};
+        \foreach \n in {5,6,7,8,9,10}
+          \node[anchor=east] at (-0.1,{0.62*(\n-5)+0.10}) {\dlabel{\n}};
+        \draw[negative, thick] (0,2.58) -- (1.75,3.20) -- (3.5,0.10);
+        \fill[negative] (0,2.58) circle (2pt);
+        \fill[negative] (1.75,3.20) circle (2pt);
+        \fill[negative] (3.5,0.10) circle (2pt);
+        \draw[primary-blue, thick] (0,3.20) -- (1.75,1.96) -- (3.5,0.10);
+        \fill[primary-blue] (0,3.20) circle (2pt);
+        \fill[primary-blue] (1.75,1.96) circle (2pt);
+        \fill[primary-blue] (3.5,0.10) circle (2pt);
+        \node[text=negative, anchor=west] at (2.55,3.15) {\dlabel{FIFO}};
+        \node[text=primary-blue, anchor=west] at (2.55,2.70) {\dlabel{LRU}};
+        \node[anchor=north] at (1.9,-0.75) {\dlabel{frames $\rightarrow$}};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.35em}
+  \muted{Same references: FIFO faults 9 times at 3 frames, 10 at 4, then 5
+  once every page fits. LRU and OPT are \key{stack algorithms} --- the $n$-frame
+  set is a subset of the $(n+1)$-frame set --- so they never reverse.
+  Silberschatz et al., Ch.~9 \S9.4, p.~374.}
+\end{frame}
+
+\begin{frame}{Takeaways}
+  \small
+  \begin{itemize}
+    \item A valid--invalid bit is virtual memory; demand paging is the policy
+      that uses it.
+    \item A fault traps: save state, validate, find a frame, read, update,
+      restart.
+    \item At 8 ms a fault, the budget is about one fault per 400{,}000
+      accesses.
+    \item On one string: FIFO 15, LRU 12, OPT 9. OPT is only a benchmark.
+    \item FIFO is not a stack algorithm, so more frames can fault more.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Next: approximating LRU, allocating frames, and thrashing}
+  \small
+  \begin{itemize}
+    \item Lecture 19: clock and second-chance, enhanced second-chance, LFU and
+      MFU --- LRU without a per-access counter.
+    \item Frame allocation: equal, proportional, local versus global.
+    \item Thrashing: the working-set model and page-fault-frequency control.
+    \item Reading: Silberschatz et al., Ch.~9 \S9.4--9.6 (pp.~378--390).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Further Reading (Page-Cited)}
+  \footnotesize
+  \begin{itemize}
+    \item A.~Silberschatz, P.~B.~Galvin, G.~Gagne, \emph{Operating System
+      Concepts}, 8e --- Ch.~9 \S9.1--9.4 (pp.~357--382)
+      \cite{SilberschatzOSC_operating_system_concepts}.
+    \item W.~Stallings, \emph{Operating Systems: Internals and Design
+      Principles}, 6e --- Ch.~8 \S8.1--8.2
+      \cite{StallingsOS_internals_design_principles}.
+    \item D.~P.~Bovet \& M.~Cesati, \emph{Understanding the Linux Kernel},
+      3e --- Ch.~9 (process address space, fault handler)
+      \cite{BovetCesati_understanding_linux_kernel}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

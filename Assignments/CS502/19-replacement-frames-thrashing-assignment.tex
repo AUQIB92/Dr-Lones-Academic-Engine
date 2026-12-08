@@ -1,0 +1,99 @@
+% =============================================================================
+% Assignments/CS502/19-replacement-frames-thrashing-assignment.tex
+% Assignment 19: Advanced Replacement, Frame Allocation, and Thrashing
+%
+% Student set --- NO answers. Solution key: 19-replacement-frames-thrashing-solutions.tex
+% (gitignored, never published).
+% Source of truth: Slides/CS502/19-replacement-frames-thrashing.tex and
+% Notes/CS502/19-replacement-frames-thrashing-notes.tex.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 19-replacement-frames-thrashing-assignment.tex (x3)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{19.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 19: Advanced Replacement, Frame Allocation, and Thrashing}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before
+the deadline if you need an extension (see the course policy).
+
+\noindent Answer every question. For numerical work, show the trace, table, or
+arithmetic; a bare final number earns partial credit only.
+
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~9 \S9.4--9.6
+(pp.~378--390); Stallings, Ch.~8 \S8.2; Bovet \& Cesati, Ch.~17.
+
+\section{Conceptual}
+
+\textbf{Q1.} (a) State exactly what the hardware sets and what the operating
+system clears in the clock algorithm, and why the split is necessary.
+(b) A clock with four frames holds pages p1--p4 and every reference bit is 1.
+The next reference misses. How many frames does the hand inspect, which page is
+evicted, and why is the result the same as FIFO's?
+(c) Explain in one sentence why the sweep is cheap \emph{amortised}, even though
+a single sweep can touch every frame.
+
+\textbf{Q2.} (a) Give the two bits that enhanced second chance records, and rank
+the four classes (0,0), (0,1), (1,0), (1,1) in eviction order, saying what each
+eviction costs. (b) Why can the modify bit save a disk write, and under what
+condition does it save nothing? (c) LFU and MFU use the same counters. Explain
+the argument for evicting the \emph{largest} count, and one workload on which
+LFU is clearly wrong.
+
+\section{Numerical}
+
+\textbf{Q3.} A system has 4 frames and the reference string
+\[
+  1,\ 2,\ 3,\ 4,\ 5,\ 2,\ 1,\ 2 .
+\]
+(a) Trace FIFO and give the fault count. (b) Trace clock (second chance),
+showing the reference bits and the hand position after each reference, and give
+the fault count. (c) Give the LRU and OPT fault counts. (d) Which reference
+shows the second chance actually saving a page, and which page would FIFO have
+evicted there?
+
+\textbf{Q4.} A machine has 62 frames and four processes that touch 10, 20, 30
+and 40 distinct pages. (a) Compute the equal allocation and the slack of each
+process (frames minus pages). (b) Compute the proportional allocation
+$a_i = (s_i/S)\,m$ with $S = 100$, rounding to integers, and show that the
+shares sum to $m$. (c) Which of the two schemes is closer to each process's
+need, and why does neither remove the need for a minimum frame count?
+
+\section{Design}
+
+\textbf{Q5.} A 256 MB machine uses 4 KB pages and runs processes whose working
+sets are about 200 pages. (a) How many frames does the machine have, and how
+many complete working sets fit? (b) A batch of 340 processes arrives. Using
+$D = \sum_i \mathrm{WSS}_i$, decide how many must be suspended before the
+machine can run without thrashing, showing each step. (c) The scheduler offers
+two policies: suspend the process with the largest working set, or suspend the
+one that has been idle longest. Give one workload in which each policy is the
+better choice.
+
+\textbf{Q6.} Design a page-fault-frequency controller for a single process.
+(a) State the two bounds you would choose and justify them against a sampling
+window of 200 references. (b) Give the control actions for rates above the upper
+bound and below the lower bound, including what happens when the machine has no
+free frame. (c) A process sits at rate $0.20$ with 8 frames, $0.12$ with 12
+frames, and $0.04$ with 16 frames. Trace the controller from 8 frames and say
+where it settles. (d) Explain why this controller and the working-set test can
+disagree, and which one you would trust when the reference string is unknown in
+advance.
+
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles,BovetCesati_understanding_linux_kernel}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

@@ -1,0 +1,101 @@
+% =============================================================================
+% CompetitiveExam/CS502/15-memory-contiguous-allocation-questions.tex
+% Competitive Exam Practice 15: Memory-Management Background and
+% Contiguous Allocation
+%
+% Student-facing --- NO answers. Answer key:
+% 15-memory-contiguous-allocation-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/15-memory-contiguous-allocation.tex and
+% Notes/CS502/15-memory-contiguous-allocation-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode \
+%   15-memory-contiguous-allocation-questions.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{15.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 15: Memory-Management Background and
+Contiguous Allocation\\\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+\small
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option;
+NAT = Numerical Answer Type. \emph{All questions are original, written in the
+GATE pattern; none is claimed to be a past-year question.} Unless stated
+otherwise, the machine has 256 MB of physical memory, 4 KB frames, and a 16 MB
+resident monitor at address 0.
+
+\begin{enumerate}
+\setlength{\itemsep}{0.45em}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+program's addresses are fixed as absolute values in the object file. Binding
+happened at:
+\begin{enumerate}
+  \item[(A)] compile time \quad (B) load time \quad (C) execution time \quad
+  (D) any of these
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} An
+MMU has $B = 16$ MB and $L = 30$ MB. The logical address 32 MB produces:
+\begin{enumerate}
+  \item[(A)] physical address 48 MB \quad (B) a trap \quad
+  (C) physical address 32 MB \quad (D) physical address 0
+\end{enumerate}
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} The
+number of 4 KB frames in 256 MB of physical memory is
+\underline{\hspace{2cm}}.
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} The
+240 MB user area is split into four equal 60 MB partitions. Jobs of 35 MB,
+50 MB and 20 MB occupy partitions 1--3. The total internal fragmentation, in
+MB, is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]}
+External fragmentation can arise in:
+\begin{enumerate}
+  \item[(A)] fixed equal-size partitions \quad (B) variable-size partitions \quad
+  (C) a scheme that allocates exactly the requested size and never frees \quad
+  (D) none of these
+\end{enumerate}
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} With
+four equal 60 MB partitions, the largest process that can ever run is
+\underline{\hspace{2cm}} MB.
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} On
+the 256 MB machine, processes of 65, 30, 55 and 90 MB are loaded in that order,
+then the 65, 55 and 90 MB processes terminate. The total free memory, in MB, is
+\underline{\hspace{2cm}}.
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} The
+free list contains holes of 65 MB, 55 MB and 90 MB in address order. A 50 MB
+request is served by worst-fit. The leftover hole, in MB, is
+\underline{\hspace{2cm}}.
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]}
+Compaction of memory is possible only if binding is deferred to:
+\begin{enumerate}
+  \item[(A)] compile time \quad (B) load time \quad (C) execution time \quad
+  (D) no binding is needed
+\end{enumerate}
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} The
+free list contains holes of 65 MB, 55 MB and 90 MB. A 50 MB request is served
+by best-fit. The leftover hole, in MB, is \underline{\hspace{2cm}}.
+\end{enumerate}
+\end{document}

@@ -1,0 +1,89 @@
+% =============================================================================
+% CompetitiveExam/CS502/20-io-hardware-techniques-answers.tex
+% Answer Key --- Competitive Exam Practice 20
+%   I/O Hardware and I/O Techniques
+%
+% ANSWER KEY. All questions are Original (GATE-pattern).
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/20-io-hardware-techniques.tex and
+% Notes/CS502/20-io-hardware-techniques-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 20-io-hardware-techniques-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{20.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 20: I/O Hardware and I/O
+  Techniques\\ \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Unless stated otherwise, every bus or memory access costs 100 ns,
+entering and leaving an interrupt handler costs 500 ns, the controller sustains
+20 MB/s, and its data register is 4 bytes wide. Recall that one word moved by
+programmed I/O costs a STATUS read, a DATA read and a store, i.e.\ $3 \times
+100 = 300$ ns.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(B).} DATA holds exactly one transfer. If the driver
+writes again before the controller has consumed the previous word, that word is
+overwritten and a byte is lost. Because nothing queues, STATUS is the only
+evidence that the hole is empty.
+
+\item[\textbf{Q2}] \textbf{307.2.} Words $= 4096/4 = 1024$. Per word $= 100 +
+100 + 100 = 300$ ns. Total $= 1024 \times 300 = 307{,}200$ ns $= 307.2\ \mu$s.
+The device alone needs $4096/20\ \mathrm{MB/s} = 204.8\ \mu$s, so the loop, not
+the device, sets the pace.
+
+\item[\textbf{Q3}] \textbf{2{,}048.} One STATUS read per word, and
+$8192/4 = 2048$ words.
+
+\item[\textbf{Q4}] \textbf{716.8.} Per word $= 500$ (handler) $+ 200$ (data move)
+$= 700$ ns. Total $= 1024 \times 700 = 716{,}800$ ns $= 716.8\ \mu$s. The
+overhead alone, $1024 \times 500 = 512\ \mu$s, already exceeds the 204.8 $\mu$s
+the device needs.
+
+\item[\textbf{Q5}] \textbf{(B).} A maskable interrupt can be deferred --- the
+processor may disable it while executing a critical section --- and it is then
+taken when they are re-enabled. A non-maskable interrupt cannot be deferred,
+because it usually reports a hardware fault that must not be lost.
+
+\item[\textbf{Q6}] \textbf{5.7.} The processor must service one word every
+700 ns, so it can accept at most one 4-byte word per 700 ns:
+$4\ \mathrm{B} / 700\ \mathrm{ns} = 5.714 \times 10^{6}$ B/s $\approx 5.7$
+MB/s. A 20 MB/s device is roughly $3.5$ times too fast for this scheme.
+
+\item[\textbf{Q7}] \textbf{102.4.} Words $= 4096/4 = 1024$, one bus cycle each
+at 100 ns: $1024 \times 100 = 102{,}400$ ns $= 102.4\ \mu$s. That is
+$102.4/204.8 = 50\%$ of the transfer window, which is why DMA is described as
+stealing cycles.
+
+\item[\textbf{Q8}] \textbf{(C).} Four 4-byte registers occupy offsets
+\texttt{0x00}--\texttt{0x0F}, a 16-byte window. \texttt{0xFE00\_0010} differs
+from the base in bit 4, so the upper-address decode fails and this controller
+does not respond. It is not an illegal instruction: memory-mapped I/O uses
+ordinary stores.
+
+\item[\textbf{Q9}] \textbf{16.} Four registers of 4 bytes each:
+$4 \times 4 = 16$ bytes, i.e.\ offsets \texttt{0x00} to \texttt{0x0F}. That
+range must be reserved and never handed out by the frame allocator.
+
+\item[\textbf{Q10}] \textbf{(B).} During a DMA transfer the controller is the
+bus master: it drives addresses and moves words to or from memory without the
+processor. Since only one master may drive the bus per cycle, it must first win
+arbitration against the processor and the other controllers.
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,499 @@
+% =============================================================================
+% 22-disk-structure-scheduling.tex - Lecture 22:
+% Disk Structure and Disk Scheduling
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit IV (5-lecture format). Covers syllabus lecture(s) 34--35.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. - Ch. 12 §12.1-12.3 (pp. 505-510) mass storage, disk structure,
+%   attachment and performance; §12.4 (pp. 510-514) FCFS, SSTF, SCAN.
+%   Stallings, Operating Systems: Internals and Design Principles, 6th ed. -
+%   Ch. 11 §11.5 (p. 507) disk scheduling; App. 11A (p. 540) disk storage
+%   devices. Bovet & Cesati, Understanding the Linux Kernel, 3e - Ch. 14
+%   (pp. 560-598) block layer and elevator I/O schedulers.
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Unit-wide worked example: a 200-cylinder teaching disk
+%   (2 platters / 4 surfaces, 200 sectors per track, 512 B per sector) and the
+%   request queue 98, 183, 37, 122, 14, 124, 65, 67 with the head parked at 53.
+%   Every total below is re-derived, not copied.
+%
+% Compile with: /compile-latex CS502/22-disk-structure-scheduling
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS502}
+
+\title{Disk Structure and Disk Scheduling}
+\subtitle{Lecture 22 --- Unit IV, Lecture 3 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date{}
+
+\begin{document}
+
+\frame{\titlepage}
+
+\begin{frame}{Lecture 21 left a queue of block requests waiting for one arm}
+  \begin{itemize}
+    \item The kernel's I/O layer ends at a device: \texttt{read(fd, buf, 4096)}
+      becomes a request for specific \key{blocks}.
+    \item Memory answers in 100 ns. Today's disk answers in
+      \bad{13.2 ms} --- 132,000$\times$ slower.
+    \item A device has one arm, so the kernel must decide \emph{which} waiting
+      block it seeks to next.
+  \end{itemize}
+  \vspace{0.15cm}
+  \muted{Thread: 200 cylinders; queue 98, 183, 37, 122, 14, 124, 65, 67;
+  head at 53.}
+\end{frame}
+
+\begin{frame}{Roadmap: price one access, then choose the order}
+  \begin{enumerate}
+    \item \key{Geometry}: platters, tracks, sectors, cylinders, and the address
+      arithmetic.
+    \item \key{Access time}: seek, rotational latency, transfer.
+    \item Why the queue order matters on a hard disk and much less on flash.
+    \item \key{FCFS}, \key{SSTF}, \key{SCAN} on one queue, with totals.
+    \item How a real kernel ships this as an elevator.
+  \end{enumerate}
+  \muted{Silberschatz et al., Ch.~12 \S12.1--12.4 (pp.~505--514);
+  Stallings, Ch.~11 \S11.5 (p.~507).}
+\end{frame}
+
+\transitionslide{The operating system cannot make the arm faster. It can only decide which cylinder it visits next --- and that decision is worth 388 cylinders.}
+
+% =============================================================================
+% ACT 1 --- WHAT A DISK IS
+% =============================================================================
+\section{Disk Structure and Access Time}
+
+\begin{frame}{A block address is three numbers: surface, track, sector}
+  \centering
+  % Left panel (side view) x 0-5.2: spindle x=0.85, platters y 1.00/2.40
+  % (0.16 thick), arm rod y=1.90, actuator x=4.6. Right panel (top view)
+  % centre (9.5,2.1), radii 1.55/1.05/0.55, sector wedge -8 to -46 deg.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[thick, jet] (0.85,0.30) -- (0.85,3.45);
+    \node[anchor=south] at (0.85,3.48) {\dlabel{spindle}};
+    \foreach \y in {1.00,2.40} {
+      \draw[cs-bar, fill=light-bg] (0.85,\y) rectangle (4.30,\y+0.16);
+    }
+    \node[anchor=south] at (2.60,2.60) {\dlabel{platter}};
+    \draw[thick, jet] (4.60,0.55) -- (4.60,2.85);
+    \draw[thick, jet] (2.30,1.90) -- (4.60,1.90);
+    \draw[fill=jet] (2.30,1.90) circle (2.2pt);
+    \node[anchor=south west] at (2.42,1.96) {\dlabel{head}};
+    \node[anchor=south] at (4.60,2.88) {\dlabel{actuator}};
+    \node[anchor=north] at (2.20,0.55) {\dlabel{rotation $\Rightarrow$}};
+    \draw[cs-arrow] (1.30,0.72) -- (3.10,0.72);
+
+    \foreach \r in {1.55,1.05,0.55} {
+      \draw[primary-blue, thick] (9.5,2.1) circle (\r);
+    }
+    \fill[primary-gold!55, draw=primary-gold]
+      (10.540,1.954) arc[start angle=-8, end angle=-46, radius=1.55]
+      -- (10.229,1.345) arc[start angle=-46, end angle=-8, radius=1.05] -- cycle;
+    \node[anchor=south] at (9.5,3.78) {\dlabel{track}};
+    \draw[cs-arrow] (9.5,3.76) -- (9.5,3.20);
+    \node[anchor=west] at (10.75,0.62) {\dlabel{sector}};
+    \draw[cs-arrow] (10.70,0.70) -- (10.50,1.08);
+    \fill[jet] (9.5,2.1) circle (1.8pt);
+    \node[anchor=north] at (9.5,0.30) {\dlabel{\muted{one platter, top view}}};
+  \end{tikzpicture}
+
+  \vspace{0.25em}
+  One \key{cylinder} is the same track number on \emph{every} surface: the arm
+  reaches all of them without moving.
+  \muted{\,Silberschatz et al., Ch.~12 \S12.1--12.2, pp.~505--509.}
+\end{frame}
+
+\begin{frame}{Seventy-eight mebibytes, and an address that is one division away}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{llr}
+    \toprule
+    \textbf{Parameter} & \textbf{Arithmetic} & \textbf{Value} \\
+    \midrule
+    surfaces (heads) & 2 platters $\times$ 2 & 4 \\
+    cylinders & tracks per surface & 200 (0--199) \\
+    sectors per track & & 200 \\
+    bytes per sector & & 512 \\
+    \midrule
+    one track & $200 \times 512$ B & 100 KiB \\
+    one cylinder & $4 \times 100$ KiB & 400 KiB \\
+    \textbf{capacity} & $200 \times 400$ KiB & \good{78.125 MiB} \\
+    sectors per cylinder & $4 \times 200$ & 800 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item LBA $6{,}742 = 8 \times 800 + 342$, and $342 = 1 \times 200 + 142$:
+      \key{$\langle$cylinder 8, surface 1, sector 142$\rangle$}.
+  \end{itemize}
+  \muted{One divide and two remainders --- the hardware does exactly this.}
+\end{frame}
+
+\begin{frame}{A random read is 13.2 ms, and 12 of them are spent waiting}
+  \centering
+  % Time axis: 0.7 cm per ms. Seek 0-6.30, rotation 6.30-9.22, transfer
+  % 9.22-10.60 (transfer drawn wider than scale). Bar y 2.00-2.55.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=light-bg] (0,2.30) rectangle (6.30,2.85);
+    \node at (3.15,2.575) {\dlabel{seek 9.00 ms}};
+    \draw[cs-bar, fill=primary-gold!22] (6.30,2.30) rectangle (9.22,2.85);
+    \node at (7.76,2.575) {\dlabel{rotation 4.17 ms}};
+    \draw[cs-bar, fill=positive!40] (9.22,2.30) rectangle (10.60,2.85);
+    \node[anchor=south] at (9.91,2.93) {\dlabel{transfer 0.042 ms}};
+
+    \draw[neutral] (0,2.22) -- (10.60,2.22);
+    \foreach \x/\lab in {0/0, 6.30/9.00, 9.22/13.17, 10.60/13.21} {
+      \draw[neutral] (\x,2.22) -- (\x,2.10);
+      \node[anchor=north] at (\x,2.08) {\dlabel{\lab}};
+    }
+    \node[anchor=west] at (10.95,2.22) {\dlabel{ms}};
+    \node[anchor=north west] at (0,1.80)
+      {\dlabel{\muted{transfer segment drawn wider than scale}}};
+  \end{tikzpicture}
+
+  \vspace{0.45em}
+  At 7,200 RPM one revolution takes 8.33 ms, so the platter spins the sector
+  under the head in a further 4.17 ms on average --- before a single byte moves.
+\end{frame}
+
+\begin{frame}{Seek plus rotation is 99.7\% of the cost: buy the arm first}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{lrrl}
+    \toprule
+    \textbf{Component} & \textbf{Time} & \textbf{Share} & \textbf{Set by} \\
+    \midrule
+    seek (average) & 9.00 ms & 68.1\% & mechanics of the arm \\
+    rotational (average) & 4.17 ms & 31.6\% & 7,200 RPM \\
+    transfer, 1 sector & 0.042 ms & 0.3\% & 12.29 MB/s track rate \\
+    \midrule
+    \textbf{access time} & \good{13.21 ms} & 100\% & \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item One access every $13.21$ ms $\Rightarrow$ \bad{75.7} random reads per
+      second; a 4 KB read (8 sectors) is 13.50 ms, i.e.\ \bad{74} per second.
+    \item Doubling the bus bandwidth would save 0.02 ms. Halving the seek saves
+      4.5 ms.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~12 \S12.3, p.~510.}
+\end{frame}
+
+\begin{frame}{On flash the seek term vanishes, so the queue order matters less}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{lll}
+    \toprule
+    & \textbf{Hard disk (7,200 RPM)} & \textbf{SSD (NAND flash)} \\
+    \midrule
+    random 4 KB read & 13.50 ms & $\approx 0.10$ ms \\
+    implied IOPS & 74 & $\approx 10{,}000$ \\
+    seek + rotation & 13.17 ms & \good{none: no moving parts} \\
+    unit rewritten & 512 B sector & 4 KB page, 128 KiB erase block \\
+    what the OS optimises & cylinder order & parallelism, write batching \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item $0.10/13.50 = 0.7\%$ of the delay: an SSD is $\approx 135\times$ faster
+      at this access, which is why scheduling matters where an arm exists.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~12 \S12.1, pp.~506--508.}
+\end{frame}
+
+\begin{frame}{Socratic Check 1: which upgrade buys more?}
+  \begin{block}{Question}
+    Same disk, same 4 KB reads. Option A doubles the transfer rate. Option B
+    halves the average seek. Which one do you pay for?
+  \end{block}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item Option A: transfer falls $0.333 \to 0.167$ ms; access time
+      $13.50 \to 13.33$ ms, a \muted{1.2\%} gain.
+    \item Option B: seek falls $9.00 \to 4.50$ ms; access time
+      $13.50 \to 9.00$ ms, a \good{33\%} gain.
+    \item Verdict: option B, $27\times$ the gain.
+  \end{itemize}
+\end{frame}
+
+\transitionslide{The arm costs what it costs. What the kernel controls is the queue --- so the next three algorithms are three answers to one question: which cylinder next?}
+
+% =============================================================================
+% ACT 2 --- THREE SCHEDULERS
+% =============================================================================
+\section{FCFS, SSTF, and SCAN}
+
+\begin{frame}{FCFS serves in arrival order and pays 640 cylinders}
+  \centering
+  % Cylinder axis: y = cylinder x 0.02. Steps at x = 0,1.3,...,10.4.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \foreach \y/\lab in {0/0, 1.00/50, 2.00/100, 3.00/150, 3.98/199} {
+      \draw[neutral, dashed] (-0.15,\y) -- (10.75,\y);
+      \node[anchor=east] at (-0.20,\y) {\dlabel{\lab}};
+    }
+    \draw[neutral] (-0.15,0) -- (-0.15,3.98);
+    \node[rotate=90, anchor=south] at (-0.85,1.99) {\dlabel{cylinder}};
+
+    \draw[thick, jet, -{Latex[length=1.6mm]}]
+      (0,1.06) -- (1.30,1.96) -- (2.60,3.66) -- (3.90,0.74) -- (5.20,2.44)
+      -- (6.50,0.28) -- (7.80,2.48) -- (9.10,1.30) -- (10.40,1.34);
+    \foreach \x/\c in {0/53, 1.30/98, 2.60/183, 3.90/37, 5.20/122,
+                       6.50/14, 7.80/124, 9.10/65, 10.40/67} {
+      \node[anchor=south] at (\x,4.28) {\dlabel{\c}};
+    }
+    \fill[primary-blue] (0,1.06) circle (2.2pt);
+    \foreach \x/\y in {1.30/1.96, 2.60/3.66, 3.90/0.74, 5.20/2.44,
+                       6.50/0.28, 7.80/2.48, 9.10/1.30, 10.40/1.34} {
+      \fill[primary-gold] (\x,\y) circle (2pt);
+    }
+    \node[anchor=north] at (5.20,-0.12) {\dlabel{order of service}};
+  \end{tikzpicture}
+
+  \vspace{0.35em}
+  $45+85+146+85+108+110+59+2 =$ \bad{640} cylinders. One jump alone
+  (183$\to$37) crosses 146 cylinders --- 73\% of the disk.
+\end{frame}
+
+\begin{frame}{SSTF cuts the movement to 236 by always taking the nearest request}
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \foreach \y/\lab in {0/0, 1.00/50, 2.00/100, 3.00/150, 3.98/199} {
+      \draw[neutral, dashed] (-0.15,\y) -- (10.75,\y);
+      \node[anchor=east] at (-0.20,\y) {\dlabel{\lab}};
+    }
+    \draw[neutral] (-0.15,0) -- (-0.15,3.98);
+    \node[rotate=90, anchor=south] at (-0.85,1.99) {\dlabel{cylinder}};
+
+    \draw[thick, jet, -{Latex[length=1.6mm]}]
+      (0,1.06) -- (1.30,1.30) -- (2.60,1.34) -- (3.90,0.74) -- (5.20,0.28)
+      -- (6.50,1.96) -- (7.80,2.44) -- (9.10,2.48) -- (10.40,3.66);
+    \foreach \x/\c in {0/53, 1.30/65, 2.60/67, 3.90/37, 5.20/14,
+                       6.50/98, 7.80/122, 9.10/124, 10.40/183} {
+      \node[anchor=south] at (\x,4.28) {\dlabel{\c}};
+    }
+    \fill[primary-blue] (0,1.06) circle (2.2pt);
+    \foreach \x/\y in {1.30/1.30, 2.60/1.34, 3.90/0.74, 5.20/0.28,
+                       6.50/1.96, 7.80/2.44, 9.10/2.48, 10.40/3.66} {
+      \fill[primary-gold] (\x,\y) circle (2pt);
+    }
+    \node[anchor=north] at (5.20,-0.12) {\dlabel{order of service}};
+  \end{tikzpicture}
+
+  \vspace{0.35em}
+  $12+2+30+23+84+24+2+59 =$ \good{236}, a $2.71\times$ reduction. But the far
+  request is served \emph{last}, and it is not always served at all.
+  \muted{\,Silberschatz et al., Ch.~12 \S12.4, p.~512.}
+\end{frame}
+
+\begin{frame}{SSTF starves whatever sits far from the current head}
+  \centering
+  % Cylinder axis x=0.6; cluster box x 1.7-4.2 y 1.00-1.60; far request at
+  % (5.8,3.66).
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[neutral] (0.6,0) -- (0.6,3.98);
+    \foreach \y/\lab in {0/0, 1.00/50, 2.00/100, 3.00/150, 3.98/199} {
+      \draw[neutral, dashed] (0.6,\y) -- (6.40,\y);
+      \node[anchor=east] at (0.55,\y) {\dlabel{\lab}};
+    }
+    \draw[cs-bar, fill=positive!12] (1.70,1.00) rectangle (4.20,1.60);
+    \node[anchor=north] at (2.95,0.92) {\dlabel{near cluster: 55--64}};
+    \draw[thick, primary-gold, -{Latex[length=1.4mm]}]
+      (1.90,1.15) -- (2.55,1.48) -- (2.95,1.15) -- (3.55,1.48);
+    \fill[negative] (5.80,3.66) circle (2.6pt);
+    \node[anchor=west] at (6.05,3.66) {\dlabel{\bad{183: waiting}}};
+    \draw[negative, thick, dashed, -{Latex[length=1.4mm]}]
+      (4.25,1.62) .. controls (5.9,1.75) and (6.35,3.05) .. (5.72,3.52);
+    \node[anchor=west] at (4.35,2.55) {\dlabel{\bad{never served}}};
+  \end{tikzpicture}
+
+  \vspace{0.35em}
+  Every new arrival near 55 is closer than 183, so 183 loses every comparison.
+  \key{No bound exists} on how long it waits --- this is starvation, not bad luck.
+\end{frame}
+
+\begin{frame}{SCAN bounds the wait to one sweep --- for 252 cylinders}
+  \centering
+  % 11 points at x = 0,1.1,...,11.0. Open dots mark the disk edges 0 and 199.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \foreach \y/\lab in {0/0, 1.00/50, 2.00/100, 3.00/150, 3.98/199} {
+      \draw[neutral, dashed] (-0.15,\y) -- (11.35,\y);
+      \node[anchor=east] at (-0.20,\y) {\dlabel{\lab}};
+    }
+    \draw[neutral] (-0.15,0) -- (-0.15,3.98);
+    \node[rotate=90, anchor=south] at (-0.85,1.99) {\dlabel{cylinder}};
+
+    \draw[thick, jet, -{Latex[length=1.6mm]}]
+      (0,1.06) -- (1.10,0.74) -- (2.20,0.28) -- (3.30,0) -- (4.40,1.30)
+      -- (5.50,1.34) -- (6.60,1.96) -- (7.70,2.44) -- (8.80,2.48)
+      -- (9.90,3.66) -- (11.00,3.98);
+    \foreach \x/\c in {0/53, 1.10/37, 2.20/14, 4.40/65, 5.50/67, 6.60/98,
+                       7.70/122, 8.80/124, 9.90/183} {
+      \node[anchor=south] at (\x,4.28) {\dlabel{\c}};
+    }
+    \node[anchor=south] at (3.30,4.28) {\dlabel{\muted{0}}};
+    \node[anchor=south] at (11.00,4.28) {\dlabel{\muted{199}}};
+    \fill[primary-blue] (0,1.06) circle (2.2pt);
+    \foreach \x/\y in {1.10/0.74, 2.20/0.28, 4.40/1.30, 5.50/1.34,
+                       6.60/1.96, 7.70/2.44, 8.80/2.48, 9.90/3.66} {
+      \fill[primary-gold] (\x,\y) circle (2pt);
+    }
+    \draw[primary-blue, thick, fill=white] (3.30,0) circle (2.0pt);
+    \draw[primary-blue, thick, fill=white] (11.00,3.98) circle (2.0pt);
+    \node[anchor=north] at (5.50,-0.12) {\dlabel{order of service}};
+  \end{tikzpicture}
+
+  \vspace{0.35em}
+  Head at 53 moving down: serve 37, 14, reach 0, reverse, serve 65 \dots\ 183,
+  reach 199. Movement $= 53 + 199 =$ \good{252}.
+  \muted{\,Silberschatz et al., Ch.~12 \S12.4, p.~512.}
+\end{frame}
+
+\begin{frame}{SSTF wins the total; SCAN wins the guarantee}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{lrrr}
+    \toprule
+    & \textbf{FCFS} & \textbf{SSTF} & \textbf{SCAN} \\
+    \midrule
+    total head movement & 640 & \good{236} & 252 \\
+    mean per request & 80.0 & 29.5 & 31.5 \\
+    seek at 0.1 ms/cylinder & 64.0 ms & 23.6 ms & 25.2 ms \\
+    longest single arm move & \bad{146} & 84 & 79 \\
+    worst-case wait, new request & unbounded & \bad{unbounded} & \good{one sweep} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item SCAN pays 16 cylinders (6.8\%) more than SSTF and removes starvation.
+    \item FCFS is \emph{fair} and still the worst of the three: arrival order is
+      unrelated to position.
+  \end{itemize}
+  \muted{Seek column uses a flat 0.1 ms/cylinder model; real seek curves are
+  non-linear (Stallings, App.~11A, p.~540).}
+\end{frame}
+
+\begin{frame}{Socratic Check 2: which one would you ship?}
+  \begin{block}{Question}
+    Your disk serves a web server: thousands of small reads, arriving
+    continuously, all over the platter. FCFS, SSTF or SCAN?
+  \end{block}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item SSTF has the lowest movement (236) and the best mean (29.5).
+    \item SCAN moves 252 and guarantees no request waits more than one sweep.
+    \item Name the property you are buying, then pick.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Answer: ship SCAN --- a scheduler that can starve is not a scheduler}
+  \small
+  \begin{itemize}
+    \item SSTF's ``eventually'' is a client's timeout.
+    \item 6.8\% more movement buys a \key{bounded wait}; the guarantee is the
+      product.
+    \item FCFS loses on both counts: no bound, and $2.71\times$ the movement.
+  \end{itemize}
+  \vspace{0.1cm}
+  \begin{alertblock}{The one thing to carry out of this frame}
+    A disk scheduler trades movement against delay; state which you optimise
+    before comparing totals.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{Every real kernel ships this as an elevator in the block layer}
+  \centering
+  % Pipeline x: 1.2 / 4.4 / 7.6 / 10.8, node width 2.6, y 2.90.
+  % Queue bar under node 2 (x 2.55-6.25, y 1.55-2.05).
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=2.5cm] (a) at (1.2,2.90) {\dlabel{file system}\\ \dlabel{block number}};
+    \node[cs-node, minimum width=2.5cm] (b) at (4.4,2.90) {\dlabel{block layer}\\ \dlabel{queue + merge}};
+    \node[cs-node, minimum width=2.5cm] (c) at (7.6,2.90) {\dlabel{driver +}\\ \dlabel{controller}};
+    \node[cs-node, minimum width=2.5cm] (d) at (10.8,2.90) {\dlabel{disk}\\ \dlabel{one arm}};
+    \draw[cs-flow] (2.45,2.90) -- (3.15,2.90);
+    \draw[cs-flow] (5.65,2.90) -- (6.35,2.90);
+    \draw[cs-flow] (8.85,2.90) -- (9.55,2.90);
+
+    \foreach \x/\c in {2.55/14, 3.48/65, 4.41/98, 5.34/183} {
+      \draw[cs-bar, fill=primary-gold!18] (\x,1.55) rectangle ++(0.93,0.50);
+      \node at (\x+0.465,1.80) {\dlabel{\c}};
+    }
+    \draw[cs-arrow] (4.4,2.52) -- (4.4,2.07);
+    \node[anchor=north] at (4.4,1.47) {\dlabel{insert in cylinder order}};
+    \node[cs-callout, text width=3.6cm] at (9.6,1.55)
+      {\dlabel{LINUX 2.6: elevator, deadline, anticipatory --- Bovet \& Cesati, Ch.~14}};
+  \end{tikzpicture}
+
+  \vspace{0.35em}
+  The kernel sorts because the disk cannot. Merging adjacent blocks happens in
+  the same layer, before the arm ever moves.
+\end{frame}
+
+\begin{frame}{Takeaways}
+  \begin{itemize}
+    \item An address is \key{$\langle$cylinder, surface, sector$\rangle$}; an
+      LBA is one division and two remainders.
+    \item Access time $=$ seek $+$ rotation $+$ transfer $= 9.00 + 4.17 + 0.042
+      =$ \key{13.21 ms}.
+    \item On this queue: FCFS \bad{640}, SSTF \good{236}, SCAN \good{252}
+      cylinders.
+    \item SSTF minimises movement and can starve; SCAN pays 6.8\% more and
+      bounds the wait.
+    \item Flash removes the seek term, so cylinder order stops being the lever.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Next: C-SCAN, LOOK, and the file abstraction}
+  \begin{itemize}
+    \item SCAN treats the middle cylinders better than the edges. A circular
+      sweep fixes that: \key{C-SCAN}.
+    \item The 199$\to$0 return trip is dead time: \key{LOOK} turns at the last
+      request instead (208 cylinders here, against SCAN's 252).
+    \item Then RAID levels and the file itself: attributes, operations, and
+      sequential, direct and indexed access.
+    \item Reading: Silberschatz et al., Ch.~12 \S12.4--12.7 (pp.~514--533),
+      Ch.~10 \S10.1--10.2 (pp.~421--433).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Further Reading (Page-Cited)}
+  \footnotesize
+  \begin{itemize}
+    \item A.~Silberschatz, P.~B.~Galvin, G.~Gagne, \emph{Operating System
+      Concepts}, 8e --- Ch.~12 \S12.1--12.4 (pp.~505--514): structure p.~508,
+      performance p.~510, FCFS p.~511, SSTF and SCAN p.~512
+      \cite{SilberschatzOSC_operating_system_concepts}.
+    \item W.~Stallings, \emph{Operating Systems: Internals and Design
+      Principles}, 6e --- Ch.~11 \S11.5 (p.~507); App.~11A (p.~540)
+      \cite{StallingsOS_internals_design_principles}.
+    \item D.~P.~Bovet \& M.~Cesati, \emph{Understanding the Linux Kernel}, 3e
+      --- Ch.~14 (pp.~560--598)
+      \cite{BovetCesati_understanding_linux_kernel}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,620 @@
+% =============================================================================
+% 16-allocation-paging.tex - Lecture 16:
+% Allocation Strategies and Paging
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit III (5-lecture format). Covers syllabus lecture(s) 22--23.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. - Ch. 8 §8.3 (pp. 324-328) and §8.4 (pp. 328-337).
+%   Stallings, Operating Systems: Internals and Design Principles, 6th ed. -
+%   Ch. 7 §7.2 (p. 315) and §7.3 (p. 326).
+%   Bovet & Cesati, Understanding the Linux Kernel, 3rd ed. - Ch. 2 (pp. 35-78).
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Worked example threaded from Lecture 15: a 256 MB machine, 4 KB pages.
+% Frame budget: 21 frame environments (recap, roadmap, 15 teaching frames
+% incl. the Socratic pair, takeaways, next, further reading, references)
+% + 1 title + 2 transitionslide = 24 frames. Allowed range 20-24.
+% Every fit and paging number is re-derived from the hole list below.
+%
+% Compile with: /compile-latex CS502/16-allocation-paging
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS502}
+
+\title{Allocation Strategies and Paging}
+\subtitle{Lecture 16 --- Unit III, Lecture 2 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date{}
+
+\begin{document}
+
+\frame{\titlepage}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Contiguous allocation ends every run with holes it cannot merge}
+  \small
+  \begin{block}{Recap}
+    A process needs one unbroken run of bytes; when it leaves, that run is a
+    \key{hole}.
+  \end{block}
+  \begin{itemize}
+    \item \key{Fixed partitions} waste space \emph{inside} a partition.
+    \item \key{Variable partitions} waste space \emph{between} partitions.
+    \item The next process needs one hole big enough.
+    \item Today: price each fit, then drop the one-piece rule.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Two halves: choose a hole, then stop needing one}
+  \small
+  \begin{enumerate}
+    \item \key{first-fit}, \key{best-fit}, \key{worst-fit} on one hole list.
+    \item What each leaves behind: external \key{fragmentation}.
+    \item \key{Compaction}: merging holes by copying.
+    \item \key{Paging}: pages, frames, the page table, translation.
+  \end{enumerate}
+
+  \vspace{0.3em}
+  \muted{Silberschatz, Ch.~8 \S8.3--8.4 (pp.~324--337); Stallings, Ch.~7
+  \S7.2--7.3.}
+\end{frame}
+
+\transitionslide{A hole list turns a space problem into a choice problem. Three strategies make that choice --- and all three lose space in the end.}
+
+% =============================================================================
+% ACT 1 --- CHOOSING A HOLE
+% =============================================================================
+\section{Choosing a Hole}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Free space is not enough: the hole list decides placement}
+  \small
+  % Coordinate map (cm): five free-hole bars anchored west at x=0, height
+  % 0.45, width 0.0075 cm per KB; rows y = 2.64 (100), 1.98 (500),
+  % 1.32 (200), 0.66 (300), 0.00 (600). Size labels right-aligned at
+  % x = -0.15. Request boxes centred at y = -0.95.
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=east] at (-0.15,3.20) {\dlabel{size (KB)}};
+    \node[anchor=east] at (-0.15,2.64) {\dlabel{100}};
+    \node[anchor=east] at (-0.15,1.98) {\dlabel{500}};
+    \node[anchor=east] at (-0.15,1.32) {\dlabel{200}};
+    \node[anchor=east] at (-0.15,0.66) {\dlabel{300}};
+    \node[anchor=east] at (-0.15,0.00) {\dlabel{600}};
+    \node[cs-bar, anchor=west, minimum width=0.75cm, minimum height=0.45cm]
+      at (0,2.64) {};
+    \node[cs-bar, anchor=west, minimum width=3.75cm, minimum height=0.45cm]
+      at (0,1.98) {};
+    \node[cs-bar, anchor=west, minimum width=1.50cm, minimum height=0.45cm]
+      at (0,1.32) {};
+    \node[cs-bar, anchor=west, minimum width=2.25cm, minimum height=0.45cm]
+      at (0,0.66) {};
+    \node[cs-bar, anchor=west, minimum width=4.50cm, minimum height=0.45cm]
+      at (0,0.00) {};
+    \node[cs-node, minimum width=1.5cm, minimum height=0.55cm]
+      at (0.85,-0.95) {\dlabel{P1 212}};
+    \node[cs-node, minimum width=1.5cm, minimum height=0.55cm]
+      at (2.65,-0.95) {\dlabel{P2 417}};
+    \node[cs-node, minimum width=1.5cm, minimum height=0.55cm]
+      at (4.45,-0.95) {\dlabel{P3 112}};
+  \end{tikzpicture}
+
+  \raggedright
+
+  \vspace{0.2em}
+  A 256 MB machine, nearly full: 1700 KB free in five holes, three processes
+  arriving in that order. Every strategy places all three; they
+  differ only in which hole each one takes.
+  \muted{Silberschatz et al., Ch.~8 \S8.3, p.~326.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{First-fit takes the first hole that fits and stops scanning}
+  \small
+  % Coordinate map (cm): same hole rows as the previous frame; each row is
+  % now split into allocated (gold) and free (light) segments, widths
+  % 0.0075 cm per KB. Row 500: P1 1.59 @0, P3 0.84 @1.59, free 1.32 @2.43.
+  % Row 600: P2 3.13 @0, free 1.37 @3.13.
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=east] at (-0.15,2.64) {\dlabel{100}};
+    \node[anchor=east] at (-0.15,1.98) {\dlabel{500}};
+    \node[anchor=east] at (-0.15,1.32) {\dlabel{200}};
+    \node[anchor=east] at (-0.15,0.66) {\dlabel{300}};
+    \node[anchor=east] at (-0.15,0.00) {\dlabel{600}};
+    \node[cs-bar, anchor=west, minimum width=0.75cm, minimum height=0.45cm]
+      at (0,2.64) {};
+    \node[cs-bar, anchor=west, minimum width=1.50cm, minimum height=0.45cm]
+      at (0,1.32) {};
+    \node[cs-bar, anchor=west, minimum width=2.25cm, minimum height=0.45cm]
+      at (0,0.66) {};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=1.59cm,
+      minimum height=0.45cm] at (0,1.98) {\dlabel{P1}};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=0.84cm,
+      minimum height=0.45cm] at (1.59,1.98) {\dlabel{P3}};
+    \node[cs-bar, anchor=west, minimum width=1.32cm, minimum height=0.45cm]
+      at (2.43,1.98) {};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=3.13cm,
+      minimum height=0.45cm] at (0,0.00) {\dlabel{P2}};
+    \node[cs-bar, anchor=west, minimum width=1.37cm, minimum height=0.45cm]
+      at (3.13,0.00) {};
+  \end{tikzpicture}
+
+  \raggedright
+
+  \vspace{0.2em}
+  P1 takes the 500 KB hole, leaving 288 KB; P2 the 600 KB hole, leaving
+  183 KB; P3 that remainder, leaving 176 KB. Free: 100, 176, 200, 300, 183 KB
+  --- none above 300 KB.
+  \muted{Silberschatz, Ch.~8 \S8.3, p.~326.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Best-fit leaves the smallest leftovers and the most slivers}
+  \small
+  % Coordinate map (cm): same rows; best-fit final state. Row 500: P2 3.13
+  % @0, free 0.62 @3.13. Row 200: P3 0.84 @0, free 0.66 @0.84. Row 300:
+  % P1 1.59 @0, free 0.66 @1.59. Rows 100 and 600 never used.
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=east] at (-0.15,2.64) {\dlabel{100}};
+    \node[anchor=east] at (-0.15,1.98) {\dlabel{500}};
+    \node[anchor=east] at (-0.15,1.32) {\dlabel{200}};
+    \node[anchor=east] at (-0.15,0.66) {\dlabel{300}};
+    \node[anchor=east] at (-0.15,0.00) {\dlabel{600}};
+    \node[cs-bar, anchor=west, minimum width=0.75cm, minimum height=0.45cm]
+      at (0,2.64) {};
+    \node[cs-bar, anchor=west, minimum width=4.50cm, minimum height=0.45cm]
+      at (0,0.00) {};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=3.13cm,
+      minimum height=0.45cm] at (0,1.98) {\dlabel{P2}};
+    \node[cs-bar, anchor=west, minimum width=0.62cm, minimum height=0.45cm]
+      at (3.13,1.98) {};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=0.84cm,
+      minimum height=0.45cm] at (0,1.32) {\dlabel{P3}};
+    \node[cs-bar, anchor=west, minimum width=0.66cm, minimum height=0.45cm]
+      at (0.84,1.32) {};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=1.59cm,
+      minimum height=0.45cm] at (0,0.66) {\dlabel{P1}};
+    \node[cs-bar, anchor=west, minimum width=0.66cm, minimum height=0.45cm]
+      at (1.59,0.66) {};
+  \end{tikzpicture}
+
+  \raggedright
+
+  \vspace{0.2em}
+  P1 takes 300 KB leaving 88 KB; P2 500 KB leaving 83 KB; P3 200 KB leaving
+  88 KB. Free: 100, 83, 88, 88, 600 KB --- three slivers too small to use, and
+  one giant never touched.
+  \muted{Silberschatz, Ch.~8 \S8.3, p.~327.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Worst-fit leaves the largest leftovers and burns the big hole}
+  \small
+  % Coordinate map (cm): same rows; worst-fit final state. Row 600: P1 1.59
+  % @0, P3 0.84 @1.59, free 2.07 @2.43. Row 500: P2 3.13 @0, free 0.62
+  % @3.13. Rows 100, 200, 300 never used.
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=east] at (-0.15,2.64) {\dlabel{100}};
+    \node[anchor=east] at (-0.15,1.98) {\dlabel{500}};
+    \node[anchor=east] at (-0.15,1.32) {\dlabel{200}};
+    \node[anchor=east] at (-0.15,0.66) {\dlabel{300}};
+    \node[anchor=east] at (-0.15,0.00) {\dlabel{600}};
+    \node[cs-bar, anchor=west, minimum width=0.75cm, minimum height=0.45cm]
+      at (0,2.64) {};
+    \node[cs-bar, anchor=west, minimum width=1.50cm, minimum height=0.45cm]
+      at (0,1.32) {};
+    \node[cs-bar, anchor=west, minimum width=2.25cm, minimum height=0.45cm]
+      at (0,0.66) {};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=3.13cm,
+      minimum height=0.45cm] at (0,1.98) {\dlabel{P2}};
+    \node[cs-bar, anchor=west, minimum width=0.62cm, minimum height=0.45cm]
+      at (3.13,1.98) {};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=1.59cm,
+      minimum height=0.45cm] at (0,0.00) {\dlabel{P1}};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=0.84cm,
+      minimum height=0.45cm] at (1.59,0.00) {\dlabel{P3}};
+    \node[cs-bar, anchor=west, minimum width=2.07cm, minimum height=0.45cm]
+      at (2.43,0.00) {};
+  \end{tikzpicture}
+
+  \raggedright
+
+  \vspace{0.2em}
+  P1 takes the 600 KB hole leaving 388 KB; P2 500 KB leaving 83 KB; P3 that
+  leftover leaving 276 KB. Free: 100, 83, 200, 300, 276 KB --- the largest
+  remainders of the three, and no hole above 300 KB.
+  \muted{Silberschatz, Ch.~8 \S8.3, p.~327.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{All three leave 959 KB free; only the shape of the pieces differs}
+  \small
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Request & first-fit & best-fit & worst-fit \\
+    \midrule
+    P1 212 KB & 500 $\rightarrow$ 288 & 300 $\rightarrow$ 88 & 600 $\rightarrow$ 388 \\
+    P2 417 KB & 600 $\rightarrow$ 183 & 500 $\rightarrow$ 83 & 500 $\rightarrow$ 83 \\
+    P3 112 KB & 288 $\rightarrow$ 176 & 200 $\rightarrow$ 88 & 388 $\rightarrow$ 276 \\
+    \midrule
+    hole inspections & 9 & 15 & 15 \\
+    largest hole left & 300 KB & 600 KB & 300 KB \\
+    holes $\geq$ 150 KB & 4 & 1 & 3 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.4em}
+  \raggedright
+  Each row reads ``hole taken $\rightarrow$ what was left''. The requests total
+  741 KB of 1700 KB, so all three leave 959 KB; only its usability differs.
+  \muted{Silberschatz, Ch.~8 \S8.3, pp.~326--327.}
+\end{frame}
+
+% =============================================================================
+% ACT 1b --- FRAGMENTATION AND COMPACTION
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Fragmentation is free space the allocator cannot hand out}
+  \small
+  % Coordinate map (cm): one 11 cm memory strip at y=0, height 0.6, split
+  % into in-use (blue) and free (light) runs: 2.2 used, 1.2 free, 1.6 used,
+  % 3.0 free, 1.4 used, 0.9 free, 0.7 used. Free = 120 + 300 + 90 = 510 KB.
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-bar, fill=primary-blue!25, anchor=west, minimum width=2.2cm,
+      minimum height=0.6cm] at (0,0) {\dlabel{in use}};
+    \node[cs-bar, anchor=west, minimum width=1.2cm, minimum height=0.6cm]
+      at (2.2,0) {\dlabel{120}};
+    \node[cs-bar, fill=primary-blue!25, anchor=west, minimum width=1.6cm,
+      minimum height=0.6cm] at (3.4,0) {\dlabel{in use}};
+    \node[cs-bar, anchor=west, minimum width=3.0cm, minimum height=0.6cm]
+      at (5.0,0) {\dlabel{300}};
+    \node[cs-bar, fill=primary-blue!25, anchor=west, minimum width=1.4cm,
+      minimum height=0.6cm] at (8.0,0) {\dlabel{in use}};
+    \node[cs-bar, anchor=west, minimum width=0.9cm, minimum height=0.6cm]
+      at (9.4,0) {\dlabel{90}};
+    \node[cs-bar, fill=primary-blue!25, anchor=west, minimum width=0.7cm,
+      minimum height=0.6cm] at (10.3,0) {};
+    \node[anchor=north] at (2.8,-0.35) {\dlabel{spread over 3 holes}};
+    \node[draw=negative, text=negative, rounded corners=2pt, fill=white,
+      font=\footnotesize, minimum width=6.4cm, minimum height=0.6cm,
+      inner sep=4pt] at (5.5,-1.15) {a 400 KB request fits none of them};
+  \end{tikzpicture}
+
+  \raggedright
+
+  \vspace{0.1em}
+  510 KB is free; a 400 KB process must wait. The 50-percent rule: with $N$
+  blocks allocated, about $0.5N$ more are lost --- one third of the space
+  consumed. Here 32{,}768 blocks of 4 KB are in use: 16{,}384 blocks, 64 MB,
+  unusable.
+  \muted{Silberschatz, Ch.~8 \S8.3, p.~327.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Compaction buys one hole with a copy of every process}
+  \small
+  % Coordinate map (cm): two 10.8 cm strips, 0.9 cm per MB. Before at y=1.6:
+  % P1 1.8, hole 0.9, P2 1.35, hole 0.72, P3 2.7, hole 0.81, P4 2.52.
+  % After at y=-0.2: P1 1.8, P2 1.35, P3 2.7, P4 2.52, hole 2.43.
+  % Gold arrow at x=11.1, clear of both strips (which end at x=10.8).
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=west] at (0,2.35) {\dlabel{before}};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=1.8cm,
+      minimum height=0.55cm] at (0,1.60) {\dlabel{P1}};
+    \node[cs-bar, anchor=west, minimum width=0.9cm, minimum height=0.55cm]
+      at (1.8,1.60) {};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=1.35cm,
+      minimum height=0.55cm] at (2.7,1.60) {\dlabel{P2}};
+    \node[cs-bar, anchor=west, minimum width=0.72cm, minimum height=0.55cm]
+      at (4.05,1.60) {};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=2.7cm,
+      minimum height=0.55cm] at (4.77,1.60) {\dlabel{P3}};
+    \node[cs-bar, anchor=west, minimum width=0.81cm, minimum height=0.55cm]
+      at (7.47,1.60) {};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=2.52cm,
+      minimum height=0.55cm] at (8.28,1.60) {\dlabel{P4}};
+    \node[anchor=west] at (0,-0.85) {\dlabel{after}};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=1.8cm,
+      minimum height=0.55cm] at (0,-0.20) {\dlabel{P1}};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=1.35cm,
+      minimum height=0.55cm] at (1.8,-0.20) {\dlabel{P2}};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=2.7cm,
+      minimum height=0.55cm] at (3.15,-0.20) {\dlabel{P3}};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=2.52cm,
+      minimum height=0.55cm] at (5.85,-0.20) {\dlabel{P4}};
+    \node[cs-bar, anchor=west, minimum width=2.43cm, minimum height=0.55cm]
+      at (8.37,-0.20) {\dlabel{2.7 free}};
+    \draw[cs-flow] (11.1,1.80) -- (11.1,0.00);
+    \node[anchor=west] at (11.0,-0.85) {\dlabel{slide}};
+  \end{tikzpicture}
+
+  \raggedright
+
+  \vspace{0.1em}
+  Three holes become one. The price is the copy: 128 MB at 8 GiB/s is
+  $2^{27} \div 2^{33}$ s $= 15.6$ ms with every process frozen. It also needs
+  run-time relocation --- no MMU, no compaction.
+  \muted{Silberschatz, Ch.~8 \S8.3, p.~327.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Socratic Check: which strategy keeps a 417 KB hole alive?}
+  \small
+  Holes 100, 500, 200, 300, 600 KB; P1, P2, P3 = 212, 417, 112 KB placed.
+
+  \vspace{0.5em}
+  \begin{block}{Question}
+    A fourth process needs 417 KB, and all three left 959 KB free. Which
+    still fits it --- and what did the others lose?
+  \end{block}
+  \vspace{0.3em}
+  Commit before the next frame; the clue is the largest hole left.
+\end{frame}
+
+\begin{frame}{Answer: best-fit wins here, and the reason is what it never touched}
+  \small
+  Only \key{best-fit}: it never touched the 600 KB hole; the others ended at
+  300 KB.
+
+  \vspace{0.4em}
+  \begin{itemize}
+    \item best-fit paid 15 inspections against 9, and left three 83--88 KB
+          slivers.
+    \item worst-fit left the largest remainders but spent the only big hole.
+    \item \bad{No strategy dominates.} The arrival mix decides, invisibly to
+          the allocator.
+  \end{itemize}
+\end{frame}
+
+\transitionslide{Three strategies, one shared assumption: a process must be contiguous. Remove that assumption and holes stop mattering.}
+
+% =============================================================================
+% ACT 2 --- PAGING
+% =============================================================================
+\section{Paging}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Paging puts a process's pages in any free frames}
+  \small
+  % Coordinate map (cm): logical pages 2.6x0.55 at x=0, y = 2.30, 1.65,
+  % 1.00, 0.35. Physical frames 3.0x0.55 at x=5.6, y = 2.95, 2.30, 1.65,
+  % 1.00, 0.35, -0.30 (frames 0-5). No connecting arrows: the frame
+  % contents carry the mapping.
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=west] at (0,3.55) {\dlabel{logical: pages of P1}};
+    \node[anchor=west] at (5.6,3.55) {\dlabel{physical: frames 0--5}};
+    \node[cs-bar, anchor=west, minimum width=2.6cm, minimum height=0.55cm]
+      at (0,2.30) {\dlabel{page 0}};
+    \node[cs-bar, anchor=west, minimum width=2.6cm, minimum height=0.55cm]
+      at (0,1.65) {\dlabel{page 1}};
+    \node[cs-bar, anchor=west, minimum width=2.6cm, minimum height=0.55cm]
+      at (0,1.00) {\dlabel{page 2}};
+    \node[cs-bar, anchor=west, minimum width=2.6cm, minimum height=0.55cm]
+      at (0,0.35) {\dlabel{page 3}};
+    \node[cs-bar, anchor=west, minimum width=3.0cm, minimum height=0.55cm]
+      at (5.6,2.95) {\dlabel{frame 0: free}};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=3.0cm,
+      minimum height=0.55cm] at (5.6,2.30) {\dlabel{frame 1: page 0}};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=3.0cm,
+      minimum height=0.55cm] at (5.6,1.65) {\dlabel{frame 2: page 3}};
+    \node[cs-bar, anchor=west, minimum width=3.0cm, minimum height=0.55cm]
+      at (5.6,1.00) {\dlabel{frame 3: free}};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=3.0cm,
+      minimum height=0.55cm] at (5.6,0.35) {\dlabel{frame 4: page 2}};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=3.0cm,
+      minimum height=0.55cm] at (5.6,-0.30) {\dlabel{frame 5: page 1}};
+    \draw[cs-arrow] (2.9,1.32) -- node[above] {\dlabel{pages, any frame}}
+      (5.3,1.32);
+  \end{tikzpicture}
+
+  \raggedright
+
+  \vspace{0.1em}
+  Physical memory is cut into fixed \key{frames}, the logical space into
+  \key{pages} of the same size. Page 0 sits in frame 1, page 1 in frame 5 ---
+  contiguity is gone.
+  \muted{Silberschatz, Ch.~8 \S8.4, p.~328; Stallings, Ch.~7 \S7.3.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{A 4 KB page size is a 12-bit offset, so 20 bits name the page}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \centering\footnotesize
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        Field & Bits & Range \\
+        \midrule
+        page number $p$ & 31--12 (20) & $0 \ldots 1{,}048{,}575$ \\
+        offset $d$ & 11--0 (12) & $0 \ldots 4095$ \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.5em}
+
+      \[ p = \left\lfloor A / 2^{n} \right\rfloor, \quad d = A \bmod 2^{n} \]
+      \[ \text{physical} = f \cdot 2^{n} + d, \quad n = 12 \]
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{The bill for one page size}
+        $2^{20}$ entries at 4 B: 4 MiB per process, however small.
+      \end{block}
+      \vspace{0.4em}
+      Only $p$ becomes a frame number $f$; the offset never changes.
+    \end{column}
+  \end{columns}
+
+  \vspace{0.8em}
+  \muted{Silberschatz, Ch.~8 \S8.4, pp.~328--329.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{The page table is the only thing that ties a page to its frame}
+  \small
+  % Coordinate map (cm): logical address cells 1.8 and 1.4 wide at y=2.4
+  % (p from x=0.3, d from x=2.1). Page-table row 3.2x0.5 centred at (1.9,1.0).
+  % Physical cells mirror the logical ones at y=-0.4. Dashed offset path runs
+  % x=4.4 from y=2.4 to y=-0.4, clear of the table (east edge 3.5).
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=west] at (0.3,2.85) {\dlabel{logical address}};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=1.8cm,
+      minimum height=0.6cm] at (0.3,2.4) {\dlabel{$p = 162$}};
+    \node[cs-bar, anchor=west, minimum width=1.4cm, minimum height=0.6cm]
+      at (2.1,2.4) {\dlabel{\texttt{0x2F0}}};
+    \node[cs-node, minimum width=3.2cm, minimum height=0.5cm]
+      at (1.9,1.0) {\dlabel{PT[162] $=$ 27}};
+    \node[cs-bar, fill=primary-gold!45, anchor=west, minimum width=1.8cm,
+      minimum height=0.6cm] at (0.3,-0.4) {\dlabel{$f = 27$}};
+    \node[cs-bar, anchor=west, minimum width=1.4cm, minimum height=0.6cm]
+      at (2.1,-0.4) {\dlabel{\texttt{0x2F0}}};
+    \node[anchor=west] at (0.3,-0.95) {\dlabel{physical address}};
+    \draw[cs-flow] (1.2,2.05) -- (1.2,1.30);
+    \draw[cs-flow] (2.3,0.72) -- (1.2,0.00);
+    \draw[neutral, dashed, thick] (3.5,2.4) -- (4.4,2.4) -- (4.4,-0.4)
+      -- (3.5,-0.4);
+    \node[anchor=west] at (4.6,1.0) {\dlabel{offset copied, not translated}};
+    \node[cs-callout, minimum width=4.2cm, minimum height=0.6cm]
+      at (2.4,-1.75)
+      {\dlabel{\texttt{0x1B000} $+$ \texttt{0x2F0} $=$ \texttt{0x1B2F0}}};
+  \end{tikzpicture}
+
+  \raggedright
+
+  \vspace{0.1em}
+  For $A = \texttt{0x000A22F0}$: $p = 162$, $d = \texttt{0x2F0}$, and entry
+  162 holds frame 27 --- so the byte is at \texttt{0x1B2F0}.
+  \muted{Silberschatz, Ch.~8 \S8.4, pp.~328--333; Bovet \& Cesati, Ch.~2.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{65,536 frames fit in 256 MB; the last page is half wasted}
+  \small
+  \begin{itemize}
+    \item $2^{28} \div 2^{12} = 65{,}536$ frames of 4 KB.
+    \item A 10{,}000-byte program needs $\lceil 10000/4096 \rceil = 3$ pages
+          $= 12{,}288$ bytes.
+    \item Its last page holds 1{,}808 bytes and wastes $\mathbf{2{,}288}$
+          --- 56\% of it.
+  \end{itemize}
+
+  \vspace{0.3em}
+  \begin{block}{Internal fragmentation replaces external fragmentation}
+    The waste moves \emph{inside} the last page: 2 KB on average here, bounded
+    by the page size, and it never blocks an allocation.
+  \end{block}
+  \muted{Silberschatz, Ch.~8 \S8.4, p.~328; \S8.3, p.~327.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Two page tables can point at one frame}
+  \small
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Process & Page & Frame & Access \\
+    \midrule
+    \texttt{P1} (editor) & 40 & \texttt{0x1B} & read-only text \\
+    \texttt{P1} (editor) & 41 & \texttt{0x2C} & private data \\
+    \texttt{P2} (editor) & 7 & \texttt{0x1B} & read-only text \\
+    \texttt{P2} (editor) & 8 & \texttt{0x31} & private data \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.5em}
+  \raggedright
+  Sharing the editor costs two page-table entries, not a copy of the code. The
+  frame sits at a different page number in each table, and each entry carries
+  its own protection bits: a write to the shared text faults.
+  \muted{Silberschatz, Ch.~8 \S8.4, pp.~328--337.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Socratic Check: paging removed the holes --- where did the
+  waste go?}
+  \small
+  Any page now fits any frame: external fragmentation is gone.
+
+  \vspace{0.4em}
+  \begin{itemize}
+    \item \key{Internal:} half a page per process is empty --- 2 KB here.
+    \item \key{Table:} $2^{20}$ entries, 4 MiB, whether the process uses one
+          page or a million.
+    \item Forty of them need 160 MiB of tables in a 256 MB machine.
+  \end{itemize}
+  \vspace{0.2em}
+  The waste moved into the page table; Lecture 17 wins it back.
+  \muted{Silberschatz, Ch.~8 \S8.4--8.5, pp.~333--342.}
+\end{frame}
+
+\begin{frame}{Takeaways}
+  \small
+  \begin{itemize}
+    \item \key{first-fit} stops at the first hole that fits: fewest searches,
+          medium leftovers.
+    \item \key{best-fit} minimises leftovers and fills memory with slivers;
+          \key{worst-fit} maximises them and spends big holes.
+    \item The free space is identical; only its shape differs, and the shape
+          decides.
+    \item \key{Compaction} merges holes by copying: milliseconds frozen, plus
+          relocation hardware.
+    \item \key{Paging} replaces the hole: $p = A / 2^{n}$, $d = A \bmod 2^{n}$,
+          physical $= f \cdot 2^{n} + d$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Next: making translation fast, and segmenting what paging flattens}
+  \small
+  \begin{itemize}
+    \item The TLB: a cache of page-table entries, and the \key{EAT} it buys.
+    \item Two-level, hashed and inverted tables: 4 MiB per process was never
+          acceptable.
+    \item Segmentation: base + limit, then segmentation with paging.
+    \item Reading: Silberschatz, Ch.~8 \S8.4--8.5 (pp.~333--342); Stallings,
+          Ch.~8 \S8.1, Ch.~7 \S7.4.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Further Reading (Page-Cited)}
+  \footnotesize
+  \begin{itemize}
+    \item A.~Silberschatz, P.~B.~Galvin, G.~Gagne, \emph{Operating System
+      Concepts}, 8e --- Ch.~8 \S8.3--8.4
+      \cite{SilberschatzOSC_operating_system_concepts}.
+    \item W.~Stallings, \emph{Operating Systems}, 6e --- Ch.~7 \S7.2--7.3
+      \cite{StallingsOS_internals_design_principles}.
+    \item D.~P.~Bovet \& M.~Cesati, \emph{Understanding the Linux Kernel},
+      3e --- Ch.~2 \cite{BovetCesati_understanding_linux_kernel}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

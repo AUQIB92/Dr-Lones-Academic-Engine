@@ -148,7 +148,7 @@ Stata (`/stata-replication`), R packages (`/r-package-check`), TikZ (`/extract-t
 | --- | --- | --- | --- |
 | `CS401` — Computer Organization and Architecture (PCC CS-401) | [`syllabi/CS401.md`](syllabi/CS401.md) | 01 (Intro/Performance), 02 (Number Systems/Arithmetic), 03 (IEEE 754), 04 (Registers/Instructions), 05 (Addressing/CPU/Bus), 06 (Hardwired Control), 07 (Microprogrammed Control), 08 (I/O Techniques) | 09–12 per the syllabus work-list |
 | `CS301` — Data Structures (PCC CS-301) | [`syllabi/CS301.md`](syllabi/CS301.md) | 01–12 (foundations → graphs/MST/shortest paths) + 11b (heaps/priority queues) and 12b (topological sort/union–find) | — (complete) |
-| `CS502` — Operating Systems (PCC CS-502) | [`syllabi/CS502.md`](syllabi/CS502.md) | 01–09 (Unit I: intro → CPU scheduling), 10–14 (Unit II, 5 lectures) | 15–24 (Units III–IV, 5 lectures each) |
+| `CS502` — Operating Systems (PCC CS-502) | [`syllabi/CS502.md`](syllabi/CS502.md) | 01–09 (Unit I: intro → CPU scheduling), 10–14 (Unit II), 15–19 (Unit III: memory → thrashing), 20–24 (Unit IV: I/O → file systems) | — (complete) |
 
 ### Non-course demos
 

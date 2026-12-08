@@ -1,0 +1,109 @@
+% =============================================================================
+% CompetitiveExam/CS502/22-disk-structure-scheduling-questions.tex
+% Competitive Exam Practice 22: Disk Structure and Disk Scheduling
+%
+% Student-facing --- NO answers. Answer key:
+%   22-disk-structure-scheduling-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/22-disk-structure-scheduling.tex and
+% Notes/CS502/22-disk-structure-scheduling-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles: xelatex -interaction=nonstopmode 22-disk-structure-scheduling-questions.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{22.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 22: Disk Structure and Disk
+  Scheduling\\ \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT =
+Numerical Answer Type. \emph{All questions are original, written in the GATE
+pattern; none is claimed to be a past-year question.}
+
+\noindent Unless stated otherwise: a disk has 4 surfaces, 200 cylinders numbered
+0--199, 200 sectors per track and 512-byte sectors; the request queue is
+\texttt{98, 183, 37, 122, 14, 124, 65, 67}; and the head starts at cylinder 53.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+\emph{cylinder} on a hard disk is:
+\begin{enumerate}
+  \item[(A)] the set of all sectors on one surface
+  \item[(B)] the set of tracks with the same track number on all surfaces, all
+        reachable without moving the arm
+  \item[(C)] one physical platter
+  \item[(D)] the set of sectors between two successive index marks on one track
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A
+disk spins at 6,000 RPM. The average rotational latency is
+\underline{\hspace{2cm}} ms.
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]}
+Served in FCFS (arrival) order, the total head movement for the queue is
+\underline{\hspace{2cm}} cylinders.
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]}
+Served by SSTF, the total head movement for the same queue is
+\underline{\hspace{2cm}} cylinders.
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]}
+Which statement about the three schedulers is TRUE?
+\begin{enumerate}
+  \item[(A)] FCFS can starve a request; SSTF cannot.
+  \item[(B)] SSTF can starve a request; SCAN bounds the wait to about one sweep.
+  \item[(C)] SCAN can starve a request at the disk edge.
+  \item[(D)] Both FCFS and SSTF bound the maximum waiting time.
+\end{enumerate}
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]}
+SCAN is run with the head at 53 moving \emph{towards cylinder 0}, and the arm
+sweeps to the edge in each direction. The total head movement is
+\underline{\hspace{2cm}} cylinders.
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} On a
+solid-state drive the cylinder-ordering algorithms of this lecture lose most of
+their value because:
+\begin{enumerate}
+  \item[(A)] the operating system cannot reorder requests to a flash device
+  \item[(B)] there is no arm, so the seek and rotational terms that dominate hard
+        disk access do not exist
+  \item[(C)] flash pages are larger than disk sectors
+  \item[(D)] the device controller sorts requests itself
+\end{enumerate}
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]}
+LOOK turns the arm around at the \emph{last pending request} instead of at the
+disk edge. On the same queue, with the head at 53 moving towards 0 first, the
+total head movement for LOOK is \underline{\hspace{2cm}} cylinders.
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} On
+the disk described above, the cylinder containing LBA 9,999 is
+\underline{\hspace{2cm}}.
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+disk answers a random 4 KB read in 13.50 ms, of which 9.00 ms is seek and 4.17 ms
+is rotational latency. Which single change reduces that time the most?
+\begin{enumerate}
+  \item[(A)] double the transfer rate
+  \item[(B)] halve the average seek time
+  \item[(C)] double the rotation speed
+  \item[(D)] all three reduce it by the same amount
+\end{enumerate}
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,120 @@
+% =============================================================================
+% Assignments/CS502/15-memory-contiguous-allocation-assignment.tex
+% Assignment 15: Memory-Management Background and Contiguous Allocation
+%
+% Student set --- NO answers. Solution key (instructor-only, gitignored):
+% 15-memory-contiguous-allocation-solutions.tex.
+% Source of truth: Slides/CS502/15-memory-contiguous-allocation.tex and
+% Notes/CS502/15-memory-contiguous-allocation-notes.tex.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode \
+%   15-memory-contiguous-allocation-assignment.tex (x2) +
+%   BIBINPUTS=../..; bibtex 15-memory-contiguous-allocation-assignment
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{15.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 15: Memory-Management Background and Contiguous Allocation}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before
+the deadline if you need an extension (see the course policy).
+
+\noindent Answer every question. For numerical work, show the layout, the address
+range, or the hole list; a bare final number earns partial credit only.
+
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~8 \S8.1--8.3
+(pp.~315--328) and Ch.~23 \S23.2 (p.~907); Stallings, Ch.~7 \S7.1--7.2
+(pp.~312--326).
+
+\noindent All numerical parts refer to the unit's machine: \textbf{256 MB} of
+physical memory, \textbf{4 KB} frames, a \textbf{16 MB} resident monitor at
+address 0.
+
+\section{Conceptual}
+
+\textbf{Q1.} (a) Distinguish a \emph{logical} address from a \emph{physical}
+address, and say which one the program manipulates.
+(b) Name the three address-binding times and state what must be known at each.
+(c) Which register pair implements execution-time binding, and what does each
+register do?
+(d) A logical address of 200 MB can still trap in a 256 MB machine. Explain why
+in one sentence.
+
+\textbf{Q2.} (a) Define \emph{internal} and \emph{external} fragmentation.
+(b) Which of the two does fixed partitioning (MFT) produce, and which does
+variable partitioning (MVT) produce? Justify each answer from the way blocks are
+sized.
+(c) Explain why shrinking the partition size in MFT reduces internal
+fragmentation but cannot eliminate it.
+(d) Explain why no choice of first-, best-, or worst-fit can eliminate external
+fragmentation in MVT.
+
+\section{Numerical}
+
+\textbf{Q3.} The 240 MB user area is divided into four equal 60 MB partitions.
+Jobs of 35 MB, 50 MB and 20 MB are resident in partitions 1--3; partition 4 is
+free.
+(a) Compute the internal fragmentation in each of the three occupied
+partitions, and the total.
+(b) Compute the total unusable memory of the machine, and the fraction of 256 MB
+it represents.
+(c) Can a 65 MB job start? Explain with the comparison that decides it.
+(d) What is the largest job this machine can ever run, and what would you change
+to admit a 100 MB job? State one cost of your change.
+
+\textbf{Q4.} On the 256 MB machine, four processes load in this order and each
+is placed at the first address where it fits:
+\texttt{A} = 65 MB, \texttt{P1} = 30 MB, \texttt{B} = 55 MB,
+\texttt{C} = 90 MB (the monitor occupies $[0,16)$).
+(a) Give the address range of each of the four allocations, and show that they
+and the monitor exactly fill memory.
+(b) \texttt{A}, \texttt{B} and \texttt{C} then terminate. Give the address range
+and size of each hole, the total free memory, and the largest single free block.
+(c) A new job requests 100 MB. Can it start? Name the condition and quantify it.
+(d) A 50 MB request arrives instead. Give the hole chosen, the address range
+allocated, and the leftover for first-fit, best-fit and worst-fit.
+(e) Which policy leaves the largest new hole, and which leaves the smallest?
+
+\textbf{Q5.} Process \texttt{P1} has base $B = 16$ MB and limit
+$L = 30$ MB.
+(a) Convert $B$ and $L$ to hexadecimal, and confirm $L$ in bytes.
+(b) Translate the logical address \texttt{0x00123456}; show the limit test and
+the addition separately.
+(c) Does \texttt{0x02000000} translate or trap? Justify with the comparison.
+(d) \texttt{P1} is then compacted so that it starts at 16 MB. State the new
+values of $B$ and $L$, and explain why only one of them changes.
+(e) How long does the move take at 100 MB/s, and what does that time buy?
+
+\section{Design}
+
+\textbf{Q6.} A 256 MB machine must run a workload of many small jobs (8--20 MB)
+plus an occasional 100 MB batch job. Two requirements: the batch job must start
+within a few seconds of arriving, and small jobs must not be refused while
+memory is free.
+(a) Choose MFT or MVT and justify the choice with the fragmentation arithmetic
+of Q3 and Q4.
+(b) Choose a fit policy and justify it against the other two, using the leftovers
+you computed.
+(c) Decide when compaction runs --- never, on every failed request, or in the
+background --- and defend the decision with the copy cost on this machine.
+(d) State one workload under which your design fails, and say what you would
+change. (One or two sentences; this is the part that separates a design from a
+preference.)
+
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

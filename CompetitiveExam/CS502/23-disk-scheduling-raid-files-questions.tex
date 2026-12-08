@@ -1,0 +1,109 @@
+% =============================================================================
+% CompetitiveExam/CS502/23-disk-scheduling-raid-files-questions.tex
+% Competitive Exam Practice 23: Disk Scheduling Variants, RAID, and the File
+%   Concept
+%
+% Student-facing --- NO answers. Answer key: 23-disk-scheduling-raid-files-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/23-disk-scheduling-raid-files.tex and
+% Notes/CS502/23-disk-scheduling-raid-files-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 23-disk-scheduling-raid-files-questions.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{23.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 23: Disk Scheduling Variants, RAID, and the
+  File Concept\\ \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT =
+Numerical Answer Type. \emph{All questions are original, written in the GATE
+pattern; none is claimed to be a past-year question.}
+
+\noindent Unless stated otherwise: a disk has 200 cylinders numbered 0 to 199;
+a block is 4 KB (4,096 bytes); a block pointer is 4 bytes.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} For
+a 200-cylinder disk, which statement about C-SCAN is correct?
+\begin{enumerate}
+  \item[(A)] It reverses direction at the lowest outstanding request.
+  \item[(B)] It serves requests during both the forward and the return sweep.
+  \item[(C)] It returns to the other end of the track without serving requests
+        during the return.
+  \item[(D)] It always produces a smaller total head movement than LOOK.
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} A
+disk has 200 cylinders (0--199), the head is at cylinder 53, and the request
+queue is $98, 183, 37, 122, 14, 124, 65, 67$. Under \textbf{LOOK}, serving
+toward cylinder 0 first, the total head movement is
+\underline{\hspace{2cm}} cylinders.
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} On
+the same disk, head position and queue as Q2, the total head movement under
+\textbf{C-LOOK} is \underline{\hspace{2cm}} cylinders.
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} On
+the same disk, head position and queue as Q2, the quantity
+$\text{C-SCAN} - \text{C-LOOK}$ equals:
+\begin{enumerate}
+  \item[(A)] 28 \quad (B) 60 \quad (C) 178 \quad (D) 199
+\end{enumerate}
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} An
+array is built from eight drives of 3 TB each at \textbf{RAID 5}. Its usable
+capacity is \underline{\hspace{2cm}} TB.
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+small write (less than one stripe) to a \textbf{RAID 6} array costs how many
+disk I/Os?
+\begin{enumerate}
+  \item[(A)] 2 \quad (B) 3 \quad (C) 4 \quad (D) 6
+\end{enumerate}
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+RAID 2 array stripes four data bits per stripe and uses a Hamming code with $k$
+check bits, where $m + k + 1 \le 2^{k}$ for $m$ data bits. The number of check
+disks needed is:
+\begin{enumerate}
+  \item[(A)] 2 \quad (B) 3 \quad (C) 4 \quad (D) $\lceil \log_2 4 \rceil = 2$
+\end{enumerate}
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A
+file of 26,000 bytes is stored on 4 KB blocks. The number of data blocks it
+occupies is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} In
+that same 26,000-byte file, byte 20,000 (numbering from 0) lies in:
+\begin{enumerate}
+  \item[(A)] block 4, offset 3,616
+  \item[(B)] block 5, offset 3,616
+  \item[(C)] block 4, offset 4,000
+  \item[(D)] block 5, offset 0
+\end{enumerate}
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 2 marks]} The
+file has one index block with room for 1,024 pointers. The number of block reads
+needed to fetch the data block containing byte 20,000, assuming the index block
+is not cached, is:
+\begin{enumerate}
+  \item[(A)] 1 \quad (B) 2 \quad (C) 5 \quad (D) 6
+\end{enumerate}
+\end{enumerate}
+
+\end{document}

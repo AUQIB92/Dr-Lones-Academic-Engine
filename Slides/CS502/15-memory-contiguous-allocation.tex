@@ -1,0 +1,492 @@
+% =============================================================================
+% 15-memory-contiguous-allocation.tex - Lecture 15:
+% Memory-Management Background and Contiguous Allocation
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit III (5-lecture format). Covers syllabus lecture(s) 20--21.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. - Ch. 8 §8.1-8.3 (pp. 315-328) and Ch. 23 §23.2 (p. 907,
+%   resident monitor); Stallings, Operating Systems: Internals and Design
+%   Principles, 6th ed. - Ch. 7 §7.1-7.2 (pp. 312-326).
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Unit III worked machine (threaded through Lectures 15-19):
+%   256 MB physical memory, 4 KB frames, one process address space.
+%
+% Compile with: /compile-latex CS502/15-memory-contiguous-allocation
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS502}
+
+\title{Memory-Management Background and Contiguous Allocation}
+\subtitle{Lecture 15 --- Unit III, Lecture 1 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date{}
+
+\begin{document}
+
+\frame{\titlepage}
+
+% -----------------------------------------------------------------------------
+% OPENING
+% -----------------------------------------------------------------------------
+\begin{frame}{Unit II kept processes apart; Unit III has to find them bytes}
+  \small
+  \begin{block}{Recap}
+    Unit II synchronized \key{abstract} resources --- locks, semaphores,
+    buffers --- whose order we chose.
+  \end{block}
+  \begin{itemize}
+    \item A lock is a promise about ordering; a process is also real bytes at a
+      real address.
+    \item This unit's machine: \key{256 MB}, \key{4 KB} frames, several
+      processes sharing both.
+    \item The OS must pick \emph{which bytes} each process gets.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~8 \S8.1, p.~315.}
+\end{frame}
+
+\begin{frame}{Roadmap: from one job in memory to a list of holes}
+  \small
+  \begin{enumerate}
+    \item Memory as a resource: the hierarchy, the \key{resident monitor}.
+    \item \key{Address binding} at three times; logical vs physical; the MMU.
+    \item Fixed partitions (\key{MFT}); internal fragmentation.
+    \item Variable partitions (\key{MVT}); holes; external fragmentation.
+    \item First/best/worst-fit; compaction; swapping.
+  \end{enumerate}
+  \muted{Silberschatz et al., Ch.~8 \S8.1--8.3 (pp.~315--328); Stallings,
+  Ch.~7 \S7.1--7.2.}
+\end{frame}
+
+\transitionslide{A program's addresses are a fiction. Something must translate
+them into the bytes that physically exist.}
+
+% =============================================================================
+% ACT 1 --- BACKGROUND: MEMORY AS A RESOURCE
+% =============================================================================
+\section{Memory as a Resource}
+
+\begin{frame}{Main memory is the tier the OS rations; the rest only caches it}
+  \small
+  \centering
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{Tier} & \textbf{Typical size} & \textbf{Access time} &
+    \textbf{Who allocates} \\
+    \midrule
+    Registers & $<1$ KB & $<1$ ns & the compiler \\
+    Cache (L1/L2) & a few MB & 1--10 ns & the hardware \\
+    \key{Main memory} & \key{256 MB here} & $\approx100$ ns & \key{the OS} \\
+    Backing store (disk) & GBs & $\approx10$ ms & the OS, as swap \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.6em}
+  \raggedright
+  Only main memory holds a \emph{running} process, so only main memory can be
+  over-subscribed. Every scheme in Unit III answers one question: which bytes
+  does each process own, and how is that hidden from the program?
+\end{frame}
+
+\begin{frame}{The first memory manager was a program that never left}
+  \small
+  % Coordinate map (cm): 1 cm = 20 MB, bar 12.8 x 0.045 x 256 = 11.52 wide,
+  % y in [0,0.8]. Boundaries: 0, 0.72 (16 MB), 11.52 (256 MB).
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=primary-blue!25] (0,0) rectangle (0.72,0.8);
+    \draw[cs-bar, fill=light-bg] (0.72,0) rectangle (11.52,0.8);
+    \node at (5.6,0.4) {\dlabel{user program area --- 240 MB, one job at a time}};
+    \node[anchor=north] at (0.36,-0.12) {\dlabel{16 MB}};
+    \node[anchor=north] at (0.36,-0.5) {\dlabel{monitor}};
+    \node[anchor=north] at (11.52,-0.12) {\dlabel{256 MB}};
+    \node[cs-callout, minimum width=5.4cm, minimum height=0.6cm] at (3.6,1.55)
+      {monitor = loader + interrupt handlers + device drivers};
+    \draw[cs-flow] (2.1,1.22) -- (0.72,0.78);
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  One job at a time, loaded by a \key{resident monitor} that stays in the low
+  addresses. It needed no allocation policy: the job took whatever was left.
+  \muted{Silberschatz et al., Ch.~23 \S23.2, p.~907 (Fig.~23.2).}
+\end{frame}
+
+\begin{frame}{When the address is fixed decides how movable the process is}
+  \small
+  % Coordinate map (cm): three boxes 3.4 x 1.2 at x = 0, 4.3, 8.6 (centres
+  % 1.7, 6.0, 10.3), y in [0,1.2]; time axis at y = -1.1.
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=3.4cm, minimum height=1.2cm] (c) at (1.7,0.6)
+      {compile time};
+    \node[cs-node, minimum width=3.4cm, minimum height=1.2cm] (l) at (6.0,0.6)
+      {load time};
+    \node[cs-node, minimum width=3.4cm, minimum height=1.2cm] (e) at (10.3,0.6)
+      {execution time};
+    \node[anchor=north] at (1.7,-0.1) {\dlabel{absolute: \texttt{0x01123456}}};
+    \node[anchor=north] at (6.0,-0.1) {\dlabel{relocatable + base}};
+    \node[anchor=north] at (10.3,-0.1) {\dlabel{logical, translated per access}};
+    \draw[cs-arrow] (-0.2,-0.85) -- (11.9,-0.85);
+    \node[anchor=north] at (5.8,-0.95) {\dlabel{time of binding}};
+    \node[cs-callout, minimum width=4.0cm, minimum height=0.55cm] at (10.3,1.85)
+      {only this one survives a move};
+    \draw[cs-flow] (10.3,1.56) -- (10.3,1.24);
+  \end{tikzpicture}
+
+  \vspace{0.4em}
+  Compile-time binding assumes a known load address; load-time binding fixes it
+  once, at load; execution-time binding converts every reference on the fly, in
+  hardware. \muted{Silberschatz et al., Ch.~8 \S8.1, pp.~316--317.}
+\end{frame}
+
+\begin{frame}{The MMU adds a base and refuses anything past the limit}
+  \small
+  % Coordinate map (cm): CPU (0,0) 2.4x1.0; MMU (4.6,0) 2.6x1.4;
+  % memory (9.4,0) 3.0x1.4; base/limit box (4.6,2.0) 2.6x0.8;
+  % trap callout (4.6,-1.9) 2.8x0.7.
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=2.4cm, minimum height=1.0cm] (cpu) at (0,0)
+      {CPU};
+    \node[cs-node, minimum width=2.6cm, minimum height=1.4cm] (mmu) at (4.6,0)
+      {MMU};
+    \node[cs-node, minimum width=3.0cm, minimum height=1.4cm] (mem) at (9.4,0)
+      {physical\\memory};
+    \node[cs-node, minimum width=2.6cm, minimum height=0.8cm] (reg) at (4.6,2.0)
+      {base $B$, limit $L$};
+    \node[cs-callout, minimum width=2.8cm, minimum height=0.7cm] (trap)
+      at (4.6,-1.9) {logical $\geq L$: trap};
+    \draw[cs-arrow] (cpu.east) -- node[above] {\dlabel{logical}} (mmu.west);
+    \draw[cs-flow] (mmu.east) -- node[above] {\dlabel{$B+\ell$}} (mem.west);
+    \draw[cs-arrow] (reg.south) -- (mmu.north);
+    \draw[cs-arrow, draw=negative, dashed] (mmu.south) -- (trap.north);
+  \end{tikzpicture}
+
+  \vspace{0.4em}
+  The program sees a private \key{logical} address space starting at 0. The
+  \key{physical} address is that number plus $B$ --- but only while it is below
+  $L$, so a wild pointer cannot reach another process.
+  \muted{Silberschatz et al., Ch.~8 \S8.1, p.~317.}
+\end{frame}
+
+\begin{frame}{Worked: logical \texttt{0x00123456} lands at \texttt{0x01123456}}
+  \small
+  \begin{block}{P1 on the 256 MB machine: base $B=16$ MB, limit $L=30$ MB}
+    {\ttfamily\small
+    $B = \texttt{0x01000000}$ \quad $L = \texttt{0x01E00000} = 31{,}457{,}280$\\
+    logical $= \texttt{0x00123456} = 1{,}193{,}046 < L$
+    \quad\good{allowed}\\
+    physical $= B + \text{logical} = \texttt{0x01123456} = 17{,}970{,}262$
+    }
+  \end{block}
+  \begin{itemize}
+    \item The limit test protects; the addition translates. Both per access, in
+      hardware.
+    \item Logical \texttt{0x02000000} is $33{,}554{,}432 > L$, so it
+      \bad{traps} --- though it is below 256 MB.
+    \item 4 KB frames: 256 MB $=2^{28}$ B is $2^{28}/2^{12} = 65{,}536$ frames.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Swapping, dynamic loading and overlays buy space with disk traffic}
+  \small
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}lp{4.4cm}p{3.6cm}@{}}
+    \toprule
+    \textbf{Technique} & \textbf{What moves} & \textbf{Cost on this machine} \\
+    \midrule
+    \key{Swapping} & a whole process to backing store and back &
+    90 MB at 100 MB/s $=0.9$ s each way \\
+    \key{Dynamic loading} & one routine, on its first call &
+    one disk read per routine, paid once \\
+    \key{Overlays} & code segments the programmer made exclusive &
+    manual, error-prone; no OS help \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.6em}
+  \raggedright
+  All three predate paging, and all three assume the process still occupies one
+  contiguous piece. Swapping is also what makes the medium-term scheduler
+  (Lecture 6) possible. \muted{Silberschatz et al., Ch.~8 \S8.1,
+  pp.~320--322. Overlays: general treatment, not page-cited.}
+\end{frame}
+
+\transitionslide{That leaves one decision. If the process must sit in one piece,
+the OS must choose the piece.}
+
+% =============================================================================
+% ACT 2 --- CONTIGUOUS ALLOCATION
+% =============================================================================
+\section{Contiguous Allocation}
+
+\begin{frame}{Fixed partitions make placement trivial and waste predictable}
+  \small
+  % Coordinate map (cm): scale 0.045 cm/MB; bar 11.52 wide, y in [0,0.8].
+  % Boundaries 0, 0.72 (16 MB), then 60 MB each: 3.42, 6.12, 8.82, 11.52.
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=primary-blue!25] (0,0) rectangle (0.72,0.8);
+    \draw[cs-bar, fill=light-bg] (0.72,0) rectangle (3.42,0.8);
+    \draw[cs-bar, fill=light-bg] (3.42,0) rectangle (6.12,0.8);
+    \draw[cs-bar, fill=light-bg] (6.12,0) rectangle (8.82,0.8);
+    \draw[cs-bar, fill=white, dashed] (8.82,0) rectangle (11.52,0.8);
+    \node at (2.07,0.4) {\dlabel{P1 35}};
+    \node at (4.77,0.4) {\dlabel{P2 50}};
+    \node at (7.47,0.4) {\dlabel{P3 20}};
+    \node at (10.17,0.4) {\dlabel{free 60}};
+    \node[anchor=north] at (0.36,-0.1) {\dlabel{OS 16}};
+    \foreach \x in {3.42,6.12,8.82} {\draw[neutral] (\x,0) -- (\x,0.8);}
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  \key{MFT}: memory is cut once, into four equal 60 MB partitions, one process
+  each. Placement needs no search --- but 35 MB in a 60 MB partition strands
+  25 MB \key{inside} it: \key{internal fragmentation}.
+  \muted{Silberschatz et al., Ch.~8 \S8.2, p.~324; Stallings, Ch.~7 \S7.2,
+  p.~315.}
+\end{frame}
+
+\begin{frame}{On 256 MB, fixed partitions strand 135 MB of the machine}
+  \small
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}cccc@{}}
+    \toprule
+    \textbf{Partition} & \textbf{Size} & \textbf{Job} &
+    \textbf{Internal waste} \\
+    \midrule
+    1 & 60 MB & 35 MB & 25 MB \\
+    2 & 60 MB & 50 MB & 10 MB \\
+    3 & 60 MB & 20 MB & 40 MB \\
+    4 & 60 MB & --- (idle) & 60 MB \\
+    \midrule
+    \multicolumn{3}{r}{unusable of 256 MB} & \key{135 MB} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.6em}
+  \raggedright
+  Only 105 MB is doing work. Worse, a 65 MB job cannot start: $65 > 60$, and no
+  partition is that large. A scheme with a fixed cell size can refuse a job
+  while 135 MB is idle.
+\end{frame}
+
+\begin{frame}{Variable partitions fit the request exactly and leave a hole}
+  \small
+  % Coordinate map (cm): scale 0.045 cm/MB. Panel (a) y in [0,0.8],
+  % panel (b) y in [-2.1,-1.3]. Boundaries both panels:
+  % 0, 0.72 (16), 3.65 (81), 5.00 (111), 7.47 (166), 11.52 (256).
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    % (a) loaded
+    \draw[cs-bar, fill=primary-blue!25] (0,0) rectangle (0.72,0.8);
+    \draw[cs-bar, fill=light-bg] (0.72,0) rectangle (3.65,0.8);
+    \draw[cs-bar, fill=light-bg] (3.65,0) rectangle (5.00,0.8);
+    \draw[cs-bar, fill=light-bg] (5.00,0) rectangle (7.47,0.8);
+    \draw[cs-bar, fill=light-bg] (7.47,0) rectangle (11.52,0.8);
+    \node at (2.19,0.4) {\dlabel{A 65}};
+    \node at (4.32,0.4) {\dlabel{\texttt{P1} 30}};
+    \node at (6.24,0.4) {\dlabel{B 55}};
+    \node at (9.50,0.4) {\dlabel{C 90}};
+    \node[anchor=south west] at (0,0.9) {\dlabel{(a) loaded: exact sizes}};
+    % (b) after A, B, C finish
+    \draw[cs-bar, fill=primary-blue!25] (0,-2.1) rectangle (0.72,-1.3);
+    \draw[cs-bar, fill=white, dashed] (0.72,-2.1) rectangle (3.65,-1.3);
+    \draw[cs-bar, fill=light-bg] (3.65,-2.1) rectangle (5.00,-1.3);
+    \draw[cs-bar, fill=white, dashed] (5.00,-2.1) rectangle (7.47,-1.3);
+    \draw[cs-bar, fill=white, dashed] (7.47,-2.1) rectangle (11.52,-1.3);
+    \node at (2.19,-1.7) {\dlabel{hole 65}};
+    \node at (4.32,-1.7) {\dlabel{\texttt{P1} 30}};
+    \node at (6.24,-1.7) {\dlabel{hole 55}};
+    \node at (9.50,-1.7) {\dlabel{hole 90}};
+    \node[anchor=south west] at (0,-1.22) {\dlabel{(b) three exits: three holes}};
+    \node[cs-callout, minimum width=4.6cm, minimum height=0.55cm] at (8.0,-2.85)
+      {210 MB free, in three pieces};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  \key{MVT} allocates exactly what was asked and returns exactly what was
+  freed, above the monitor's 16 MB. Memory becomes a changing list of allocated
+  blocks and holes. \muted{Silberschatz et al., Ch.~8 \S8.2, pp.~324--326.}
+\end{frame}
+
+\begin{frame}{210 MB is free, yet a 100 MB job cannot start}
+  \small
+  % Coordinate map (cm): identical to the previous frame's panel (b);
+  % bar at y in [0,0.8]; request arrow rises from below the largest hole.
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=primary-blue!25] (0,0) rectangle (0.72,0.8);
+    \node at (2.19,0.4) {\dlabel{hole 65}};
+    \node at (4.32,0.4) {\dlabel{\texttt{P1} 30}};
+    \node at (6.24,0.4) {\dlabel{hole 55}};
+    \draw[cs-bar, fill=primary-gold!25] (7.47,0) rectangle (11.52,0.8);
+    \node at (9.50,0.4) {\dlabel{hole 90 --- the largest}};
+    \node[anchor=north] at (6.24,-0.15) {\dlabel{sum of holes $=65+55+90=210$ MB}};
+    \draw[cs-flow] (10.6,-1.15) -- (10.6,0.02);
+    \node[anchor=north] at (10.6,-1.2) {\dlabel{100 MB wanted}};
+    \node[cs-callout, minimum width=4.4cm, minimum height=0.55cm] at (3.4,-1.55)
+      {\bad{no} run of 100 MB exists};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  \key{External fragmentation}: free space sits \emph{outside} the allocations,
+  in pieces too small for the next request. The memory is not wasted --- a
+  65 MB job could still use it --- but the 100 MB job is blocked.
+  \muted{Silberschatz et al., Ch.~8 \S8.3, p.~327.}
+\end{frame}
+
+\begin{frame}{From one hole list, the three fits pick different holes}
+  \small
+  % Coordinate map (cm): scale 0.035 cm/MB. Each row shows ONLY the hole the
+  % policy chose, starting at that hole's low address. 50 MB = 1.75 wide.
+  % Row 1 (hole 65) y in [0,0.55]; row 2 (hole 55) [-1.7,-1.15];
+  % row 3 (hole 90) [-3.4,-2.85]. Gold = the new 50 MB block, dashed = leftover.
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    % row 1: first-fit takes the 65 MB hole at 16 MB
+    \draw[cs-bar, fill=primary-gold!35] (0,0) rectangle (1.75,0.55);
+    \draw[cs-bar, fill=white, dashed] (1.75,0) rectangle (2.275,0.55);
+    \node at (0.875,0.275) {\dlabel{50}};
+    \node[anchor=south west] at (1.75,0.62) {\dlabel{leaves 15}};
+    \node[anchor=east] at (-0.15,0.275) {\dlabel{first-fit: 65 MB hole}};
+    % row 2: best-fit takes the 55 MB hole at 111 MB
+    \draw[cs-bar, fill=primary-gold!35] (0,-1.7) rectangle (1.75,-1.15);
+    \draw[cs-bar, fill=white, dashed] (1.75,-1.7) rectangle (1.925,-1.15);
+    \node at (0.875,-1.425) {\dlabel{50}};
+    \node[anchor=south west] at (1.75,-1.08) {\dlabel{leaves 5}};
+    \node[anchor=east] at (-0.15,-1.425) {\dlabel{best-fit: 55 MB hole}};
+    % row 3: worst-fit takes the 90 MB hole at 166 MB
+    \draw[cs-bar, fill=primary-gold!35] (0,-3.4) rectangle (1.75,-2.85);
+    \draw[cs-bar, fill=white, dashed] (1.75,-3.4) rectangle (3.15,-2.85);
+    \node at (0.875,-3.125) {\dlabel{50}};
+    \node[anchor=south west] at (1.75,-2.78) {\dlabel{leaves 40}};
+    \node[anchor=east] at (-0.15,-3.125) {\dlabel{worst-fit: 90 MB hole}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  \key{First-fit}: first hole that fits. \key{Best-fit}: smallest hole that
+  fits. \key{Worst-fit}: largest hole. Same scan, same holes --- 65, 55, 90 ---
+  different leftovers. \muted{Silberschatz et al., Ch.~8 \S8.3, pp.~326--327.}
+\end{frame}
+
+\begin{frame}{Compaction merges the holes by moving the bytes between them}
+  \small
+  % Coordinate map (cm): scale 0.045 cm/MB, bars 11.52 wide.
+  % Before at y in [0,0.8] (same boundaries as the hole-list frames);
+  % after at y in [-2.2,-1.4]: 0, 0.72 (16), 2.07 (46), 11.52 (256).
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=primary-blue!25] (0,0) rectangle (0.72,0.8);
+    \draw[cs-bar, fill=white, dashed] (0.72,0) rectangle (3.65,0.8);
+    \draw[cs-bar, fill=light-bg] (3.65,0) rectangle (5.00,0.8);
+    \draw[cs-bar, fill=white, dashed] (5.00,0) rectangle (11.52,0.8);
+    \node at (4.32,0.4) {\dlabel{\texttt{P1} 30}};
+    \node[anchor=south west] at (0,0.9) {\dlabel{before}};
+    \draw[cs-bar, fill=primary-blue!25] (0,-2.2) rectangle (0.72,-1.4);
+    \draw[cs-bar, fill=light-bg] (0.72,-2.2) rectangle (2.07,-1.4);
+    \draw[cs-bar, fill=white, dashed] (2.07,-2.2) rectangle (11.52,-1.4);
+    \node at (1.40,-1.8) {\dlabel{\texttt{P1}}};
+    \node at (6.80,-1.8) {\dlabel{one hole of 210 MB}};
+    \node[anchor=south west] at (0,-1.25) {\dlabel{after}};
+    \draw[cs-flow] (4.32,0.05) -- (1.40,-1.25);
+    \node[anchor=west] at (4.45,-0.6) {\dlabel{copy 30 MB}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  Slide \texttt{P1} down by 65 MB: 30 MB copied, 0.3 s at 100 MB/s, and one
+  210 MB hole appears --- the 100 MB job now fits. It works only with
+  execution-time binding, and it stops the world while it runs.
+  \muted{Silberschatz et al., Ch.~8 \S8.3, p.~327.}
+\end{frame}
+
+\begin{frame}{Socratic Check: is the 210 MB free space wasted?}
+  \small
+  \begin{block}{Question}
+    The machine has 210 MB free and refuses a 100 MB request. Is that memory
+    wasted? What would have to change for the refusal to disappear?
+  \end{block}
+  \begin{itemize}
+    \item Decide what ``wasted'' means: wasted \emph{for what}?
+    \item Then pick a remedy --- compaction, another fit, or a new rule.
+  \end{itemize}
+  Commit before the next frame.
+\end{frame}
+
+\begin{frame}{Answer: fragmented, not wasted --- and paging drops the one-piece rule}
+  \small
+  \begin{itemize}
+    \item \good{Not wasted}: a 65, 55 or 90 MB job still fits; it is unusable
+      only for this request.
+    \item Compaction recovers it by copying --- 0.3 s here --- and needs
+      relocatable processes.
+    \item Another fit changes the leftovers, not the rule: some hole is always
+      too small.
+    \item Drop the one-piece rule: split into 4 KB pages and any free frame is
+      usable (Lecture 16).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Memory management in one page}
+  \small
+  \begin{itemize}
+    \item The OS rations \key{main memory}; cache and disk only copy it.
+    \item \key{Resident monitor}: the first layout, monitor low, one job above.
+    \item \key{Binding time} decides movability: compile, load, execution.
+    \item \key{MFT}: equal partitions, \key{internal} fragmentation, a size
+      ceiling.
+    \item \key{MVT}: holes, \key{external} fragmentation; the fits differ only
+      in which hole they take.
+    \item \key{Compaction} merges holes by copying; needs execution-time
+      binding.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Next: allocation strategies and paging}
+  \small
+  \begin{itemize}
+    \item Next lecture: the three fits on a five-hole list, the leftover
+      arithmetic for each, and why all three end with the same free total.
+    \item Then paging: pages, frames, the page table, and the split
+      $p = A / 2^{12}$, $d = A \bmod 2^{12}$ on this machine.
+    \item Reading: Silberschatz et al., Ch.~8 \S8.3--8.4 (pp.~324--337);
+      Stallings, Ch.~7 \S7.2--7.3.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Further Reading (Page-Cited)}
+  \footnotesize
+  \begin{itemize}
+    \item A.~Silberschatz, P.~B.~Galvin, G.~Gagne, \emph{Operating System
+      Concepts}, 8e --- Ch.~8 \S8.1--8.3 (pp.~315--328); Ch.~23 \S23.2
+      (p.~907) \cite{SilberschatzOSC_operating_system_concepts}.
+    \item W.~Stallings, \emph{Operating Systems: Internals and Design
+      Principles}, 6e --- Ch.~7 \S7.1--7.2 (pp.~312--326)
+      \cite{StallingsOS_internals_design_principles}.
+    \item D.~P.~Bovet \& M.~Cesati, \emph{Understanding the Linux Kernel}, 3e
+      --- Ch.~8 (advanced) \cite{BovetCesati_understanding_linux_kernel}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

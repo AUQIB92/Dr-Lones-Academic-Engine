@@ -1,0 +1,119 @@
+% =============================================================================
+% Assignments/CS502/20-io-hardware-techniques-assignment.tex
+% Assignment 20: I/O Hardware and I/O Techniques
+%
+% Student set --- NO answers. Solution key: 20-io-hardware-techniques-solutions.tex
+% (gitignored, never published).
+% Source of truth: Slides/CS502/20-io-hardware-techniques.tex and
+% Notes/CS502/20-io-hardware-techniques-notes.tex.
+%
+% Every numerical answer below is re-derived from the stated model:
+%   100 ns per bus access; 500 ns per interrupt handler entry+exit;
+%   20 MB/s controller; 4-byte data register; 1 GHz CPU.
+%   Q3: 16384/4 = 4096 words; 4096*300 ns = 1.2288 ms; 16384/20e6 = 819.2 us;
+%       at 50 ns/access: 4096*150 ns = 614.4 us < 819.2 us (device-limited).
+%   Q4: 4096*(500+200) = 2.8672 ms; 4096*500 = 2.048 ms;
+%       4 B/700 ns = 5.714 MB/s; 4 B/300 ns = 13.33 MB/s.
+%   Q5: 3*100 + 500 = 800 ns; 4096*100 ns = 409.6 us; 409.6/819.2 = 50%;
+%       1.2288 ms / 0.8 us = 1536.
+%   Q6: 1920*1080*3 = 6,220,800 B; *30 = 186,624,000 B/s = 186.6 MB/s.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 20-io-hardware-techniques-assignment.tex (x3)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{array}
+\usepackage{booktabs}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{20.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 20: I/O Hardware and I/O Techniques}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before
+the deadline if you need an extension (see the course policy).
+
+\noindent Answer every question. For numerical work, show the trace, table, or
+arithmetic; a bare final number earns partial credit only.
+
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~13 \S13.1--13.2
+(pp.~555--565); Stallings, Ch.~11 \S11.1--11.3 (pp.~496--504) and Ch.~1 \S1.7
+(p.~33).
+
+\noindent Throughout, use this machine model: \textbf{every bus or memory access
+costs 100 ns; entering and leaving an interrupt handler costs 500 ns; the disk
+controller sustains 20 MB/s; its data register is 4 bytes wide; the processor is
+1 GHz.} State your assumptions wherever a question needs one.
+
+\section{Conceptual}
+
+\textbf{Q1.} (a) Distinguish the \emph{device}, the \emph{controller} and the
+\emph{driver}, and say which of the three the kernel replaces when a new disk
+model is installed. (b) Name the four registers a controller typically exposes
+and give one thing a driver learns from each. (c) Why is the DATA register a
+single hole rather than a queue, and what does that force a driver to check
+first? (d) Give one advantage and one cost of memory-mapped I/O over port-mapped
+I/O, and state what the kernel must reserve to make the former safe.
+
+\textbf{Q2.} (a) Draw the path of one interrupt from the controller to the
+handler and label where the processor's state is saved. (b) Define a maskable and
+a non-maskable interrupt and give a reason the distinction exists. (c) Explain
+why a bus arbiter is needed at all, and why DMA depends on it. (d) A character
+device and a block device may have identical raw speed; explain why the kernel
+still treats them differently, naming the one operation the block device adds.
+
+\section{Numerical}
+
+\textbf{Q3.} A 16 KB block is transferred from the controller to memory by
+polling, one 4-byte word at a time.
+(a) Show the per-word cost, the number of words, and the total processor time.
+(b) Compute the time the device needs, and state whether the transfer is
+device-limited or processor-limited.
+(c) How many STATUS reads does the transfer perform?
+(d) Suppose the bus access time were 50 ns rather than 100 ns. Recompute the
+per-word cost and the total processor time, and say whether the transfer is now
+processor-limited or device-limited.
+
+\textbf{Q4.} The same 16 KB block is now transferred with one interrupt per word.
+(a) Compute the total processor time, showing the handler cost separately.
+(b) Compute the overhead alone as a multiple of the device time.
+(c) Find the device rate, in MB/s, at which one interrupt per word would just
+keep up with a 4-byte register.
+(d) Find the rate at which polling with a 300 ns per-word loop would just keep up.
+Comment on which technique tolerates the faster device.
+
+\textbf{Q5.} The same 16 KB block is now transferred by DMA, with three register
+writes of setup and one completion interrupt.
+(a) Compute the processor time for the whole transfer.
+(b) Compute the bus time stolen and express it as a percentage of the transfer.
+(c) Compare the processor time with your answer to Q3(a) as a ratio.
+(d) State what the DMA transfer costs that polling does not, and what it saves
+that polling cannot.
+
+\section{Design}
+
+\textbf{Q6.} A capture card delivers 30 frames per second, each frame
+$1920 \times 1080$ pixels at 3 bytes per pixel.
+(a) Compute the sustained byte rate in MB/s.
+(b) Compare it with the byte rate of the model bus (4 bytes per 100 ns access)
+and say which is the binding constraint for this card.
+(c) Choose a transfer technique for the card and justify the choice from (a) and
+(b) rather than from the technique's reputation.
+(d) Name the single change to the machine that would make your answer in (c)
+work, and one workload on the same machine that should \emph{not} use your
+technique, with a one-sentence reason.
+
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles,BovetCesati_understanding_linux_kernel}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

@@ -1,0 +1,65 @@
+% =============================================================================
+% CompetitiveExam/CS502/16-allocation-paging-answers.tex
+% ANSWER KEY --- Competitive exam practice 16: Allocation Strategies and Paging
+%
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/16-allocation-paging.tex and
+% Notes/CS502/16-allocation-paging-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode
+%   16-allocation-paging-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{16.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 16:\\ Allocation Strategies
+and Paging\\\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent All items are Original (GATE-pattern).
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(C).} First-fit stops at the first hole that fits:
+the 100 KB hole is too small and the 500 KB hole is next.
+
+\item[\textbf{Q2}] \textbf{(B).} Best-fit must compare every hole to find the
+smallest one that fits; first-fit stops as soon as one fits.
+
+\item[\textbf{Q3}] \textbf{959.} Total holes $1700$ KB minus total requests
+$741$ KB; the policy changes only the distribution.
+
+\item[\textbf{Q4}] \textbf{600.} Best-fit places 212 in 300, 417 in 500 and 112
+in 200, so the 600 KB hole is never touched.
+
+\item[\textbf{Q5}] \textbf{(B).} Processes keep running while their physical
+addresses change, so the CPU must relocate every reference at run time.
+
+\item[\textbf{Q6}] \textbf{3.} The low 12 bits are \texttt{0xA5F}, so the page
+number is \texttt{0x3} $= 3$ and the offset is $2655$.
+
+\item[\textbf{Q7}] \textbf{4.} 12 bits of offset leave 20 bits of page number:
+$2^{20}$ entries at 4 B each.
+
+\item[\textbf{Q8}] \textbf{65{,}536.} $2^{28} \div 2^{12} = 2^{16}$ frames of
+4 KB.
+
+\item[\textbf{Q9}] \textbf{2{,}288.} Three pages hold $12{,}288$ bytes, of which
+$10{,}000$ are used; the last page wastes $4096 - 1808 = 2288$ bytes.
+
+\item[\textbf{Q10}] \textbf{(C).} Pages need not be contiguous, so a request
+needs a free frame rather than a hole of matching size.
+\end{enumerate}
+\end{document}

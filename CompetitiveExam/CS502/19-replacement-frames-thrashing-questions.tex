@@ -1,0 +1,99 @@
+% =============================================================================
+% CompetitiveExam/CS502/19-replacement-frames-thrashing-questions.tex
+% Competitive Exam Practice 19: Advanced Replacement, Frame Allocation, Thrashing
+%
+% Student-facing --- NO answers. Answer key: 19-replacement-frames-thrashing-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/19-replacement-frames-thrashing.tex and
+% Notes/CS502/19-replacement-frames-thrashing-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 19-replacement-frames-thrashing-questions.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{19.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 19: Advanced Replacement, Frame Allocation,
+and Thrashing\\ \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT =
+Numerical Answer Type. \emph{All questions are original, written in the GATE
+pattern; none is claimed to be a past-year question.}
+
+\noindent\textbf{Common data for Q4--Q5:} four frames, reference string
+$1,2,3,4,5,2,1,2$.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+clock (second-chance) algorithm has four frames and every resident page has its
+reference bit set to 1. The next reference misses. Which page is evicted?
+\begin{enumerate}
+  \item[(A)] the least recently used page
+  \item[(B)] the page currently under the hand
+  \item[(C)] a page chosen at random
+  \item[(D)] the page with the smallest reference count
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]}
+Enhanced second chance records a reference bit $r$ and a modify bit $m$. Which
+class does the algorithm replace first?
+\begin{enumerate}
+  \item[(A)] $(1,0)$ \quad (B) $(0,1)$ \quad (C) $(0,0)$ \quad (D) $(1,1)$
+\end{enumerate}
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]}
+When every resident page of a clock has been referenced since the hand last
+passed, the clock's eviction decision is identical to that of:
+\begin{enumerate}
+  \item[(A)] Optimal \quad (B) LRU \quad (C) FIFO \quad (D) MFU
+\end{enumerate}
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} On
+the common data, the number of page faults under the clock algorithm is
+\underline{\hspace{2cm}}.
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} On
+the common data, the number of page faults under FIFO is
+\underline{\hspace{2cm}}.
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A
+system has 62 frames and four processes that touch 10, 20, 30 and 40 distinct
+pages. Under equal allocation each process receives
+\underline{\hspace{2cm}} frames.
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} With
+proportional allocation $a_i = (s_i/S)m$, total process size $S = 100$ pages and
+$m = 62$ frames, the 40-page process receives
+\underline{\hspace{2cm}} frames (rounded to the nearest integer).
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A
+256 MB machine uses 4 KB pages. If every process needs a 200-page working set,
+the number of complete working sets the machine can hold is
+\underline{\hspace{2cm}}.
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A
+process makes 200 memory references with 8 frames and takes 40 page faults. Its
+page-fault rate, as a decimal, is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} The
+working-set window is $\Delta = 5$ and the reference string is
+$2,6,1,5,7,7,7,7,5,1,6,2,3,4,1,2,3,4$. At the reference whose window contains
+$5,7,7,7,7$, the working-set size is:
+\begin{enumerate}
+  \item[(A)] 1 \quad (B) 2 \quad (C) 3 \quad (D) 5
+\end{enumerate}
+\end{enumerate}
+\end{document}

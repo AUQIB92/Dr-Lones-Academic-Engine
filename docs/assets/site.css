@@ -977,6 +977,10 @@ code {
 .rail-org { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.4rem; }
 .rail-text { font-size: 0.95rem; color: var(--ink-soft); max-width: 72ch; margin-bottom: 0.4rem; }
 .rail-text:last-child { margin-bottom: 0; }
+.rail-video { font-size: 0.9rem; margin: 0.35rem 0 0.5rem; color: var(--ink-soft); }
+.rail-video .badge { margin-right: 0.35rem; }
+.rail-video a { color: var(--primary); text-decoration: none; }
+.rail-video a:hover { text-decoration: underline; }
 
 .rail-readings {
   flex-basis: 100%;

@@ -1,0 +1,119 @@
+% =============================================================================
+% Assignments/CS502/17-tlb-segmentation-assignment.tex
+% Assignment 17: TLB, Page-Table Structures, and Segmentation
+%
+% Student set --- NO answers. Solution key: 17-tlb-segmentation-solutions.tex
+% (gitignored, never published).
+% Source of truth: Slides/CS502/17-tlb-segmentation.tex and
+% Notes/CS502/17-tlb-segmentation-notes.tex.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 17-tlb-segmentation-assignment.tex (x3)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{17.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 17: TLB, Page-Table Structures, and Segmentation}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before
+the deadline if you need an extension (see the course policy).
+
+\noindent Answer every question. For numerical work, show the trace, table, or
+arithmetic; a bare final number earns partial credit only.
+
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~8 \S8.4--8.7
+(pp.~333--349); Stallings, Ch.~8 \S8.1 (p.~346) and Ch.~7 \S7.4 (p.~330).
+
+\noindent Throughout, use the unit machine: \textbf{256 MB of physical memory,
+4 KB pages, 4-byte page-table entries, one process address space of 256 MB.}
+
+\section{Conceptual}
+
+\textbf{Q1.} (a) Draw the two paths a reference takes through a TLB and label
+where each memory access happens. (b) Explain why a TLB holds only a few hundred
+entries and why that small size is an advantage, not a limitation. (c) After a
+context switch, what can go wrong if the TLB is left untouched? State the two
+standard fixes and give one cost of each. (d) Why does a TLB miss cost more
+under two-level paging than under a flat page table?
+
+\textbf{Q2.} (a) Explain why a flat page table for this machine is 256 KB and
+must be contiguous. (b) State what property of a real process's address space
+makes a two-level table smaller in practice, and (c) describe one workload for
+which the two-level table is \emph{larger} than the flat one. (d) Where does an
+inverted page table put its entries, and what does a lookup cost instead of a
+table index?
+
+\section{Numerical}
+
+\textbf{Q3.} A machine has $t_{\mathrm{TLB}} = 20$ ns, $t_{\mathrm{mem}} = 80$
+ns, and a single-level page table.
+(a) Compute EAT for $\alpha = 0.85$.
+(b) Find the smallest hit ratio that keeps EAT at or below 120 ns.
+(c) State the EAT as $\alpha \to 1$, and explain why it is not 80 ns.
+
+\textbf{Q4.} This machine uses 4 KB pages and 4-byte entries.
+(a) How many entries does a flat page table hold, and how many bytes is that?
+(b) With an $8+8$ split, how large is the directory, and how many bytes of inner
+tables does a process with a 6 MB working set need?
+(c) How many memory accesses does a TLB miss cost in part (b)?
+(d) An inverted table on the same machine uses 8-byte entries. How large is it,
+and how many entries does it have?
+
+\noindent\begin{minipage}{\textwidth}
+\textbf{Q5.} A process has four segments:
+\begin{center}\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{clll}
+\toprule
+$s$ & name & base & limit \\
+\midrule
+0 & code  & 0x00000 & 0x03000 \\
+1 & data  & 0x08000 & 0x05000 \\
+2 & heap  & 0x10000 & 0x08000 \\
+3 & stack & 0x1F000 & 0x01000 \\
+\bottomrule
+\end{tabular}
+\end{center}
+For each reference give the check, the physical address or \texttt{trap}, and one
+sentence of justification:
+$\langle 0, 0\rangle$; $\langle 1, \mathrm{0x0FFF}\rangle$;
+$\langle 2, \mathrm{0x7FFF}\rangle$; $\langle 2, \mathrm{0x8000}\rangle$;
+$\langle 3, \mathrm{0x0FFF}\rangle$; $\langle 4, 0\rangle$.
+Then compute the total bytes the four segments occupy and the number of 4 KB
+pages they need.
+\end{minipage}
+
+\section{Design}
+
+\textbf{Q6.} A course-management server runs 40 student programs. Each program
+links one shared library that every process uses, keeps a small stack, and
+allocates its heap in unpredictable bursts; the library must be read-only to
+students and writable only by the loader. Two designs are proposed:
+(i) a flat page table per process, and (ii) segmentation with paging, one
+segment per region.
+Choose one, and justify the choice quantitatively --- table bytes per process,
+what is shared and how, and which protection check stops a write to the library.
+Then name the single strongest argument for the design you rejected, and the
+price you are paying for your choice.
+
+\section*{Submission notes}
+Show the table-size arithmetic in bytes and then in KB. For Q5, write the check
+as an inequality before the address, as on the worked example slide. Answers that
+quote an EAT without the weighted-sum line will not receive full credit.
+
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

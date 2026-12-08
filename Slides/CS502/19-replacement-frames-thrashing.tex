@@ -1,0 +1,561 @@
+% =============================================================================
+% 19-replacement-frames-thrashing.tex - Lecture 19:
+% Advanced Replacement, Frame Allocation, and Thrashing
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit III (5-lecture format). Covers syllabus lecture(s) 28--29.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. - Ch. 9 §9.4 (pp. 378-382) and §9.5-9.6 (pp. 382-390).
+%   Stallings, Operating Systems: Internals and Design Principles, 6th ed. -
+%   Ch. 8 §8.2 (p. 365; thrashing p. 382).
+%   Bovet & Cesati, Understanding the Linux Kernel, 3rd ed. - Ch. 17
+%   (pp. 676-737), the page-frame reclaiming algorithm.
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Frame budget: 1 title + 19 content + 2 transitions = 22 frames (target 22,
+% syllabus split 2 source rows). Arithmetic:
+%   replacement 7 + frame allocation 3 + thrashing 4 + openings/closings 8 = 22.
+% Prose budget: every content frame <=55 prose words (constraint 13 target 60).
+%
+% Every trace, count and allocation below was re-derived (not copied):
+%   reference string 1,2,3,4,5,2,1,2 on 4 frames -> FIFO 7, Clock 6, LRU 6,
+%   OPT 5 faults; 62 frames over processes of 10/20/30/40 pages -> equal
+%   15 each and proportional 6,12,19,25; 256 MB / 4 KB = 65536 frames;
+%   65536 / 200-page working set = 327; PFF rates 40/200, 24/200, 8/200.
+%
+% Compile with: /compile-latex CS502/19-replacement-frames-thrashing
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS502}
+\setlength{\emergencystretch}{2em}
+
+\title{Advanced Replacement, Frame Allocation, and Thrashing}
+\subtitle{Lecture 19 --- Unit III, Lecture 5 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date{}
+
+\begin{document}
+
+\frame{\titlepage}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{LRU is the right answer at the wrong price}
+  \small
+  \begin{itemize}
+    \item Lecture 18 picked victims by recency; \key{LRU} is the best practical
+      choice.
+    \item Exact LRU needs a timestamp on every reference --- hardware we do not
+      have.
+    \item So systems keep \key{one reference bit} per frame and read it late.
+    \item Today: the approximations, the frame count, the collapse.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Roadmap: from one bit to the whole machine}
+  \small
+  \begin{enumerate}
+    \item \key{Clock} and \key{enhanced second chance}: approximate LRU with
+      one or two bits.
+    \item \key{Counting} algorithms: frequency instead of recency.
+    \item \key{Frame allocation}: equal, proportional, local, global.
+    \item \key{Thrashing}, the working-set model, and page-fault frequency.
+  \end{enumerate}
+  \muted{Silberschatz et al., Ch.~9 \S9.4--9.6 (pp.~378--390).}
+\end{frame}
+
+\transitionslide{A timestamp on every reference is too expensive. One bit, read late, is affordable --- and it is nearly as good.}
+
+% =============================================================================
+% ACT 1 --- REPLACEMENT BEYOND LRU
+% =============================================================================
+\section{Replacement Beyond LRU}
+
+\begin{frame}{One reference bit per frame buys a page a second chance}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.38\textwidth}
+      Hardware sets the \key{reference bit} on any access and never clears it.
+      The OS reads it, clears it and advances a \key{hand}; a page with bit 1
+      is skipped.
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      % Coordinate map (cm): four boxes 1.7x0.8 at x = 0, 1.9, 3.8, 5.7, y=0
+      % (span -0.85 .. 6.55 = 7.4 cm, inside the 7.55 cm column).
+      % Hand arrow enters f0 from below (y=-0.95). Return path runs at y=1.15,
+      % clear of the box tops (0.40) and of the label at y=1.35.
+      \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+        \node[cs-node, minimum width=1.7cm, minimum height=0.8cm] (f0) at (0,0) {p3 \\ bit 1};
+        \node[cs-node, minimum width=1.7cm, minimum height=0.8cm] (f1) at (1.9,0) {p7 \\ bit 0};
+        \node[cs-node, minimum width=1.7cm, minimum height=0.8cm] (f2) at (3.8,0) {p1 \\ bit 1};
+        \node[cs-node, minimum width=1.7cm, minimum height=0.8cm] (f3) at (5.7,0) {p9 \\ bit 0};
+        \draw[cs-flow] (0,-0.95) -- (f0.south);
+        \node[font=\footnotesize, anchor=north] at (0,-1.05) {\dlabel{hand}};
+        \draw[cs-arrow] (f3.north) -- (5.7,1.15) -- (0,1.15) -- (f0.north);
+        \node[font=\footnotesize, anchor=south] at (2.85,1.38) {\dlabel{clock face}};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.25em}
+  \muted{One bit per frame, one pointer per machine. Silberschatz et al.,
+  Ch.~9 \S9.4.4, p.~378.}
+\end{frame}
+
+\begin{frame}{The hand only advances past pages that were used}
+  \small
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{clll}
+    \textbf{Ref} & \textbf{Event} & \textbf{What the hand does} &
+    \textbf{Frames after} \\ \hline
+    1 & fault & f0 empty: load & 1 --- --- --- \\
+    2 & fault & f1 empty: load & 1 2 --- --- \\
+    3 & fault & f2 empty: load & 1 2 3 --- \\
+    4 & fault & f3 empty: load & 1 2 3 4 \\
+    5 & fault & clears 1,2,3,4; evicts 1 at f0 & \textbf{5} 2 3 4 \\
+    2 & hit & bit of page 2 set to 1 & 5 2 3 4 \\
+    1 & fault & skips 2 (bit 1); evicts 3 at f2 & 5 2 \textbf{1} 4 \\
+    2 & hit & page 2 is still resident & 5 2 1 4 \\ \hline
+    \multicolumn{4}{l}{6 faults in 8 references, on 4 frames}
+  \end{tabular}
+
+  \vspace{0.3em}
+  Reference 1 met page 2 with its bit set, cleared it, moved on; page 3 had bit
+  0 and died. \key{That skip is the second chance.}
+\end{frame}
+
+\begin{frame}{Clock matches LRU here and beats FIFO by one fault}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \centering
+      % Coordinate map (cm): lane labels end at x=-0.2; bars start at x=0 with
+      % 0.8 cm per fault; lanes at y = 2.4, 1.6, 0.8, 0.0; height 0.45.
+      % Span -1.2 .. 6.7 = 7.9 cm, inside the 8.1 cm column.
+      \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+        \draw[cs-arrow] (0,-0.45) -- (6.7,-0.45);
+        \foreach \t in {0,2,4,6} {
+          \draw[neutral] ({0.8*\t},-0.45) -- ({0.8*\t},-0.58);
+          \node[font=\footnotesize, anchor=north] at ({0.8*\t},-0.6) {\t};
+        }
+        \node[font=\footnotesize, anchor=east] at (-0.2,2.4) {OPT};
+        \draw[cs-bar, fill=positive!25] (0,2.18) rectangle ++(4,0.45);
+        \node[font=\footnotesize, anchor=west] at (4.1,2.4) {5};
+        \node[font=\footnotesize, anchor=east] at (-0.2,1.6) {LRU};
+        \draw[cs-bar, fill=positive!25] (0,1.38) rectangle ++(4.8,0.45);
+        \node[font=\footnotesize, anchor=west] at (4.9,1.6) {6};
+        \node[font=\footnotesize, anchor=east] at (-0.2,0.8) {Clock};
+        \draw[cs-bar] (0,0.58) rectangle ++(4.8,0.45);
+        \node[font=\footnotesize, anchor=west] at (4.9,0.8) {6};
+        \node[font=\footnotesize, anchor=east] at (-0.2,0.0) {FIFO};
+        \draw[cs-bar, fill=negative!20] (0,-0.22) rectangle ++(5.6,0.45);
+        \node[font=\footnotesize, anchor=west] at (5.7,0.0) {7};
+        \node[font=\footnotesize, anchor=north] at (3.0,-1.05) {\dlabel{faults on 4 frames}};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      FIFO evicts the oldest page; Clock reads a bit and keeps the page that was
+      used. Clock is not \emph{better} than LRU --- it only avoids a timestamp.
+    \end{column}
+  \end{columns}
+
+  \vspace{0.2em}
+  \muted{Silberschatz et al., Ch.~9 \S9.4.4 (p.~378).}
+\end{frame}
+
+\begin{frame}{Enhanced second chance ranks a page by two bits}
+  \small
+  \centering
+  % Coordinate map (cm): 2x2 grid of boxes 4.3x1.15 at (-2.45,1.0),
+  % (2.45,1.0), (-2.45,-1.0), (2.45,-1.0); callout at y=-2.25.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[draw=positive, fill=positive!12, rounded corners=2pt,
+          minimum width=4.3cm, minimum height=1.15cm, align=center]
+      (c0) at (-2.45,1.0) {\textbf{(0,0)} unreferenced, clean\\evict first, no write};
+    \node[draw=primary-gold, fill=primary-gold!12, rounded corners=2pt,
+          minimum width=4.3cm, minimum height=1.15cm, align=center]
+      (c1) at (2.45,1.0) {\textbf{(0,1)} unreferenced, modified\\evict second, write back};
+    \node[cs-node, minimum width=4.3cm, minimum height=1.15cm, align=center]
+      (c2) at (-2.45,-1.0) {\textbf{(1,0)} referenced, clean\\likely used again};
+    \node[draw=negative, fill=negative!12, rounded corners=2pt,
+          minimum width=4.3cm, minimum height=1.15cm, align=center]
+      (c3) at (2.45,-1.0) {\textbf{(1,1)} referenced, modified\\last resort};
+    \node[font=\footnotesize, text=positive, anchor=south east] at (-4.58,1.58) {\dlabel{1}};
+    \node[font=\footnotesize, text=primary-gold, anchor=south west] at (4.58,1.58) {\dlabel{2}};
+    \node[font=\footnotesize, text=primary-blue, anchor=north west] at (4.58,-1.58) {\dlabel{4}};
+    \node[font=\footnotesize, text=negative, anchor=north east] at (-4.58,-1.58) {\dlabel{3}};
+    \draw[cs-arrow] (c0.east) -- (c1.west);
+    \draw[cs-arrow] (c1.south) -- (c3.north);
+    \draw[cs-arrow] (c3.west) -- (c2.east);
+    \node[cs-callout, minimum width=5.8cm, minimum height=0.65cm]
+      at (0,-2.25) {the modify bit also avoids a disk write};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  Bits: \key{reference} and \key{modify (dirty)}. Numbers give the scan order.
+  \muted{Silberschatz et al., Ch.~9 \S9.4.4, p.~378.}
+\end{frame}
+
+\begin{frame}{The hand takes the first clean, unused page it meets}
+  \small
+  \centering
+  % Coordinate map (cm): four boxes 2.2x0.9 at x = 0, 2.7, 5.4, 8.1, y=0;
+  % hand arrow from below at x=0; skip/evict marks anchored at y=0.55.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=2.2cm, minimum height=0.9cm] (a) at (0,0)
+      {p7 (1,1)};
+    \node[cs-node, minimum width=2.2cm, minimum height=0.9cm] (b) at (2.7,0)
+      {p0 (0,1)};
+    \node[draw=positive, fill=positive!15, rounded corners=2pt,
+          minimum width=2.2cm, minimum height=0.9cm] (c) at (5.4,0)
+      {p3 (0,0)};
+    \node[cs-node, minimum width=2.2cm, minimum height=0.9cm] (d) at (8.1,0)
+      {p5 (1,0)};
+    \draw[cs-flow] (0,-1.0) -- (a.south);
+    \node[font=\footnotesize, anchor=north] at (0,-1.05) {\dlabel{hand}};
+    \node[font=\footnotesize, text=neutral, anchor=south] at (0,0.55) {\dlabel{skip}};
+    \node[font=\footnotesize, text=neutral, anchor=south] at (2.7,0.55) {\dlabel{skip}};
+    \node[font=\footnotesize, text=positive, anchor=south] at (5.4,0.55) {\dlabel{evict}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  One sweep, no write-back. With no (0,0) page the hand rescans for (0,1) and
+  pays one write. \muted{Silberschatz et al., Ch.~9 \S9.4.4, p.~378.}
+\end{frame}
+
+\begin{frame}{Counting algorithms remember frequency and forget recency}
+  \small
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{lcccc}
+    \textbf{Page} & p2 & p5 & p7 & p9 \\ \hline
+    References so far & 3 & 1 & 6 & 2 \\ \hline
+    \textbf{LFU} victim & & \textbf{evict} & & \\
+    \textbf{MFU} victim & & & \textbf{evict} & \\
+  \end{tabular}
+
+  \vspace{0.4em}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{block}{LFU}
+        Evict the \key{smallest} count: p5, used once, goes.
+      \end{block}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{block}{MFU}
+        Evict the \key{largest} count: p7, used most, goes.
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.2em}
+  Neither tracks recency: p7 may be dead despite count 6; new pages start at 1.
+  \muted{Silberschatz et al., Ch.~9 \S9.4, pp.~378--382.}
+\end{frame}
+
+\begin{frame}{Socratic Check: which page dies when every bit is set?}
+  \small
+  \begin{block}{Question}
+    A 4-frame clock holds p1--p4, all bits set, and the next reference misses.
+    Who dies?
+  \end{block}
+  \vspace{0.3em}
+  \begin{itemize}
+    \item Four frames: each bit is cleared, no victim found, until the hand
+      returns to its start.
+    \item The page under the hand dies --- FIFO's choice when every page is hot.
+    \item Cheap amortised: a cleared bit must be re-set later.
+  \end{itemize}
+\end{frame}
+
+\transitionslide{A victim policy is only half the decision. The other half is how many frames each process is allowed to hold.}
+
+% =============================================================================
+% ACT 2 --- FRAME ALLOCATION
+% =============================================================================
+\section{Frame Allocation}
+
+\begin{frame}{A process cannot run below its minimum frame count}
+  \small
+  An instruction must finish without a fault inside it: direct addressing
+  touches \key{1 page}, indirection \key{2}, a three-array loop four.
+
+  \vspace{0.4em}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{ll}
+    \textbf{Reference form} & \textbf{Distinct pages} \\ \hline
+    direct operand & 1 \\
+    one level of indirection & 2 \\
+    \texttt{a[i] = b[i] + c[i]}, worst case & 4 \\
+  \end{tabular}
+
+  \vspace{0.4em}
+  So the floor is 2 frames, and this loop needs 4.
+
+  \muted{Silberschatz et al., Ch.~9 \S9.5 (p.~382).}
+\end{frame}
+
+\begin{frame}{Equal shares ignore size; proportional shares follow it}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \textbf{Equal}: $62/4 = 15$ each, 2 spare --- P1 gains 5, P4 loses 25.
+      \[
+        a_i = \frac{s_i}{S}\, m, \qquad S = \sum_i s_i
+      \]
+      \textbf{Proportional}: $S = 100$, $m = 62$ gives $6,\,12,\,19,\,25$.
+      Both need a minimum floor.
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \centering
+      % Coordinate map (cm): groups at x = 0, 1.8, 3.6, 5.4; bars 0.5 wide at
+      % x-0.3 (equal) and x+0.1 (proportional); y = 0.07 cm per frame, baseline
+      % y=0; dashed rule at 0.07 * pages (0.7 .. 2.8). Span -0.75 .. 6.2.
+      \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+        \draw[cs-arrow] (-0.75,0) -- (6.2,0);
+        \foreach \x/\eq/\pr/\np/\k in {0/15/6/10/1, 1.8/15/12/20/2, 3.6/15/19/30/3, 5.4/15/25/40/4} {
+          \draw[cs-bar, fill=light-bg] ({\x-0.3},0) rectangle ++(0.5,{0.07*\eq});
+          \draw[cs-bar, fill=primary-gold!45] ({\x+0.1},0) rectangle ++(0.5,{0.07*\pr});
+          \draw[negative, thick, dashed] ({\x-0.5},{0.07*\np}) -- ({\x+0.8},{0.07*\np});
+          \node[font=\footnotesize, anchor=north] at (\x+0.05,-0.1) {P\k};
+        }
+        \draw[negative, thick, dashed] (-0.7,-0.95) -- (-0.35,-0.95);
+        \node[font=\footnotesize, anchor=west] at (-0.3,-0.95) {\dlabel{pages}};
+        \draw[cs-bar, fill=light-bg] (1.2,-1.12) rectangle ++(0.4,0.32);
+        \node[font=\footnotesize, anchor=west] at (1.7,-0.95) {\dlabel{equal}};
+        \draw[cs-bar, fill=primary-gold!45] (2.9,-1.12) rectangle ++(0.4,0.32);
+        \node[font=\footnotesize, anchor=west] at (3.4,-0.95) {\dlabel{proportional}};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.2em}
+  \muted{Silberschatz et al., Ch.~9 \S9.5 (pp.~382--386).}
+\end{frame}
+
+\begin{frame}{Local allocation isolates a fault; global allocation shares it}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{block}{Local replacement}
+        Own pages only: self-contained fault rate, but free frames elsewhere
+        stay idle.
+      \end{block}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{block}{Global replacement}
+        Any free or victim frame: higher throughput, but fault rates
+        interact.
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.3em}
+  \begin{itemize}
+    \item Global is the default; local suits working-set control.
+    \item Global spreads thrashing across every process.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~9 \S9.5.}
+\end{frame}
+
+\transitionslide{Give every process fewer frames than its locality and no replacement policy can save you: the machine pages instead of computing. That is thrashing.}
+
+% =============================================================================
+% ACT 3 --- THRASHING
+% =============================================================================
+\section{Thrashing}
+
+\begin{frame}{Utilisation collapses once frames fall below the working set}
+  \small
+  \centering
+  % Coordinate map (cm): axes x 0..7.4, y 0..4.4; curve peaks near x=4.0 and
+  % collapses after it; cliff marker (thin, neutral) at x=5.4. Span with the
+  % rotated label -0.85 .. 7.3 = 8.15 cm, inside the 14 cm text width.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-arrow] (0,0) -- (7.3,0);
+    \draw[cs-arrow] (0,0) -- (0,4.4);
+    \draw[primary-blue, very thick] (0,0.4)
+      .. controls (1.8,2.4) and (3.0,3.6) .. (4.0,3.8)
+      .. controls (4.9,3.9) and (5.3,3.0) .. (5.8,1.6)
+      .. controls (6.2,0.7) and (6.6,0.5) .. (7.2,0.4);
+    \draw[neutral, thin, dashed] (5.4,0) -- (5.4,4.1);
+    \node[font=\footnotesize, text=negative, anchor=west] at (5.65,3.15)
+      {\dlabel{cliff}};
+    \node[font=\footnotesize, anchor=south] at (4.0,3.9)
+      {\dlabel{all working sets fit}};
+    \node[font=\footnotesize, anchor=north] at (3.7,-0.15)
+      {\dlabel{degree of multiprogramming}};
+    \node[font=\footnotesize, rotate=90, anchor=south] at (-0.65,2.1)
+      {\dlabel{CPU utilisation}};
+  \end{tikzpicture}
+
+  \vspace{0.15em}
+  {\raggedright Utilisation rises while the working sets fit. Past that point
+  each process steals frames, everyone faults, and the ready queue empties.
+  \key{Thrashing}: more time paging than executing.
+  \muted{Silberschatz et al., Ch.~9 \S9.6, p.~386; Stallings, Ch.~8 \S8.2.}\par}
+\end{frame}
+
+\begin{frame}{$D = \sum_i \mathrm{WSS}_i$ says when a machine is oversubscribed}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{block}{The admission test}
+        $D$ is total demand. If $D > m$ the sets do not fit: suspend a process
+        and reuse its frames.
+      \end{block}
+      \vspace{0.2em}
+
+      $65536 / 200 = 327$ working sets fit.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering\footnotesize
+      \renewcommand{\arraystretch}{1.22}
+      \begin{tabular}{lccc}
+        \textbf{Step} & \textbf{Resident} & \textbf{$D$} &
+        \textbf{Fits?} \\ \hline
+        start & 330 & 66000 & \bad{no} \\
+        suspend 1 & 329 & 65800 & \bad{no} \\
+        suspend 2 & 328 & 65600 & \bad{no} \\
+        suspend 3 & 327 & 65400 & \good{yes} \\
+      \end{tabular}
+      \vspace{0.2em}
+
+      $m = 65536$ frames.
+    \end{column}
+  \end{columns}
+
+  \vspace{0.2em}
+  \muted{Silberschatz et al., Ch.~9 \S9.6 (pp.~386--388); Bovet \& Cesati,
+  Ch.~17 \cite{BovetCesati_understanding_linux_kernel}.}
+\end{frame}
+
+\begin{frame}{A $\Delta$-window turns locality into a number you can measure}
+  \small
+  \centering
+  % Coordinate map (cm): 18 reference boxes 0.5x0.55, pitch 0.62, first centre
+  % x=0, y=0. Window frame spans centres of refs 8..12 (x = 4.34 .. 6.82),
+  % inflated by 0.31; callout below at y=-1.4.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \foreach \i/\p in {1/2,2/6,3/1,4/5,5/7,6/7,7/7,8/7,9/5,10/1,11/6,12/2,13/3,14/4,15/1,16/2,17/3,18/4} {
+      \node[cs-node, minimum width=0.5cm, minimum height=0.55cm, inner sep=0pt]
+        (r\i) at ({0.62*(\i-1)},0) {\p};
+    }
+    \draw[primary-gold, thick, rounded corners=3pt]
+      (4.03,-0.42) rectangle (7.13,0.42);
+    \node[font=\footnotesize, text=primary-gold, anchor=south] at (5.58,0.52)
+      {\dlabel{$\Delta = 5$}};
+    \node[cs-callout, minimum width=8.4cm, minimum height=0.7cm]
+      at (5.0,-1.4) {$W(t_{12}) = \{1,2,5,6,7\}$ and $|W| = 5$: five frames of demand};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  {\raggedright $W(t)$ holds the distinct pages of the last $\Delta$ references
+  --- the demand right now. Here $|W|$ falls to 2 at $t_8$, back to 5 at
+  $t_{12}$. \muted{Silberschatz et al., Ch.~9 \S9.6, p.~388.}\par}
+\end{frame}
+
+\begin{frame}{Page-fault frequency holds the fault rate inside a band}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \centering
+      % Coordinate map (cm): axes x 0..5.9 (frames 0..18), y 0..4.2 (rate
+      % 0..0.25); upper bound y=3.2 (0.20), lower bound y=0.8 (0.05).
+      % Span -0.65 .. 5.9 = 6.55 cm, inside the 7.0 cm column.
+      \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+        \draw[cs-arrow] (0,0) -- (5.9,0);
+        \draw[cs-arrow] (0,0) -- (0,4.2);
+        \draw[negative, dashed] (0,3.2) -- (5.7,3.2);
+        \draw[positive, dashed] (0,0.8) -- (5.7,0.8);
+        \node[font=\footnotesize, text=negative, anchor=west] at (4.0,3.48)
+          {\dlabel{upper}};
+        \node[font=\footnotesize, text=positive, anchor=west] at (4.0,1.08)
+          {\dlabel{lower}};
+        \fill[primary-blue] (1.2,3.2) circle (0.09);
+        \fill[primary-blue] (3.0,1.9) circle (0.09);
+        \fill[primary-blue] (4.7,0.8) circle (0.09);
+        \node[font=\footnotesize, anchor=north] at (1.2,-0.15) {\dlabel{8}};
+        \node[font=\footnotesize, anchor=north] at (3.0,-0.15) {\dlabel{12}};
+        \node[font=\footnotesize, anchor=north] at (4.7,-0.15) {\dlabel{16}};
+        \node[font=\footnotesize, rotate=90, anchor=south] at (-0.45,2.0)
+          {\dlabel{fault rate}};
+        \node[font=\footnotesize, anchor=north] at (2.9,-0.7)
+          {\dlabel{frames allocated}};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      200 references. 8 frames: 40 faults $=0.20$, at the upper bound, so add
+      frames. 12 frames: 24 faults $=0.12$, inside. 16 frames: 8 faults
+      $=0.04$, below the lower bound, so reclaim.
+    \end{column}
+  \end{columns}
+
+  \vspace{0.15em}
+  {\raggedright No free frame? Swap the victim process out.
+  \muted{Silberschatz et al., Ch.~9 \S9.6, pp.~388--390.}\par}
+\end{frame}
+
+\begin{frame}{Socratic Check: does adding a process ever raise throughput?}
+  \small
+  \begin{block}{Question}
+    Utilisation is at the peak. Can admitting one more process still make the
+    system faster?
+  \end{block}
+  \vspace{0.3em}
+  \begin{itemize}
+    \item Only if it fits without displacing a resident set:
+      $D + \mathrm{WSS}_{\text{new}} \le m$.
+    \item Otherwise it steals frames, everyone faults more, and throughput
+      \bad{falls}.
+    \item A rising fault rate calls for fewer processes, not more.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Takeaways}
+  \small
+  \begin{itemize}
+    \item \key{Clock} approximates LRU with one bit and one hand; all bits set
+      degrades it to FIFO.
+    \item \key{Enhanced second chance} adds the modify bit, preferring a clean
+      page and saving a write.
+    \item \key{LFU}/\key{MFU} count references and ignore recency; a process
+      needs a \key{minimum} frame count.
+    \item \key{Thrashing} is a frame shortage: when $D > m$, cut the degree of
+      multiprogramming.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Next: from memory frames to I/O devices}
+  \small
+  Unit III ends here. Unit IV asks how a device is attached and how the CPU
+  talks to it.
+
+  \vspace{0.35em}
+  \begin{block}{Reading for next time}
+    Silberschatz et al., Ch.~13 \S13.1--13.2 (pp.~555--565)
+    \cite{SilberschatzOSC_operating_system_concepts}; Stallings, Ch.~11
+    \S11.1--11.2 \cite{StallingsOS_internals_design_principles}.
+  \end{block}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

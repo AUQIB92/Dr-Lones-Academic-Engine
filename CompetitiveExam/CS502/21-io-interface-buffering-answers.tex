@@ -1,0 +1,94 @@
+% =============================================================================
+% CompetitiveExam/CS502/21-io-interface-buffering-answers.tex
+% Answer Key --- Competitive Exam Practice 21
+%   The I/O Interface, the Kernel I/O Subsystem, and Buffering
+%
+% ANSWER KEY. Provenance: ALL questions are Original (GATE-pattern). No item is
+% attributed to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/21-io-interface-buffering.tex and
+% Notes/CS502/21-io-interface-buffering-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 21-io-interface-buffering-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{21.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 21: The I/O Interface, the Kernel
+  I/O Subsystem, and Buffering\\ \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent The three timing formulas used below, with $T$ the transfer time, $C$
+the compute time and $M$ the kernel-to-user copy:
+\[
+  P_{\text{none}} = T + C, \qquad
+  P_{\text{single}} = M + \max(C,\,T), \qquad
+  P_{\text{double}} = \max(C + M,\ T).
+\]
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(C).} A seek moves to a block number, and only a
+block device has block numbers. A character device is an unaddressed byte stream:
+\texttt{lseek} on a terminal or a pipe fails with \texttt{ESPIPE}. Read, write
+and close exist for both.
+
+\item[\textbf{Q2}] \textbf{(B).} The shared calls can only carry what all device
+classes share. Ejecting media, setting a baud rate or a line discipline, and
+changing an MTU are device-specific, so they travel through one untyped
+\texttt{ioctl} request number. The price is that the compiler cannot check the
+argument type or the request code.
+
+\item[\textbf{Q3}] \textbf{(B).} A non-blocking call has no right to wait. If the
+data is not there it returns at once, transfers nothing, and reports the condition
+so the caller can try later. Suspending the process is exactly what blocking does
+(option C names the blocking mechanism, not the non-blocking one).
+
+\item[\textbf{Q4}] \textbf{8.} The transfer lasts 10 ms and the process polls
+every 0.5 ms, so it polls $10 / 0.5 = 20$ times. At 0.4 ms of CPU each,
+$20 \times 0.4 = 8$ ms of CPU is spent asking. That is $8$ ms of processor time
+spent to wait for a 10 ms transfer --- the wall time is unchanged, and a
+readiness call such as \texttt{select} would cost none of it.
+
+\item[\textbf{Q5}] \textbf{12.} The copy frees the buffer, so the device refills
+while the process computes. The only serial part is the copy:
+$M + \max(C,T) = 2 + \max(3,10) = 2 + 10 = 12$ ms.
+
+\item[\textbf{Q6}] \textbf{10.} With two buffers the copy overlaps the next
+transfer, so the per-block time is the larger of the process's own cost and the
+device's: $\max(C + M,\ T) = \max(5,10) = 10$ ms. That is the device rate, and no
+third buffer can beat it.
+
+\item[\textbf{Q7}] \textbf{(B).} While $C < T$ the single buffer costs $M + T$
+and the double buffer costs $T$, so the second buffer is worth exactly the copy.
+Once $C \ge T$ both cost $C + M$: the process is the bottleneck and the second
+buffer sits idle. It never halves the time (option D is false), because the
+device rate is a floor.
+
+\item[\textbf{Q8}] \textbf{50.} The offered load is $36 \times 10 = 360$ pages
+per hour. The printer delivers $12 \times 60 = 720$ pages per hour, so
+$\rho = 360/720 = 0.50$. Each job occupies the printer for $10/12 = 0.833$
+minutes, so the last of 36 jobs waits at most $35 \times 0.833 = 29.2$ minutes.
+
+\item[\textbf{Q9}] \textbf{309,248.} Each byte costs the 300-cycle interrupt plus
+the 2-cycle move, and a 1 KB block has 1,024 bytes:
+$1{,}024 \times 302 = 309{,}248$ cycles (309 \textmu s at 1 GHz). At 1,024 events
+per block the overhead dominates; DMA replaces 1,024 interrupts with one.
+
+\item[\textbf{Q10}] \textbf{(B).} The device-status table holds one row per
+device with its type, address and state, which is what lets the kernel queue a
+request for a busy device instead of refusing it. A page table translates
+addresses, an inode describes a file, and the TLB caches translations.
+\end{enumerate}
+
+\end{document}

@@ -2,8 +2,8 @@
 # syllabi/CS502.videos.yaml
 # Video Explainers registry for the Operating Systems course (CS502).
 #
-# Single source of truth for the course hub's "Video Explainers" section
-# (docs/courses/cs502/index.html). Structure: unit -> lecture -> [ videos ].
+# Single source of truth for the video explainers attached to each lecture
+# in docs/courses/cs502/index.html. Structure: unit -> lecture -> [ videos ].
 #
 # Entry shape:
 #   - title: "Shown in the hub"
@@ -18,7 +18,7 @@
 # =============================================================================
 
 course: CS502
-last_updated: 2026-12-07
+last_updated: 2026-12-08
 
 recommended_sources:
   - name: "Neso Academy — Operating Systems"

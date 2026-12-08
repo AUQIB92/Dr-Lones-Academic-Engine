@@ -2,8 +2,8 @@ course: CS502
 lab_mode: none            # source syllabus PCC CS-502 is L-T-P 3-0-0 — no practical component
 delivery_policy: "5 lectures per unit for Units II-IV; Unit I retains its 9 built sessions; 24 delivered sessions total"
 delivered_sessions: 24
-numbering_note: "01-09 Unit I built; 10-14 Unit II delivered (5 lectures); keys 15-19 are merged source slots; keys 20-39 remain the source map for Units III-IV pending rebuild as 15-24"
-last_updated: 2026-12-01
+numbering_note: "01-09 Unit I; 10-14 Unit II; 15-19 Unit III; 20-24 Unit IV delivered (5 lectures each); all 24 sessions built"
+last_updated: 2026-12-08
 weeks:
   "01":
     deck: "01-intro-os-structure"
@@ -146,105 +146,105 @@ weeks:
       handout:    { status: absent, score: null, note: "" }
       hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 14/24 published; Unit II rail shows 5 lectures" }
   "15":
-    deck: "merged"
+    deck: "15-memory-contiguous-allocation"
     stages:
-      slides:     { status: merged, score: null, note: "source L15 is covered by delivered deck 12-semaphore-patterns-ipc" }
-      notes:      { status: merged, score: null, note: "covered by 12-semaphore-patterns-ipc-notes" }
-      assignment: { status: absent, score: null, note: "" }
+      slides:     { status: deployed, score: 100, note: "23 pp; XeLaTeX 3-pass clean; 0 overfull; 0 undefined citations; quality 100/100; 8 TikZ figures" }
+      notes:      { status: deployed, score: null, note: "derived from the deck; clean compile; published to docs/notes" }
+      assignment: { status: deployed, score: null, note: "student set; published to docs/assignments" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "original GATE-pattern questions + answers; published to docs/competitive-exam" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 24/24 published; Unit III rail shows 5 lectures" }
   "16":
-    deck: "merged"
+    deck: "16-allocation-paging"
     stages:
-      slides:     { status: merged, score: null, note: "source L16 is covered by delivered deck 13-classical-problems-monitors" }
-      notes:      { status: merged, score: null, note: "covered by 13-classical-problems-monitors-notes" }
-      assignment: { status: absent, score: null, note: "" }
+      slides:     { status: deployed, score: 100, note: "24 pp; XeLaTeX 3-pass clean; 0 overfull; 0 undefined citations; quality 100/100; 8 TikZ figures" }
+      notes:      { status: deployed, score: null, note: "derived from the deck; clean compile; published to docs/notes" }
+      assignment: { status: deployed, score: null, note: "student set; published to docs/assignments" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "original GATE-pattern questions + answers; published to docs/competitive-exam" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 24/24 published; Unit III rail shows 5 lectures" }
   "17":
-    deck: "merged"
+    deck: "17-tlb-segmentation"
     stages:
-      slides:     { status: merged, score: null, note: "source L17 is covered by delivered deck 13-classical-problems-monitors" }
-      notes:      { status: merged, score: null, note: "covered by 13-classical-problems-monitors-notes" }
-      assignment: { status: absent, score: null, note: "" }
+      slides:     { status: deployed, score: 100, note: "24 pp; XeLaTeX 3-pass clean; 0 overfull; 0 undefined citations; quality 100/100; 8 TikZ figures" }
+      notes:      { status: deployed, score: null, note: "derived from the deck; clean compile; published to docs/notes" }
+      assignment: { status: deployed, score: null, note: "student set; published to docs/assignments" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "original GATE-pattern questions + answers; published to docs/competitive-exam" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 24/24 published; Unit III rail shows 5 lectures" }
   "18":
-    deck: "merged"
+    deck: "18-virtual-memory-page-replacement"
     stages:
-      slides:     { status: merged, score: null, note: "source L18 is covered by delivered deck 14-deadlock" }
-      notes:      { status: merged, score: null, note: "covered by 14-deadlock-notes" }
-      assignment: { status: absent, score: null, note: "" }
+      slides:     { status: deployed, score: 100, note: "24 pp; XeLaTeX 3-pass clean; 0 overfull; 0 undefined citations; quality 100/100; 7 TikZ figures" }
+      notes:      { status: deployed, score: null, note: "derived from the deck; clean compile; published to docs/notes" }
+      assignment: { status: deployed, score: null, note: "student set; published to docs/assignments" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "original GATE-pattern questions + answers; published to docs/competitive-exam" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 24/24 published; Unit III rail shows 5 lectures" }
   "19":
-    deck: "merged"
+    deck: "19-replacement-frames-thrashing"
     stages:
-      slides:     { status: merged, score: null, note: "source L19 is covered by delivered deck 14-deadlock" }
-      notes:      { status: merged, score: null, note: "covered by 14-deadlock-notes" }
-      assignment: { status: absent, score: null, note: "" }
+      slides:     { status: deployed, score: 100, note: "24 pp; XeLaTeX 3-pass clean; 0 overfull; 0 undefined citations; quality 100/100; 8 TikZ figures" }
+      notes:      { status: deployed, score: null, note: "derived from the deck; clean compile; published to docs/notes" }
+      assignment: { status: deployed, score: null, note: "student set; published to docs/assignments" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "original GATE-pattern questions + answers; published to docs/competitive-exam" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 24/24 published; Unit III rail shows 5 lectures" }
   "20":
-    deck: "20-memory-management-background"
+    deck: "20-io-hardware-techniques"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
-      assignment: { status: absent, score: null, note: "" }
+      slides:     { status: deployed, score: 100, note: "23 pp; XeLaTeX 3-pass clean; 0 overfull; 0 undefined citations; quality 100/100" }
+      notes:      { status: deployed, score: null, note: "6 pp; derived from the deck; published to docs/notes" }
+      assignment: { status: deployed, score: null, note: "2 pp; student set; published to docs/assignments" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "1/1 pp; original GATE-pattern questions + answers; published to docs/competitive-exam" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 24/24 published; Unit IV rail shows 5 lectures" }
   "21":
-    deck: "21-contiguous-allocation"
+    deck: "21-io-interface-buffering"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
-      assignment: { status: absent, score: null, note: "" }
+      slides:     { status: deployed, score: 100, note: "24 pp; XeLaTeX 3-pass clean; 0 overfull; 0 undefined citations; quality 100/100" }
+      notes:      { status: deployed, score: null, note: "5 pp; derived from the deck; published to docs/notes" }
+      assignment: { status: deployed, score: null, note: "3 pp; student set; published to docs/assignments" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "1/1 pp; original GATE-pattern questions + answers; published to docs/competitive-exam" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 24/24 published; Unit IV rail shows 5 lectures" }
   "22":
-    deck: "22-allocation-strategies-fragmentation"
+    deck: "22-disk-structure-scheduling"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
-      assignment: { status: absent, score: null, note: "" }
+      slides:     { status: deployed, score: 100, note: "23 pp; XeLaTeX 3-pass clean; 0 overfull; 0 undefined citations; quality 100/100" }
+      notes:      { status: deployed, score: null, note: "6 pp; derived from the deck; published to docs/notes" }
+      assignment: { status: deployed, score: null, note: "2 pp; student set; published to docs/assignments" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "2/2 pp; original GATE-pattern questions + answers; published to docs/competitive-exam" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 24/24 published; Unit IV rail shows 5 lectures" }
   "23":
-    deck: "23-paging"
+    deck: "23-disk-scheduling-raid-files"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
-      assignment: { status: absent, score: null, note: "" }
+      slides:     { status: deployed, score: 100, note: "24 pp; XeLaTeX 3-pass clean; 0 overfull; 0 undefined citations; quality 100/100" }
+      notes:      { status: deployed, score: null, note: "6 pp; derived from the deck; published to docs/notes" }
+      assignment: { status: deployed, score: null, note: "2 pp; student set; published to docs/assignments" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "2/2 pp; original GATE-pattern questions + answers; published to docs/competitive-exam" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 24/24 published; Unit IV rail shows 5 lectures" }
   "24":
-    deck: "24-tlb-page-table-structures"
+    deck: "24-file-directories-implementation"
     stages:
-      slides:     { status: absent, score: null, note: "" }
-      notes:      { status: absent, score: null, note: "" }
-      assignment: { status: absent, score: null, note: "" }
+      slides:     { status: deployed, score: 100, note: "23 pp; XeLaTeX 3-pass clean; 0 overfull; 0 undefined citations; quality 100/100" }
+      notes:      { status: deployed, score: null, note: "6 pp; derived from the deck; published to docs/notes" }
+      assignment: { status: deployed, score: null, note: "2 pp; student set; published to docs/assignments" }
       lab:        { status: skipped, score: null, note: "lab_mode: none" }
-      gate:       { status: absent, score: null, note: "" }
+      gate:       { status: deployed, score: null, note: "1/1 pp; original GATE-pattern questions + answers; published to docs/competitive-exam" }
       handout:    { status: absent, score: null, note: "" }
-      hub:        { status: absent, score: null, note: "" }
+      hub:        { status: deployed, score: null, note: "docs/courses/cs502/index.html updated: 24/24 published; Unit IV rail shows 5 lectures" }
   "25":
     deck: "25-segmentation"
     stages:
