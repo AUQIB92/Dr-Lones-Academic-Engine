@@ -1,0 +1,127 @@
+% =============================================================================
+% Assignments/CS502/22-disk-structure-scheduling-assignment.tex
+% Assignment 22: Disk Structure and Disk Scheduling
+%
+% Student set --- NO answers here. Worked solutions are worked in
+% Notes/CS502/22-disk-structure-scheduling-notes.tex (Section 22.6) and in class.
+% Source of truth: Slides/CS502/22-disk-structure-scheduling.tex and
+% Notes/CS502/22-disk-structure-scheduling-notes.tex.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles: xelatex -interaction=nonstopmode 22-disk-structure-scheduling-assignment.tex (x3)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{array}
+\usepackage{booktabs}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{22.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 22: Disk Structure and Disk Scheduling}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before
+the deadline if you need an extension (see the course policy).
+
+\medskip
+\noindent Answer every question. For numerical work, show the trace, table, or
+arithmetic; a bare final number earns partial credit only.
+
+\medskip
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~12 \S12.1--12.4
+(pp.~505--514); Stallings, Ch.~11 \S11.5 (p.~507) and App.~11A (p.~540);
+Bovet \& Cesati, Ch.~14 (pp.~560--598).
+
+\medskip
+\noindent Throughout, use the \textbf{teaching disk}: 2 platters (4 surfaces),
+200 cylinders numbered 0--199, 200 sectors per track, 512 bytes per sector,
+7,200 RPM, average seek 9.00 ms. The request queue is
+\texttt{98, 183, 37, 122, 14, 124, 65, 67} with the head initially at cylinder
+53, unless a question says otherwise.
+
+\section{Conceptual}
+
+\textbf{Q1.} (a) Define track, sector, surface and cylinder, and explain why the
+arm can reach every track of one cylinder without moving. (b) Explain why the
+average rotational latency is half a revolution and not a full one. (c) A
+classmate claims that a disk with twice the transfer rate answers random reads
+twice as fast. Refute this with the three components of access time. (d) Why does
+the operating system sort a per-device request queue at all, given that the
+device controller could execute requests in any order?
+
+\textbf{Q2.} (a) Explain precisely why SSTF can starve a request, and why FCFS
+cannot, even though FCFS is usually slower. (b) SCAN is called the \emph{elevator}
+algorithm: state the analogy and the property of SCAN that the analogy is meant
+to capture. (c) SCAN still treats the cylinders near the two edges better than
+those in the middle, in the sense that a request at the edge is served on every
+sweep. Explain the fix that a circular variant would make, in one or two
+sentences. (d) A textbook reports 208 cylinders as the SCAN total for this queue.
+Give the definition of SCAN under which 208 is correct, and name it.
+
+\section{Numerical}
+
+\textbf{Q3.} Using the teaching disk:
+(a) Compute the revolution time, the average rotational latency, the time to
+transfer one 512-byte sector, and the sustained transfer rate in MB/s.
+(b) Compute the average access time for one 512-byte random read and for one 4 KB
+random read, and give the percentage taken by each of the three components in the
+4 KB case.
+(c) How many random 4 KB reads per second can this disk serve?
+(d) The manufacturer offers either a 2$\times$ transfer rate or a 2$\times$
+faster seek. Compute the new 4 KB access time for each, and state which gain is
+larger and by what factor.
+
+\textbf{Q4.} (a) Compute the capacity of the teaching disk in bytes, KiB and MiB,
+and the number of sectors in one cylinder.
+(b) Decode LBA 6,742, LBA 3,000 and LBA 7,999 into
+$\langle$cylinder, surface, sector$\rangle$.
+(c) Encode $\langle$cylinder 12, surface 3, sector 199$\rangle$ as an LBA.
+(d) The file system asks for a 4 KB read starting at LBA 1,598. Which cylinders
+does the read touch, and how many separate seeks does the device need? Justify
+with arithmetic.
+
+\noindent\begin{minipage}{\textwidth}
+\textbf{Q5.} For the queue \texttt{98, 183, 37, 122, 14, 124, 65, 67} with the
+head at 53:
+(a) Trace FCFS, SSTF and SCAN (head moving towards 0 first), giving the service
+order and the movement between successive services for each.
+(b) Report the total head movement and the mean movement per request for each.
+(c) Convert the totals to seek time using a flat 0.1 ms per cylinder, and state
+one reason that model overstates long seeks.
+(d) For SCAN, state the total again as (down leg) $+$ (up leg) and check that the
+two derivations agree.
+\end{minipage}
+
+\section{Design}
+
+\textbf{Q6.} A backup appliance writes one large file to a disk while a
+monitoring agent performs small random reads on the same device, and a video
+player performs sequential reads with a hard real-time deadline (a missed
+deadline is a visible glitch). The device serves one request at a time, and its
+queue is never empty. Three policies are proposed: (i) FCFS, (ii) SSTF, and
+(iii) SCAN with a priority boost for the video stream.
+Choose one and justify it quantitatively: state the worst-case delay each
+workload experiences under your choice, which workload can be starved under each
+of the other two, and what your choice costs the backup stream in total head
+movement. Then name the single strongest argument for the policy you rejected,
+and the one workload for which that argument would win.
+
+\section*{Submission notes}
+Show the service order as a sequence with the per-step movement underneath, as in
+the worked example. Every total must be accompanied by its addition. For Q3(d),
+state the comparison as a ratio, not as two isolated times. For Q4(d), remember
+that a sector count that crosses a cylinder boundary costs an extra seek.
+
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

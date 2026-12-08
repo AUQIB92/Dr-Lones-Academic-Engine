@@ -1,0 +1,106 @@
+% =============================================================================
+% CompetitiveExam/CS502/17-tlb-segmentation-questions.tex
+% Competitive Exam Practice 17: TLB, Page-Table Structures, and Segmentation
+%
+% Student-facing --- NO answers. Answer key: 17-tlb-segmentation-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/17-tlb-segmentation.tex and
+% Notes/CS502/17-tlb-segmentation-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 17-tlb-segmentation-questions.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{17.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 17: TLB, Page-Table Structures, and
+  Segmentation\\ \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT =
+Numerical Answer Type. \emph{All questions are original, written in the GATE
+pattern; none is claimed to be a past-year question.}
+
+\noindent Unless stated otherwise, $t_{\mathrm{TLB}} = 10$ ns,
+$t_{\mathrm{mem}} = 100$ ns, pages are 4 KB, and page-table entries are 4 bytes.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+TLB is searched \emph{by content} rather than by index because:
+\begin{enumerate}
+  \item[(A)] the page number is too large to store in an index register
+  \item[(B)] an associative search matches any entry without computing an
+        address, which is what makes a hit cheap
+  \item[(C)] associative memory is cheaper per bit than ordinary RAM
+  \item[(D)] a page table has no index at all
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} A
+single-level page table is used with a hit ratio of 0.80. The effective access
+time is \underline{\hspace{2cm}} ns.
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} On
+the same machine, a hit ratio of \underline{\hspace{2cm}} gives an effective
+access time of exactly 120 ns.
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} After
+a context switch, a TLB that is keyed only on page number must be flushed because:
+\begin{enumerate}
+  \item[(A)] page numbers are only unique within a process
+  \item[(B)] the TLB is too small to hold two processes' entries
+  \item[(C)] flushing makes the next reference faster
+  \item[(D)] the page table is rewritten on every switch
+\end{enumerate}
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} A
+32-bit logical address space uses 4 KB pages and 4-byte entries. The size of one
+flat page table is \underline{\hspace{2cm}} KB.
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} A
+256 MB address space uses 4 KB pages, split $8+8$ for a two-level table. A
+process with an 8 MB working set needs \underline{\hspace{2cm}} inner tables.
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+segment has base 0x10000 and limit 0x08000. The reference
+$\langle s, \mathrm{0x08000}\rangle$ produces:
+\begin{enumerate}
+  \item[(A)] physical address 0x18000
+  \item[(B)] physical address 0x07FFF
+  \item[(C)] a trap, because the offset is not less than the limit
+  \item[(D)] a page fault
+\end{enumerate}
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} In
+segmentation with paging, a segment-table entry holds:
+\begin{enumerate}
+  \item[(A)] the frame number of the segment's first page only
+  \item[(B)] the base and limit of that segment's page table
+  \item[(C)] the physical address of every page in the segment
+  \item[(D)] nothing; segments and pages cannot be combined
+\end{enumerate}
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} On a
+TLB miss with a two-level page table, the number of memory accesses (excluding
+the TLB search) is:
+\begin{enumerate}
+  \item[(A)] one \quad (B) two \quad (C) three \quad (D) four
+\end{enumerate}
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} As
+the hit ratio approaches 1, the effective access time approaches
+\underline{\hspace{2cm}} ns, which is still above $t_{\mathrm{mem}}$.
+\end{enumerate}
+
+\end{document}

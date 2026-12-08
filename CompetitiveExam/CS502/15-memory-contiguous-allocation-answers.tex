@@ -1,0 +1,63 @@
+% =============================================================================
+% CompetitiveExam/CS502/15-memory-contiguous-allocation-answers.tex
+% Answer Key --- Competitive Exam Practice 15: Memory-Management Background and
+% Contiguous Allocation
+%
+% ANSWER KEY. Provenance: ALL questions are Original (GATE-pattern). No item is
+% attributed to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/15-memory-contiguous-allocation.tex and
+% Notes/CS502/15-memory-contiguous-allocation-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode \
+%   15-memory-contiguous-allocation-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{15.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 15: Memory-Management Background
+and Contiguous Allocation\\\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(A).} An absolute address in the object file can only
+come from a compile-time decision about the load address.
+
+\item[\textbf{Q2}] \textbf{(B).} $32\ \mathrm{MB} > L = 30$ MB, so the limit
+check fails before any addition happens.
+
+\item[\textbf{Q3}] \textbf{65{,}536.} $2^{28}\,\mathrm{B} / 2^{12}\,\mathrm{B}
+= 2^{16} = 65{,}536$ frames.
+
+\item[\textbf{Q4}] \textbf{75.} $(60-35) + (60-50) + (60-20) = 25 + 10 + 40$.
+
+\item[\textbf{Q5}] \textbf{(B).} Free space between variable-size allocations
+occurs only when blocks are sized on request and later released.
+
+\item[\textbf{Q6}] \textbf{60.} A process must fit entirely inside one
+partition, so the partition size is the ceiling.
+
+\item[\textbf{Q7}] \textbf{210.} The three exits leave holes of 65, 55 and
+90 MB; $65 + 55 + 90 = 210$.
+
+\item[\textbf{Q8}] \textbf{40.} Worst-fit takes the 90 MB hole, leaving
+$90 - 50 = 40$ MB.
+
+\item[\textbf{Q9}] \textbf{(C).} Moving a process is safe only if every address
+it holds is logical and retranslated by the MMU at run time.
+
+\item[\textbf{Q10}] \textbf{5.} Best-fit takes the 55 MB hole, leaving
+$55 - 50 = 5$ MB.
+\end{enumerate}
+\end{document}

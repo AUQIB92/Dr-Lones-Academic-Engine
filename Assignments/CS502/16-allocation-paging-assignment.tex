@@ -1,0 +1,96 @@
+% =============================================================================
+% Assignments/CS502/16-allocation-paging-assignment.tex
+% Assignment 16: Allocation Strategies and Paging
+%
+% Student set --- NO answers. Solution key: 16-allocation-paging-solutions.tex
+% (gitignored, never published).
+% Source of truth: Slides/CS502/16-allocation-paging.tex and
+% Notes/CS502/16-allocation-paging-notes.tex.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode
+%   16-allocation-paging-assignment.tex (x3)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{16.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 16: Allocation Strategies and Paging}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before
+the deadline if you need an extension (see the course policy).
+
+\medskip
+\noindent Answer every question. For numerical work, show the trace, table, or
+address split; a bare final number earns partial credit only.
+
+\medskip
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~8 \S8.3--8.4
+(pp.~324--337); Stallings, Ch.~7 \S7.2--7.3; Bovet \& Cesati, Ch.~2.
+
+\section{Conceptual}
+
+\textbf{Q1.} (a) Define first-fit, best-fit and worst-fit as rules for choosing
+a hole. (b) Explain why first-fit need not examine the whole hole list while
+best-fit must. (c) Define external and internal fragmentation, and state which
+one contiguous allocation produces and which one paging produces. (d) A system
+has 900 KB free but must refuse a 400 KB process. Explain how that is possible
+without any memory being lost.
+
+\textbf{Q2.} Compaction is offered as the cure for external fragmentation.
+(a) State exactly what compaction changes and what it leaves unchanged.
+(b) Name the two hardware or system conditions under which compaction is
+impossible or unsafe, and say why each one blocks it. (c) Explain why an
+allocator cannot simply compact after every request.
+
+\section{Numerical}
+
+\textbf{Q3.} A 256 MB machine has five free holes, in address order:
+$100$, $500$, $200$, $300$ and $600$ KB. Processes $\texttt{P1} = 212$ KB,
+$\texttt{P2} = 417$ KB and $\texttt{P3} = 112$ KB arrive in that order.
+(a) Give the hole taken by each process and the remainder it leaves under
+first-fit, best-fit and worst-fit. (b) Give the final free list for each
+strategy. (c) State which strategy can still satisfy a later 417 KB request,
+and why. (d) Count the hole inspections each strategy performs.
+
+\textbf{Q4.} A 32-bit logical address space uses 4 KB pages and 4-byte
+page-table entries. (a) Give the number of bits in the page number and in the
+offset. (b) Give the number of page-table entries and the size of one page
+table. (c) For $A = \texttt{0x000A22F0}$ with page $162$ mapped to frame $27$,
+give the page number, the offset and the physical address. (d) Give the number
+of frames in a 256 MB physical memory.
+
+\textbf{Q5.} A program of $10{,}000$ bytes runs on the 256 MB machine.
+(a) With 4 KB pages, how many pages are allocated, how many bytes does the last
+page waste, and what fraction of that frame is wasted? (b) Repeat for 512-byte
+pages. (c) State the effect of the smaller page on the page-table size of part
+(Q4) and on the average waste per process.
+
+\section{Design}
+
+\textbf{Q6.} You must choose a page size for a 256 MB machine that runs a mix of
+many small processes (a few KB each) and a few very large ones (tens of MB).
+(a) Compute the page-table size per process for 4 KB pages and for 64 KB pages,
+assuming a 32-bit logical address and 4-byte entries. (b) Compute the average
+internal fragmentation per process for each of the two page sizes.
+(c) Choose one page size, state the number it optimises, and state the cost you
+accept in exchange. (d) Explain in two or three sentences why a real system
+keeps the page size small and fixes the table-size problem with a multi-level
+table and a TLB instead of simply using large pages everywhere.
+
+
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

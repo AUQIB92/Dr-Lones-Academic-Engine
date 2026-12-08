@@ -1,0 +1,144 @@
+% =============================================================================
+% Assignments/CS502/21-io-interface-buffering-assignment.tex
+% Assignment 21: The I/O Interface, the Kernel I/O Subsystem, and Buffering
+%
+% Student set --- NO answers.
+% Source of truth: Slides/CS502/21-io-interface-buffering.tex and
+% Notes/CS502/21-io-interface-buffering-notes.tex.
+%
+% Every numerical item below uses FRESH parameters (not the lecture's T = 8,
+% C = 5, M = 1 ms), so the numbers must be re-derived:
+%   Q3: T = 12, C = 4, M = 2 ms -> 16 / 14 / 12 ms; 4,800 / 4,200 / 3,600 ms.
+%   Q4: 1,500 B frame every 2 ms, C = 1.5 ms, poll 0.25 ms -> 8 polls = 2 ms CPU.
+%   Q5: 24 jobs/h x 15 pages vs 12 pages/min -> 50%, 1.25 min/job, 28.75 min.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 21-io-interface-buffering-assignment.tex (x3)
+% Then: BIBINPUTS=../.. bibtex 21-io-interface-buffering-assignment
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{21.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 21: The I/O Interface, the Kernel I/O Subsystem, and Buffering}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before
+the deadline if you need an extension (see the course policy).
+
+\noindent Answer every question. For numerical work, show the trace, table or
+arithmetic; a bare final number earns partial credit only.
+
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~13 \S13.3--13.4
+(pp.~565--578) and \S13.7 (pp.~582--585); Stallings, Ch.~11 \S11.3 (p.~501) and
+\S11.4 (p.~504); Bovet \& Cesati, Ch.~15 (pp.~599--630).
+
+\section{Conceptual}
+
+\textbf{Q1.} (a) A block device, a character device and a network device share
+\texttt{read} and \texttt{write}. For each of the three, state the unit of
+transfer, how it is addressed, and whether \texttt{seek} is meaningful.
+(b) Why does the uniform interface need \texttt{ioctl}, and what does the kernel
+give up by providing it? (c) State what a blocking, a non-blocking and an
+asynchronous call each return to the caller, and which one leaves the caller
+responsible for asking again. (d) Give one workload for which a non-blocking call
+is the wrong choice even though it never blocks.
+
+\noindent\textbf{Q2.} (a) List the seven services the kernel performs between an
+application's \texttt{read} and the device, and say in one clause what each one
+protects the caller from. (b) Trace a \texttt{read(fd, buf, n)} from the
+per-process descriptor table to the controller's registers, naming each structure
+on the path. (c) At which step of that path does each of these fail: an unopened
+descriptor, a file system that has been unmounted, a device that is already
+reserved by another process. (d) A disk returns a read error three times in a
+row. State two different kernel policies that are defensible responses, the
+assumption each rests on, and the cost each adds.
+
+\section{Numerical}
+
+\textbf{Q3.} A tape drive transfers a 2 KB block into a kernel buffer in
+$T = 12$ ms. The consuming process needs $C = 4$ ms to process one block, and the
+kernel needs $M = 2$ ms to copy a block from the buffer into the process's area.
+(a) Give the steady-state time per block with no buffering, with a single buffer,
+and with double buffering. Show the formula you use for each.
+(b) Give the total time for a 300-block file under each of the three schemes, and
+the speed-up of each over no buffering.
+(c) Compute the device utilisation and the CPU utilisation for each scheme.
+(d) Find the smallest $C$ at which double buffering stops beating single
+buffering, and explain the result in one sentence.
+
+\noindent\begin{minipage}{\textwidth}
+\textbf{Q4.} A network card delivers a 1,500-byte frame every 2 ms. Processing a
+frame costs $C = 1.5$ ms of CPU. A poll of the socket costs 0.25 ms and returns
+0 bytes until the frame has fully arrived.
+(a) How many polls does a non-blocking loop perform per frame, and how much CPU
+time does polling consume?
+(b) Complete the table, then state which scheme a single-threaded program should
+use if it has nothing else to do.
+\begin{center}\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lll}
+\toprule
+\textbf{Call style} & \textbf{Wall time per frame} & \textbf{CPU per frame} \\
+\midrule
+blocking & & \\
+non-blocking, polling every 0.25 ms & & \\
+asynchronous & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+(c) The program must now also run a 3 ms encryption pass per frame. Recompute the
+wall time per frame for the three styles, and say which one reaches the floor.
+\end{minipage}
+\par\addvspace{0.9em}
+\noindent\textbf{Q5.} A shared printer prints 12 pages per minute. Twenty-four jobs arrive
+per hour, each 15 pages long, and each is submitted through a spooler.
+(a) Compute the offered load in pages per hour, the printer utilisation, and the
+time one job occupies the printer.
+(b) Give the longest time a job can wait before printing starts if all 24 jobs of
+an hour arrive together.
+(c) The spool directory lives on disk. What breaks if the queue lived only in a
+kernel buffer, and what does a job that never finishes do to the jobs behind it?
+
+\section{Design}
+
+\textbf{Q6.} A logging appliance reads three identical sensors, each producing a
+500-byte sample every 2 ms, and appends every sample to one file on a disk that
+sustains 2,000 writes per second of 512 bytes. Operator commands arrive on a
+terminal at unpredictable times and must be answered within 50 ms. Two designs
+are proposed:
+
+\begin{enumerate}
+  \item[(i)] one thread per sensor, each issuing \key{blocking} reads; a fourth
+        thread for the terminal; each sensor writes to the disk directly.
+  \item[(ii)] one thread issuing \key{asynchronous} reads on all three sensors
+        into a pool of four buffers, a writer that drains the buffers to the
+        disk, and the terminal served by \key{select} on the same thread.
+\end{enumerate}
+
+Choose one design and justify it quantitatively: the offered sample rate, the
+disk's service rate, the buffer pool size needed, and the worst-case terminal
+latency. Then name the strongest argument for the design you rejected, and the
+price you are paying for your choice.
+
+\medskip
+\noindent\emph{Write the per-block formula before substituting numbers; in Q4(b)
+let the numbers decide; in Q6, ``four buffers'' is an answer only with the rate
+that requires it.}
+
+{\small
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles,BovetCesati_understanding_linux_kernel}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+}
+\end{document}

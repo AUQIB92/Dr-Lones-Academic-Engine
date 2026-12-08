@@ -1,0 +1,106 @@
+% =============================================================================
+% CompetitiveExam/CS502/22-disk-structure-scheduling-answers.tex
+% Answer Key --- Competitive Exam Practice 22
+%   Disk Structure and Disk Scheduling
+%
+% ANSWER KEY. All questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/22-disk-structure-scheduling.tex and
+% Notes/CS502/22-disk-structure-scheduling-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles: xelatex -interaction=nonstopmode 22-disk-structure-scheduling-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{22.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 22: Disk Structure and Disk
+  Scheduling\\ \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Unless stated otherwise: a disk has 4 surfaces, 200 cylinders numbered
+0--199, 200 sectors per track and 512-byte sectors; the request queue is
+\texttt{98, 183, 37, 122, 14, 124, 65, 67}; and the head starts at cylinder 53.
+Recall that access time is seek $+$ rotational latency $+$ transfer, and that the
+average rotational latency is half a revolution.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(B).} All heads are mounted on one actuator, so they
+move together; the tracks with the same track number on every surface therefore
+form one stack the arm can reach at a single position, and that stack is the
+cylinder. (A) and (D) describe one surface, not the stack.
+
+\item[\textbf{Q2}] \textbf{5.} One revolution takes $60/6000\ \mathrm{s} =
+10$ ms; the average wait for the target sector is half a revolution, so
+$10/2 = 5$ ms.
+
+\item[\textbf{Q3}] \textbf{640.} Movement between successive services:
+$|53-98| = 45$, $|98-183| = 85$, $|183-37| = 146$, $|37-122| = 85$,
+$|122-14| = 108$, $|14-124| = 110$, $|124-65| = 59$, $|65-67| = 2$. Sum:
+$45+85+146+85+108+110+59+2 = 640$. Note the single jump $183 \to 37$: 146
+cylinders, 73\% of the disk.
+
+\item[\textbf{Q4}] \textbf{236.} Nearest-first from 53: 65 (12), 67 (2), 37 (30),
+14 (23), 98 (84), 122 (24), 124 (2), 183 (59). Sum:
+$12+2+30+23+84+24+2+59 = 236$, which is $640/236 = 2.71$ times less than FCFS.
+
+\item[\textbf{Q5}] \textbf{(B).} FCFS is stable by construction: a request is
+served after a bounded number of services, however long the movement. SSTF is
+greedy and has no notion of waiting, so a request far from the current head loses
+every comparison to closer arrivals and can wait forever --- exactly the
+shortest-job-first starvation problem. SCAN serves each pending request once per
+sweep, which bounds the wait by the length of about one sweep and makes the edge
+cylinders the \emph{best} served, not the worst. (D) is false for the same reason
+as (A).
+
+\item[\textbf{Q6}] \textbf{252.} The arm goes from 53 down to cylinder 0, then
+from 0 up to cylinder 199, so the movement is the two legs themselves:
+$(53-0) + (199-0) = 53+199 = 252$. Step by step: 53$\to$37 (16),
+37$\to$14 (23), 14$\to$0 (14), 0$\to$65 (65), 65$\to$67 (2), 67$\to$98 (31),
+98$\to$122 (24), 122$\to$124 (2), 124$\to$183 (59), 183$\to$199 (16);
+$16+23+14+65+2+31+24+2+59+16 = 252$. The two edge visits serve no request: they
+are the price of SCAN's definition. (A definition that reverses at the last
+request gives 208; see Q8.)
+
+\item[\textbf{Q7}] \textbf{(B).} The two dominant terms of hard-disk access ---
+seek and rotational latency, 13.17 of 13.50 ms here --- come from moving
+mechanical parts. Flash has none, so its random 4 KB read is of the order of
+0.1 ms and the ordering gain an elevator can win shrinks accordingly. Flash
+instead rewards parallelism across channels and batching of writes into erase
+blocks. (A) is false: the block layer reorders requests before the device in both
+cases.
+
+\item[\textbf{Q8}] \textbf{208.} LOOK serves 37, 14 on the way down and turns
+around at 14 because it is the lowest pending request; it then serves 65, 67, 98,
+122, 124, 183 and stops, because 183 is the highest. Movement:
+$16+23+(65-14)+(2)+(31)+(24)+(2)+(59) = 16+23+51+2+31+24+2+59 = 208$. The
+$65-14 = 51$ is the reversal hop (14 down to nothing, then straight up to 65) ---
+LOOK never travels to 0 or to 199. The 44-cylinder difference from SCAN's 252 is
+dead time that SCAN spends and LOOK saves.
+
+\item[\textbf{Q9}] \textbf{12.} Sectors per cylinder $=$ surfaces $\times$ sectors
+per track $= 4 \times 200 = 800$. Then $9999 = 12 \times 800 + 399$, so the
+cylinder is 12. For completeness, the remainder gives $399 = 1 \times 200 + 199$,
+so the block is $\langle$cylinder 12, surface 1, sector 199$\rangle$ --- the last
+sector of that cylinder.
+
+\item[\textbf{Q10}] \textbf{(B).} The three candidate gains, on a 13.50 ms
+access: (A) transfer $0.333 \to 0.167$ ms, saving $0.17$ ms; (B) seek
+$9.00 \to 4.50$ ms, saving $4.50$ ms; (C) rotational latency
+$4.17 \to 2.08$ ms, saving $2.08$ ms. Halving the seek wins, and the ranking is
+just the size of the term being attacked: seek is 67\% of the cost, rotation
+31\%, transfer 2.5\%.
+\end{enumerate}
+
+\end{document}

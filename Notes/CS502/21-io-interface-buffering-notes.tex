@@ -1,0 +1,369 @@
+% =============================================================================
+% 21-io-interface-buffering-notes.tex - Lecture Notes for Lecture 21:
+% The I/O Interface, the Kernel I/O Subsystem, and Buffering
+%
+% DERIVED ARTIFACT. Source of truth: Slides/CS502/21-io-interface-buffering.tex.
+% Structured as a textbook chapter (numbered sections/examples), not a
+% frame-by-frame transcript.
+%
+% Anchor reading: Silberschatz et al., OSC 8e, Ch. 13 §13.3-13.4 (pp. 565-578)
+%   and §13.7 (pp. 582-585); Stallings, OS 6e, Ch. 11 §11.3 (p. 501) and
+%   §11.4 (p. 504); Bovet & Cesati, ULK 3e, Ch. 15 (pp. 599-630), the page cache.
+%
+% Unit thread (re-derived for this lecture): one 1 KB sensor frame with
+%   T = 8 ms transfer, C = 5 ms compute, M = 1 ms kernel-to-user copy.
+%     none   T + C        = 13 ms -> 2,600 ms per 200 frames
+%     single M + max(C,T) =  9 ms -> 1,800 ms
+%     double max(C+M, T)  =  8 ms -> 1,600 ms
+%     C = 9 ms -> single 10 ms, double 10 ms.
+%     double beats single by M while C < T, and ties once C >= T.
+%
+% Compile with: cd Notes/CS502 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 21-io-interface-buffering-notes.tex (x3)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{array}
+\usepackage{booktabs}
+\input{../../Preambles/header}
+\coursecode{CS502}
+
+\renewcommand{\thesection}{21.\arabic{section}}
+\renewcommand{\thetable}{21.\arabic{table}}
+\renewcommand{\theequation}{21.\arabic{equation}}
+\renewcommand{\thesubsection}{21.\arabic{section}.\arabic{subsection}}
+
+\newtheorem{example}{Example}
+\renewcommand{\theexample}{21.\arabic{example}}
+
+\setlength{\emergencystretch}{2em}
+
+\newenvironment{definitionbox}[1]{%
+  \par\noindent\textbf{Definition (#1).}\ \itshape
+}{\par\vspace{0.3em}}
+
+\title{The I/O Interface, the Kernel I/O Subsystem, and Buffering\\\large
+  Lecture Notes --- Lecture 21\\ \normalsize Hiding a device, and paying for
+  the disguise}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+Lecture 20 ended with DMA: a transfer that costs the CPU almost nothing. That
+solved the copying problem and left the harder one. A disk, a keyboard and a
+network card share no unit, no addressing and no timing, yet a program expects
+one call --- \texttt{read(fd, buf, n)} --- to serve all three. This chapter
+describes the shape the kernel imposes, the services that maintain it, and the
+one service that shows up as time on the clock: buffering.
+
+\section{The Application I/O Interface}
+
+\noindent\muted{\textit{Reading: Silberschatz et al., Ch.~13 \S13.3,
+pp.~565--570; Stallings, Ch.~11 \S11.3, p.~501.}}
+
+\subsection{Three device classes}
+
+Silberschatz groups devices into classes, because the interface is built per
+class and not per device.
+
+\begin{definitionbox}{block, character and network devices}
+  A \emph{block} device transfers fixed-size blocks, is addressed by block
+  number, and supports seek. A \emph{character} device transfers a byte stream,
+  has no address and no seek. A \emph{network} device --- a socket --- transfers
+  messages, is addressed by a peer address and port, and has its own calls
+  (\texttt{socket}, \texttt{bind}, \texttt{accept}, \texttt{send}).
+\end{definitionbox}
+
+Table~\ref{tab:calls} sets the three side by side. Read and write exist for all
+of them; seek exists only for the block device; the unit of address differs in
+all three cases. On UNIX a socket is a character device with a private namespace,
+which is why \texttt{select} can wait on sockets and terminals with one call. And
+\texttt{ioctl} exists because five operations cannot describe a tape drive: it is
+a single untyped escape hatch, bought at the price of type safety.
+
+\begin{table}[h]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}
+                >{\raggedright\arraybackslash}p{3.7cm}
+                >{\raggedright\arraybackslash}p{3.6cm}
+                >{\raggedright\arraybackslash}p{3.6cm}}
+\toprule
+ & \textbf{block} & \textbf{character} & \textbf{network} \\
+\midrule
+\texttt{read}/\texttt{write} & whole 1 KB blocks, at an offset & a byte stream,
+  no offset & a message stream \\
+\texttt{seek} & yes, to a block number & no --- \texttt{EINVAL} & no \\
+unit of address & block number & none & peer address $+$ port \\
+\texttt{ioctl} & eject, block size & baud rate, echo, line mode & MTU,
+  interface flags \\
+\bottomrule
+\end{tabular}
+\caption{The shared operations and the class-specific ones.}
+\label{tab:calls}
+\end{table}
+
+\subsection{Blocking, non-blocking and asynchronous calls}
+
+The interface must also answer what the call does while the device works.
+\emph{Blocking} moves the process to a wait queue and resumes it when the data is
+in its buffer --- the default for \texttt{read} on a terminal or a disk.
+\emph{Non-blocking} returns immediately with whatever is available, often zero
+bytes, so the process must ask again. \emph{Asynchronous} returns immediately,
+the transfer continues, and completion is reported later by a signal, a callback
+or a completion queue.
+
+Drawn on one time axis, the three are the argument: over an 8 ms transfer a
+blocking call suspends for 8 ms, a non-blocking call returns 16 times if it polls
+every 0.5 ms, and an asynchronous call lets the process compute throughout.
+
+\subsection{Worked Example: what polling actually costs}
+
+\begin{example}[Non-blocking reads on a 1 KB frame]
+  A sensor delivers a 1 KB frame every $T = 8$ ms. Processing it costs
+  $C = 5$ ms of CPU, and a poll of a non-blocking descriptor costs 0.5 ms.
+
+  \emph{Blocking:} the process waits 8 ms, then computes for 5 ms, so
+  \[
+    P_{\text{block}} = T + C = 13\ \mathrm{ms}, \qquad \text{CPU} = 5\ \mathrm{ms}.
+  \]
+
+  \emph{Non-blocking, polling every 0.5 ms:} the transfer lasts 8 ms, so the
+  process polls $8/0.5 = 16$ times, each returning zero bytes at 0.5 ms of CPU.
+  Polling alone consumes 8 ms:
+  \[
+    P_{\text{poll}} = \max(8,\ 8) + 5 = 13\ \mathrm{ms},
+    \qquad \text{CPU} = 8 + 5 = 13\ \mathrm{ms}.
+  \]
+  Wall time is unchanged and CPU time has risen by $13/5 = 2.6$.
+
+  \emph{Asynchronous:} the kernel fills the buffer and signals, so the transfer
+  overlaps the computation:
+  $P_{\text{async}} = \max(T,\,C) = 8$ ms with 5 ms of CPU.
+\end{example}
+
+The lesson is not that non-blocking calls are bad, but that a non-blocking call
+is half a mechanism. Without something that says \emph{ready}, the process turns
+a wait into a spin. The other half is readiness notification --- \texttt{select},
+\texttt{poll}, \texttt{epoll} --- which blocks on a \emph{set} of descriptors and
+returns when any has data. That restores the CPU cost of blocking while keeping
+the flexibility of the asynchronous call. The distinction is easy to test:
+suppose each frame must also be compressed for 4 ms, so the work is 9 ms against
+a device that supplies a frame every 8 ms. Blocking costs $8 + 9 = 17$ ms and
+polling costs $8 + 5 + 4 = 17$ ms of CPU; readiness notification costs 9 ms.
+Only the last reaches the floor.
+
+\section{The Kernel I/O Subsystem}
+
+\noindent\muted{\textit{Reading: Silberschatz et al., Ch.~13 \S13.4,
+pp.~571--578; Stallings, Ch.~11 \S11.3, p.~501.}}
+
+Silberschatz names seven services performed between the call and the device.
+\textbf{I/O scheduling} reorders the request queue the kernel owns: batch similar
+requests, favour interactive ones, guarantee a share. \textbf{Buffering} holds
+data to decouple a producer's rate from a consumer's and to reconcile transfer
+sizes. \textbf{Caching} keeps a copy of data that lives elsewhere. \textbf{Spooling}
+holds whole jobs for a device that serves one job at a time. \textbf{Device
+reservation} gives one process exclusive use of a device that cannot be
+interleaved. \textbf{Error handling} retries, reports or withdraws the device.
+\textbf{I/O protection} refuses raw commands from an unprivileged caller. Only
+error handling is a policy about failure and only protection is a boundary rather
+than a service; the rest are the ones that appear in performance.
+
+A descriptor is an index, and the path from it to a device is a chain of lookups:
+the per-process descriptor table gives the offset and access mode; the
+system-wide open-file table gives the vnode or inode, which records the major and
+minor device numbers; the major number selects a driver; the driver writes the
+controller's registers; the controller drives the device. The kernel also keeps a
+device-status table with one row per device --- type, address, state --- so a
+request for a busy device is queued rather than refused. Every link in the chain
+is a place where an error or a policy can intervene: a bad descriptor at the
+first, a revoked mount at the second, a missing driver at the third, a busy
+device at the last.
+
+An I/O error is a class of events, not one event. A transient read error --- a
+scratch the retry reads successfully --- is retried, typically three times; at
+10 ms per retry the failure path has a 30 ms floor before the application hears
+anything. A permanent error marks the device unavailable and returns
+\texttt{EIO} at once. A bad block found on a write is remapped to a spare sector
+at the cost of one extra write. Retrying is sound only when the error is
+transient and independent: applied to a device that is simply broken, the policy
+turns one failure into four and multiplies the latency.
+
+\section{Buffering}
+
+\noindent\muted{\textit{Reading: Silberschatz et al., Ch.~13 \S13.4, p.~571;
+Stallings, Ch.~11 \S11.4, p.~504.}}
+
+\subsection{What a buffer is for}
+
+A \emph{buffer} is a memory area holding data while it is in transit between two
+parties. Silberschatz gives three reasons, and they are three different bugs: a
+\emph{rate} mismatch (the producer delivers in bursts, the consumer wants a
+steady supply), a \emph{transfer-size} mismatch (the device moves 1 KB, the
+application asks for one byte), and \emph{lifetime} (the data must outlive the
+call that produced it). The third is the one students skip, and it is the one
+that forces the copy: once \texttt{read} returns, the caller may overwrite its
+buffer, so the kernel's copy cannot be the same bytes.
+
+\subsection{The timing model}
+
+Let $T$ be the transfer time of one block into the buffer, $C$ the time the
+process needs to compute on it, and $M$ the time to copy it from the buffer into
+the caller's area. Three schemes give three steady-state times per block:
+\begin{align}
+  P_{\text{none}}   &= T + C, \label{eq:none}\\
+  P_{\text{single}} &= M + \max(C,\,T), \label{eq:single}\\
+  P_{\text{double}} &= \max(C + M,\ T). \label{eq:double}
+\end{align}
+Equation~\ref{eq:none} is serial: device and process take turns.
+Equation~\ref{eq:single} says the copy frees the buffer, so the device refills
+while the process computes, and only the copy fails to overlap.
+Equation~\ref{eq:double} gives two buffers, so copying block $i$ overlaps
+transferring block $i+1$.
+
+\begin{example}[Single and double buffering on a 1 KB frame]
+  With $T = 8$, $C = 5$ and $M = 1$ ms,
+  \[
+    P_{\text{none}} = 13\ \mathrm{ms},\quad
+    P_{\text{single}} = 1 + \max(5,8) = 9\ \mathrm{ms},\quad
+    P_{\text{double}} = \max(6,8) = 8\ \mathrm{ms}.
+  \]
+  Over a 200-frame batch: 2,600, 1,800 and 1,600 ms, i.e.\ speed-ups of
+  $13/9 = 1.44$ and $13/8 = 1.63$. Device utilisation rises from
+  $8/13 = 61.5\%$ to $8/9 = 88.9\%$ to $8/8 = 100\%$; CPU utilisation from
+  $38.5\%$ to $55.6\%$ to $62.5\%$.
+\end{example}
+
+The second buffer is the last one that helps. A third cannot beat 8 ms, because
+8 ms is the device's own rate: the ceiling is $\max(T, C+M) = 8$ ms and no amount
+of memory changes it.
+
+\subsection{When double buffering stops paying}
+
+The condition follows from Equations~\ref{eq:single} and~\ref{eq:double}. While
+$C < T$ the single buffer costs $M + T$ and the double buffer costs $T$, so the
+second buffer is worth exactly the copy it hides. Once $C \ge T$ the process is
+the slower party, both schemes cost $C + M$, and the second buffer is worth
+nothing. Raise the compute cost to $C = 9$ ms, as a larger FFT window would:
+\[
+  P_{\text{single}} = 1 + \max(9,8) = 10\ \mathrm{ms},
+  \qquad
+  P_{\text{double}} = \max(10,8) = 10\ \mathrm{ms}.
+\]
+They are identical because the device now waits: it is busy 8 ms in every 10. The
+batch takes $200 \times 10 = 2{,}000$ ms either way. The remaining fixes are to
+reduce $C$ (vectorise, smaller window), to compute in a second process, or to
+drop frames --- adding buffers is not one of them.
+
+\section{Caching and Spooling}
+
+\noindent\muted{\textit{Reading: Bovet \& Cesati, Ch.~15, pp.~599--630;
+Silberschatz et al., Ch.~13 \S13.4, p.~571.}}
+
+The three are confused because all are ``memory in the middle''. A \emph{buffer}
+holds data in transit, is private to one transfer, and needs no coherence,
+because nobody else holds those bytes. A \emph{cache} holds a copy of data that
+still lives elsewhere, so a repeat request is served from memory; the saving
+brings the coherence problem --- a write to the copy must reach the backing
+store, and a write to the store must invalidate the copy. In Linux this is the
+page cache of Bovet and Cesati: file blocks are read into page-cache pages, dirty
+pages are marked, and writeback flushes them. A \emph{spool} holds whole jobs for
+a device that serves one at a time; it is a queue, not a byte stream, and its
+purpose is ownership --- the submitter hands the job over and leaves.
+
+\begin{example}[A print queue]
+  Thirty jobs arrive per hour, 12 pages each, against a printer that delivers
+  10 pages per minute, i.e.\ 600 per hour. The offered load is
+  $30 \times 12 = 360$ pages per hour, so utilisation is
+  $\rho = 360/600 = 0.60$. Each job occupies the printer for
+  $12/10 = 1.2$ minutes, so the thirtieth job of an hour waits behind 29 others:
+  at most $29 \times 1.2 = 34.8$ minutes. Every submitter returned as soon as its
+  12 pages reached the spool file on disk.
+\end{example}
+
+The disk is what makes the trick work: a spool directory holds many jobs and
+survives the exit of the process that created them, which a kernel buffer would
+not. The price is that a job which never completes blocks everything behind it,
+which is why print systems ship administrative cancel tools.
+
+\section{I/O Performance}
+
+\noindent\muted{\textit{Reading: Silberschatz et al., Ch.~13 \S13.7,
+pp.~582--585.}}
+
+Take a 1 KB block, a 1 GHz processor and one cycle per byte copied.
+
+\begin{example}[Three ways to move 1 KB]
+  \emph{Polled, program-driven:} per byte the driver reads a status register
+  (20 cycles) and moves the byte (2), so $1{,}024 \times 22 = 22{,}528$ cycles,
+  or 22.5 \textmu s.
+
+  \emph{One interrupt per byte:} each byte costs 250 cycles of entry and exit
+  plus the move, so $1{,}024 \times 252 = 258{,}048$ cycles, or 258 \textmu s
+  --- $11.5$ times \emph{worse} than polling.
+
+  \emph{DMA:} 50 cycles to program the controller plus one 250-cycle completion
+  interrupt is 300 cycles, or 0.3 \textmu s: 75 times better than polling and
+  860 times better than per-byte interrupts.
+\end{example}
+
+The paradox disappears once the cost is attributed correctly: an interrupt is
+charged per \emph{event}, not per byte. For a keyboard at 10 bytes per second the
+same 252 cycles per byte is 2,520 cycles per second, about 0.00025\% of a 1 GHz
+CPU, while a polling process would spin. For a 1 KB block the event rate is 1,024
+per transfer and the same overhead dominates everything else. So: DMA for blocks,
+interrupts for rare events, polling only when the wait is shorter than the cost
+of sleeping.
+
+\section{Summary}
+
+\begin{itemize}
+  \item One interface covers three device classes: \texttt{read}, \texttt{write}
+        and \texttt{seek} carry what they share, \texttt{ioctl} carries the rest.
+  \item Blocking suspends, non-blocking returns what is there, asynchronous
+        signals completion. Polling every 0.5 ms over an 8 ms transfer costs 8 ms
+        of CPU and saves no wall time.
+  \item Seven services --- scheduling, buffering, caching, spooling, reservation,
+        error handling and protection --- turn a call into a device command.
+  \item Buffering costs 13, 9 and 8 ms per 1 KB frame for none, single and
+        double. Double beats single by $M$ while $C < T$ and ties once
+        $C \ge T$; a third buffer never helps.
+  \item A cache needs coherence, a buffer does not, and a spool holds whole jobs:
+        30 jobs per hour of 12 pages loads a 600-page printer to 60\%.
+  \item Per byte an interrupt costs more than a poll; per block DMA costs almost
+        nothing.
+\end{itemize}
+
+\section{Exercises}
+
+\begin{enumerate}
+  \item A device transfers a 512-byte block in 4 ms, the process needs 10 ms to
+        consume it, and the kernel copy takes 1 ms. Give the per-block time and
+        device utilisation for no, single and double buffering.
+        \emph{Answer:} $4+10 = 14$ ms; $1+\max(10,4) = 11$ ms; $\max(11,4) = 11$
+        ms. Utilisation $28.6\%$, $36.4\%$, $36.4\%$ --- the process is the
+        bottleneck, so the second buffer adds nothing.
+  \item With $T=8$, $C=5$, $M=1$ ms, what is the largest $C$ for which double
+        buffering still beats single? \emph{Answer:} double wins exactly while
+        $C < T$, so $C = 7$ ms: single is $1+\max(7,8) = 9$ ms and double is
+        $\max(8,8) = 8$ ms. At $C = 8$ both cost 9 ms.
+  \item A process polls a non-blocking descriptor every 0.2 ms during a 6 ms
+        transfer, at 0.4 ms of CPU per poll. How many polls, and what does the
+        polling cost? \emph{Answer:} 30 polls, 12 ms of CPU --- more than the
+        transfer itself.
+  \item A printer takes 8 pages per minute and receives 20 jobs per hour of 6
+        pages each. Give the utilisation and the worst wait for the 20th job.
+        \emph{Answer:} $120/480 = 25\%$; $6/8 = 0.75$ min per job, so
+        $19 \times 0.75 = 14.25$ min.
+  \item Compare polling at 22 cycles per byte with one interrupt per byte for a
+        2 KB block at 1 GHz. \emph{Answer:} polling $2{,}048 \times 22 =
+        45{,}056$ cycles (45 \textmu s); interrupts $2{,}048 \times 252 =
+        516{,}096$ cycles (516 \textmu s).
+\end{enumerate}
+
+\end{document}

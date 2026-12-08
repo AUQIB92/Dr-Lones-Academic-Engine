@@ -1,0 +1,564 @@
+% =============================================================================
+% 20-io-hardware-techniques.tex - Lecture 20:
+% I/O Hardware and I/O Techniques
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit IV (5-lecture format). Covers syllabus lecture(s) 30--31.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. - Ch. 13 §13.1-13.2 (pp. 555-565): overview p. 555, I/O hardware
+%   p. 556, port-mapped vs memory-mapped registers p. 557, polling p. 558,
+%   interrupts p. 559-562, DMA p. 563. Forward pointer: §13.3 (p. 565) for the
+%   application interface.
+%   Stallings, Operating Systems: Internals and Design Principles, 6th ed. -
+%   Ch. 11 §11.1-11.3 (pp. 496-504) I/O devices, organization of the I/O
+%   function, OS design issues; Ch. 1 §1.7 (p. 33) interrupt-driven I/O and DMA
+%   (cycle stealing).
+%   Bovet & Cesati, Understanding the Linux Kernel, 3rd ed. - Ch. 13
+%   (pp. 519-559) I/O architecture and the device-driver model.
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Frame budget: 1 title + 18 content + 2 transitions + 2 back matter = 23 frames
+% (target 23, syllabus split 2 source rows). Arithmetic: opening 2 + hardware 6
+% + techniques 7 + closing 3 + transitions 2 + back matter 3 = 23.
+% Prose budget: every content frame <=55 prose words (constraint 13 target 60).
+%
+% Unit-wide thread RESERVED for Lectures 22-23 (not used here): the 200-cylinder
+% disk with request queue 98, 183, 37, 122, 14, 124, 65, 67. This lecture uses
+% the device / controller / DMA worked example instead, so the disk-arm queue
+% stays untouched for the scheduling lectures.
+%
+% Every number below was re-derived (not copied) from the stated model:
+%   CPU 1 GHz (1 ns/cycle); every memory or bus access 100 ns; interrupt
+%   handler entry + exit 500 ns; disk controller at 20 MB/s; 4-byte data
+%   register; one 4 KB block = 4096/4 = 1024 words.
+%   device time      = 4096 / 20e6 s        = 204.8 us
+%   poll cost/word   = 100 + 100 + 100      = 300 ns -> 1024*300 = 307.2 us
+%   intr cost/word   = 500 + 200            = 700 ns -> 1024*700 = 716.8 us
+%   intr overhead    = 1024 * 500           = 512 us (2.5x the 204.8 us transfer)
+%   DMA CPU          = 3*100 + 500          = 800 ns = 0.8 us
+%   bus stolen       = 1024 * 100           = 102.4 us (50% of 204.8 us)
+%   CPU gain         = 307.2 / 0.8          = 384x
+%   decode window    = 4 registers * 4 B    = 16 B (offsets 0x00-0x0F)
+%
+% Compile with: /compile-latex CS502/20-io-hardware-techniques
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS502}
+\setlength{\emergencystretch}{2em}
+
+\title{I/O Hardware and I/O Techniques}
+\subtitle{Lecture 20 --- Unit IV, Lecture 1 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date{}
+
+\begin{document}
+
+\frame{\titlepage}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Unit III ended at a frame; a process still cannot read a byte}
+  \small
+  \begin{itemize}
+    \item Unit III ended with pages resident and frames accounted for.
+    \item The CPU has only loads and stores; it never addresses a device.
+    \item I/O starts as an addressing problem: a \key{controller}'s registers,
+      decoded from the bus.
+    \item Today: those registers, then three ways to wait on them.
+  \end{itemize}
+  \muted{Thread: one 4 KB block from a disk controller at 20 MB/s.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Roadmap: from a register map to a transfer that bypasses the CPU}
+  \small
+  \begin{enumerate}
+    \item \key{Device}, \key{controller}, \key{driver}: who owns what.
+    \item Ports and registers: memory-mapped versus port-mapped.
+    \item \key{Polling}: the CPU waits on a bit.
+    \item \key{Interrupts}: the device calls the CPU.
+    \item \key{DMA}: a third party moves the bytes.
+  \end{enumerate}
+  \muted{Silberschatz, Ch.~13 \S13.1--13.2 (pp.~555--565); Stallings, Ch.~11
+  \S11.1--11.3; Ch.~1 \S1.7.}
+\end{frame}
+
+\transitionslide{A disk is not a black box.\\It is four registers behind a bus.}
+
+% =============================================================================
+% ACT 1 --- I/O HARDWARE
+% =============================================================================
+\section{Devices, Controllers, and Buses}
+
+\begin{frame}{The OS writes to a controller, never to the device}
+  \small
+  \centering
+  % Coordinate map (cm): five stacked boxes x 0.4-6.8 at y 6.0/4.75/3.5/2.25/1.0,
+  % each 0.75 tall; layer annotations at x 7.3 anchor=west.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=6.4cm, minimum height=0.75cm] at (3.6,6.0)
+      {\dlabel{application: \texttt{read(fd, buf, 4096)}}};
+    \node[cs-node, minimum width=6.4cm, minimum height=0.75cm] at (3.6,4.75)
+      {\dlabel{kernel I/O subsystem: buffer, cache, schedule}};
+    \node[cs-node, minimum width=6.4cm, minimum height=0.75cm] at (3.6,3.5)
+      {\dlabel{device driver: software, one per controller}};
+    \node[cs-node, minimum width=6.4cm, minimum height=0.75cm] at (3.6,2.25)
+      {\dlabel{controller registers: data, status, command, count}};
+    \node[cs-node, minimum width=6.4cm, minimum height=0.75cm] at (3.6,1.0)
+      {\dlabel{device: platters, heads, motor}};
+
+    \draw[cs-arrow] (3.6,5.62) -- (3.6,5.12);
+    \draw[cs-arrow] (3.6,4.37) -- (3.6,3.87);
+    \draw[cs-flow]  (3.6,3.12) -- (3.6,2.62);
+    \draw[cs-arrow] (3.6,1.87) -- (3.6,1.37);
+
+    \node[anchor=west] at (7.3,5.37) {\dlabel{system call}};
+    \node[anchor=west] at (7.3,4.12) {\dlabel{driver call}};
+    \node[anchor=west] at (7.3,2.87) {\dlabel{\key{register write on the bus}}};
+    \node[anchor=west] at (7.3,1.62) {\dlabel{cable, electronics}};
+    \node[anchor=west] at (7.3,6.0) {\dlabel{user mode}};
+    \node[anchor=west] at (7.3,1.0) {\dlabel{\bad{no software here}}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  {\raggedright Each layer is replaceable without the layer above it changing:
+  a new disk needs a new controller and a new driver, not a new
+  \texttt{read()}.\par}
+\end{frame}
+
+\begin{frame}{Four registers make a controller programmable}
+  \small
+  \centering\footnotesize
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{off} & \textbf{register} & \textbf{what the CPU sees} \\
+    \midrule
+    0x00 & DATA    & 4 bytes of payload \\
+    0x04 & STATUS  & busy, ready, error \\
+    0x08 & COMMAND & read, write, seek \\
+    0x0C & COUNT   & bytes remaining \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.6em}
+  % Status-bit ribbon: four 1.1 cm cells, label to the right.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \foreach \x/\lab in {0/{b0 BSY}, 1.2/{b1 RDY}, 2.4/{b2 ERR},
+                         3.6/{b3 ---}} {
+      \draw[cs-bar, fill=white] (\x,0) rectangle ++(1.1,0.5);
+      \node at (\x+0.55,0.25) {\dlabel{\lab}};
+    }
+    \node[anchor=west] at (5.0,0.25) {\dlabel{STATUS, test mask \texttt{0x2}}};
+  \end{tikzpicture}
+
+  \vspace{0.5em}
+  {\raggedright Four 4-byte registers make a 16-byte window. The register width
+  fixes how many bytes the CPU moves per instruction; the status bits name the
+  conditions the driver must test.\par}
+  \muted{Silberschatz, Ch.~13 \S13.2, p.~556.}
+\end{frame}
+
+\begin{frame}{A memory-mapped register is an address the bus decodes}
+  \small
+  \centering
+  % Coordinate map (cm): memory bar x 0.8-10.6 y 4.1-4.7 with a 16 B window at
+  % x 9.2-9.8; port bar y 3.0-3.6; decode callout centred at (5.7,1.6).
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=light-bg] (0.8,4.1) rectangle (10.6,4.7);
+    \draw[cs-bar, fill=primary-gold!35] (9.2,4.1) rectangle (9.8,4.7);
+    \node at (4.6,4.4) {\dlabel{memory space: 4 GB of ordinary addresses}};
+    \node[anchor=south] at (9.5,4.72)
+      {\dlabel{controller window: 0xFE00\_0000, 16 B}};
+
+    \draw[cs-bar, fill=white] (0.8,3.0) rectangle (10.6,3.6);
+    \node at (5.7,3.3) {\dlabel{port space: 64 KB, reached only by IN / OUT}};
+    \node[anchor=north] at (5.7,2.95)
+      {\dlabel{separate address space, separate instructions}};
+
+    \node[cs-callout, text width=8.8cm, align=left] at (5.7,1.6)
+      {\dlabel{0xFE00\_0008 $\to$ offset 0x8 $\to$ COMMAND}\\[0.15em]
+       \dlabel{0xFE00\_0014 $\to$ outside it: no device selected}};
+  \end{tikzpicture}
+
+  \vspace{0.6em}
+  {\raggedright Memory-mapped registers are reached by ordinary loads and
+  stores; port-mapped ones need \texttt{IN}/\texttt{OUT}. The decoder compares
+  the upper address bits, then selects a register with the low bits.\par}
+  \muted{Silberschatz, Ch.~13 \S13.2, p.~557.}
+\end{frame}
+
+\begin{frame}{One bus, one master at a time --- arbitration decides which}
+  \small
+  \centering
+  % Coordinate map (cm): bus bar x 2.2-11.1 y 1.3-1.7; CPU (2.2,2.7), memory
+  % (5.4,2.7), controller A (7.9,2.7), controller B (10.15,2.7); arbiter
+  % (5.0,0.3); REQ rail y 0.8; GRANT line x 1.6.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=light-bg] (2.2,1.3) rectangle (11.1,1.7);
+    \node at (6.6,1.5) {\dlabel{system bus: address, data, control}};
+
+    \node[cs-node, minimum width=2.0cm, minimum height=0.7cm] at (2.2,2.7)
+      {\dlabel{CPU}};
+    \node[cs-node, minimum width=2.0cm, minimum height=0.7cm] at (5.4,2.7)
+      {\dlabel{memory}};
+    \node[cs-node, minimum width=2.0cm, minimum height=0.7cm] at (7.9,2.7)
+      {\dlabel{controller A}};
+    \node[cs-node, minimum width=1.9cm, minimum height=0.7cm] at (10.15,2.7)
+      {\dlabel{controller B}};
+
+    \draw[cs-arrow] (2.9,2.35) -- (2.9,1.7);
+    \draw[cs-arrow] (5.4,2.35) -- (5.4,1.7);
+    \draw[cs-arrow] (7.9,2.35) -- (7.9,1.7);
+    \draw[cs-arrow] (10.15,2.35) -- (10.15,1.7);
+
+    \node[cs-node, minimum width=1.8cm, minimum height=0.55cm] at (5.0,0.3)
+      {\dlabel{arbiter}};
+    \draw[neutral, dashed] (7.9,1.25) -- (7.9,0.8);
+    \draw[neutral, dashed] (10.15,1.25) -- (10.15,0.8);
+    \draw[cs-arrow] (10.15,0.8) -- (5.0,0.8) -- (5.0,0.58);
+    \node[anchor=south] at (6.6,0.83) {\dlabel{REQ}};
+    \draw[cs-flow] (4.1,0.3) -- (1.6,0.3) -- (1.6,2.35);
+    \node[anchor=west] at (1.72,0.45) {\dlabel{GRANT}};
+    \node[anchor=west] at (7.2,0.3)
+      {\dlabel{daisy chain fixes priority by position}};
+  \end{tikzpicture}
+
+  \vspace{0.5em}
+  {\raggedright One transfer per bus cycle, so contention is a queueing problem
+  --- and the winner is chosen by priority, not by the driver's intent. A DMA
+  controller must later win this same arbitration.\par}
+  \muted{Silberschatz, Ch.~13 \S13.2, p.~557; Stallings, Ch.~11 \S11.2,
+  p.~497.}
+\end{frame}
+
+\begin{frame}{Two device classes decide what a driver may promise}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}p{3.4cm}p{3.5cm}p{3.5cm}@{}}
+    \toprule
+     & \textbf{Block device} & \textbf{Character device} \\
+    \midrule
+    Unit of transfer & fixed-size block & one byte / word stream \\
+    Addressable? & yes: block number, seek & no: read in order \\
+    Examples & disk, SSD, USB stick & keyboard, serial, printer \\
+    Typical calls & \texttt{read}, \texttt{write}, \texttt{seek} & \texttt{getc}, \texttt{putc} \\
+    Kernel caching & page cache, whole blocks & none, or one buffer \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item The class fixes the interface, not the hardware's speed.
+    \item Classification tells the kernel whether it may cache a block and
+      retry it.
+  \end{itemize}
+  \muted{Silberschatz, Ch.~13 \S13.3, p.~565 (the interface opens Lecture 21);
+  Stallings, Ch.~11 \S11.1, p.~496.}
+\end{frame}
+
+\begin{frame}{Socratic Check 1: why read STATUS before writing DATA?}
+  \small
+  \begin{block}{Question}
+    A driver can write DATA at any time. Why read STATUS first?
+  \end{block}
+  \vspace{0.2em}
+  \begin{itemize}
+    \item DATA is one 4-byte hole: a write while the last word still sits there
+      \bad{loses a byte}.
+    \item Nothing queues; STATUS is the only evidence the hole is empty.
+    \item Safe order: STATUS $\to$ DATA $\to$ COMMAND, never reversed.
+  \end{itemize}
+\end{frame}
+
+\transitionslide{The registers are wired.\\The only question left is who waits.}
+
+% =============================================================================
+% ACT 2 --- THE THREE TECHNIQUES
+% =============================================================================
+\section{Polling, Interrupts, and DMA}
+
+\begin{frame}[fragile]{Polling spends the CPU's budget watching a single bit}
+  \small
+  \centering
+  % Coordinate map (cm): time axis y 0.35, x 0.5-10.2; device bar y 1.15-1.55;
+  % poll ticks y 0.6-1.0 every 0.55 from x 0.8 to 6.6.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-arrow] (0.5,0.35) -- (10.2,0.35);
+    \node[anchor=north] at (10.05,0.28) {\dlabel{time}};
+    \foreach \x in {0.8,1.35,...,6.6} {
+      \draw[cs-bar, fill=primary-gold!45] (\x,0.6) rectangle ++(0.14,0.4);
+    }
+    \draw[cs-bar, fill=primary-gold!12] (0.8,1.15) rectangle (6.78,1.55);
+    \node at (3.8,1.35) {\dlabel{device busy: 204.8 $\mu$s}};
+    \node[anchor=west] at (6.9,1.35) {\dlabel{word ready}};
+    \node[anchor=west] at (6.9,0.8) {\dlabel{1,024 STATUS reads}};
+  \end{tikzpicture}
+
+  \vspace{0.6em}
+\begin{lstlisting}[style=cs]
+while ((in32(STATUS) & RDY) == 0)     /* busy-wait: nothing else runs */
+    ;
+*word++ = in32(DATA);                 /* move one 4-byte word */
+\end{lstlisting}
+
+  \vspace{0.4em}
+  {\raggedright Polling is correct, simple, and needs no interrupt hardware. It
+  also gives away the CPU for the entire wait.\par}
+  \muted{Silberschatz, Ch.~13 \S13.2.1, p.~558; Stallings, Ch.~1 \S1.7,
+  p.~33.}
+\end{frame}
+
+\begin{frame}{Worked Example: polling stretches a 205 \texorpdfstring{$\mu$s}{us} transfer to 307}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    \textbf{Quantity} & \textbf{Derivation} & \textbf{Value} \\
+    \midrule
+    Cost per word & STATUS + DATA + store $= 3 \times 100$ ns & 300 ns \\
+    Words per 4 KB & $4096\,\mathrm{B} / 4\,\mathrm{B}$ & 1,024 \\
+    CPU busy & $1024 \times 300$ ns & \bad{307.2 $\mu$s} \\
+    Device time & $4096\,\mathrm{B} / 20$ MB/s & 204.8 $\mu$s \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item The device offers a word every 200 ns; the loop needs 300 ns, so the
+      \bad{CPU is the bottleneck} and the transfer stretches to 307.2 $\mu$s.
+    \item A faster disk would not help: the loop still sets the pace.
+  \end{itemize}
+  \muted{Model for the lecture: 1 GHz CPU, 100 ns per bus access.}
+\end{frame}
+
+\begin{frame}{An interrupt is the device calling the CPU, not the CPU asking}
+  \small
+  \centering
+  % Coordinate map (cm): controller x 0.6-3.0 y 3.0-3.8; CPU x 5.0-7.4 same y;
+  % vector table x 3.5-6.9 y 1.4-2.5; handler x 8.6-11.4 same y.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=2.4cm, minimum height=0.8cm] at (1.8,3.4)
+      {\dlabel{controller}};
+    \node[cs-node, minimum width=2.4cm, minimum height=0.8cm] at (6.2,3.4)
+      {\dlabel{CPU}};
+    \draw[cs-bar, fill=light-bg] (3.5,1.4) rectangle (6.9,2.5);
+    \node at (5.2,2.2) {\dlabel{vector table}};
+    \node at (5.2,1.85) {\dlabel{entry $n$ $\to$ handler}};
+    \node at (5.2,1.6) {\dlabel{address}};
+    \node[cs-node, minimum width=2.8cm, minimum height=1.1cm] at (10.0,1.95)
+      {\dlabel{handler}\\ \dlabel{service, then return}};
+
+    \draw[cs-arrow] (3.0,3.5) -- (5.0,3.5);
+    \node[anchor=south, align=center] at (4.0,3.52)
+      {\dlabel{\textbf{1} IRQ}\\[0.1em]\dlabel{request line}};    \draw[cs-flow] (5.2,3.0) -- (5.2,2.5);
+    \node[anchor=west] at (5.3,2.72) {\dlabel{\textbf{2} vector $n$}};
+    \draw[cs-flow] (6.9,1.95) -- (8.6,1.95);
+    \node[anchor=south] at (7.75,2.0) {\dlabel{\textbf{3} jump}};
+    \draw[cs-arrow, dashed] (10.0,2.5) -- (10.0,3.4) -- (7.4,3.4);
+    \node[anchor=south] at (8.7,3.45) {\dlabel{\textbf{4} return, restore}};
+  \end{tikzpicture}
+
+  \vspace{0.5em}
+  {\raggedright The CPU finishes the current instruction, saves the program
+  counter and state, indexes the vector table, and runs the handler. Maskable
+  interrupts can be deferred; a non-maskable one cannot.\par}
+  \muted{Silberschatz, Ch.~13 \S13.2.2, pp.~559--562; Stallings, Ch.~1
+  \S1.4, p.~15.}
+\end{frame}
+
+\begin{frame}{One interrupt per word costs more than the transfer it announces}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    \textbf{Quantity} & \textbf{Derivation} & \textbf{Value} \\
+    \midrule
+    Handler entry + exit & one per word & 500 ns \\
+    Cost per word & $500 + 200$ ns & 700 ns \\
+    Total CPU & $1024 \times 700$ ns & \bad{716.8 $\mu$s} \\
+    Overhead alone & $1024 \times 500$ ns & \bad{512 $\mu$s} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item 512 $\mu$s of pure overhead is \bad{2.5$\times$} the 204.8 $\mu$s the
+      device actually needs.
+    \item So interrupts are raised \key{once per block}, never per word --- and
+      that needs hardware to move the block.
+  \end{itemize}
+  \muted{Silberschatz, Ch.~13 \S13.2.2--13.2.3, pp.~561--563.}
+\end{frame}
+
+\begin{frame}{DMA takes the CPU out of the copy loop but not off the bus}
+  \small
+  \centering
+  % Coordinate map (cm): CPU x 0.4-2.2 y 3.0-3.8; DMA x 4.8-7.2 same y;
+  % memory x 9.0-11.0 same y; device (disk controller) x 4.8-7.2 y 0.9-1.7.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=1.8cm, minimum height=0.8cm] at (1.3,3.4)
+      {\dlabel{CPU}};
+    \node[cs-node, minimum width=2.4cm, minimum height=0.8cm] at (6.0,3.4)
+      {\dlabel{DMA controller}};
+    \node[cs-node, minimum width=2.0cm, minimum height=0.8cm] at (10.0,3.4)
+      {\dlabel{memory}};
+    \node[cs-node, minimum width=2.4cm, minimum height=0.8cm] at (6.0,1.3)
+      {\dlabel{disk controller}};
+
+    \draw[cs-flow] (2.2,3.4) -- (4.8,3.4);
+    \node[anchor=south, align=center] at (3.5,3.45)
+      {\dlabel{\textbf{1} address}\\[0.1em]\dlabel{count}};
+    \draw[cs-arrow] (7.2,3.4) -- (9.0,3.4);
+    \node[anchor=south] at (8.1,3.45) {\dlabel{\textbf{2} words}};
+    \draw[cs-arrow] (6.0,3.0) -- (6.0,1.7);
+    \node[anchor=west] at (6.15,2.35) {\dlabel{\textbf{3} words}};
+    \draw[cs-arrow, dashed] (4.8,1.3) -- (2.6,1.3) -- (1.3,3.0);
+    \node[anchor=east] at (2.45,1.55) {\dlabel{\textbf{4} one interrupt}};
+    \node[anchor=west] at (7.5,1.3) {\dlabel{count $=0$: stop}};
+  \end{tikzpicture}
+
+  \vspace{0.5em}
+  {\raggedright The driver writes the memory address, the byte count, and the
+  command; the controller copies words directly to memory and interrupts once at
+  the end. The CPU is free between commands --- but the bus is not.\par}
+  \muted{Silberschatz, Ch.~13 \S13.2.3, pp.~563--564; Stallings, Ch.~1
+  \S1.7, p.~33 (cycle stealing).}
+\end{frame}
+
+\begin{frame}{Worked Example: DMA frees the CPU and charges the bus}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    \textbf{Quantity} & \textbf{Derivation} & \textbf{Value} \\
+    \midrule
+    Setup & 3 register writes $\times$ 100 ns & 300 ns \\
+    Completion & one interrupt & 500 ns \\
+    CPU total & $300 + 500$ ns & \good{0.8 $\mu$s} \\
+    Bus stolen & $1024 \times 100$ ns & 102.4 $\mu$s \\
+    Elapsed & device-limited & 204.8 $\mu$s \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item CPU time falls 307.2 $\mu$s $\to$ 0.8 $\mu$s: \good{384$\times$} less,
+      and the transfer runs at the device's speed.
+    \item $102.4/204.8 = \good{50\%}$ of the bus window is taken from everyone
+      else.
+  \end{itemize}
+  \muted{Silberschatz, Ch.~13 \S13.2.3, p.~563.}
+\end{frame}
+
+\begin{frame}{Only DMA reaches the device's own speed}
+  \small
+  \centering
+  % Scale: x 0.9-9.5 cm = 0-716.8 us (0.012 cm/us). Rows at y 2.5/1.6/0.7;
+  % device-floor rule at x 3.36; DMA bus segment 102.4 us = 1.23 cm.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-arrow] (0.9,0.35) -- (9.9,0.35);
+    \node[anchor=north] at (9.8,0.28) {\dlabel{time}};
+
+    \node[anchor=east] at (0.8,2.75) {\dlabel{poll}};
+    \draw[cs-bar, fill=primary-gold!45] (0.9,2.5) rectangle (4.59,3.0);
+    \node[anchor=west] at (4.68,2.75) {\dlabel{307.2 $\mu$s of CPU}};
+
+    \node[anchor=east] at (0.8,1.85) {\dlabel{IRQ/word}};
+    \draw[cs-bar, fill=negative!30] (0.9,1.6) rectangle (9.5,2.1);
+    \node[anchor=east] at (9.4,1.85) {\dlabel{716.8 $\mu$s of CPU}};
+
+    \node[anchor=east] at (0.8,0.95) {\dlabel{DMA}};
+    \draw[cs-bar, fill=primary-blue!25] (0.9,0.7) rectangle (2.13,1.2);
+    \draw[cs-bar, fill=positive!55] (0.9,0.7) rectangle (0.96,1.2);
+    \node[anchor=west] at (2.21,0.95)
+      {\dlabel{bus 102.4 $\mu$s $\cdot$ CPU 0.8 $\mu$s}};
+
+    \draw[neutral, dashed] (3.36,0.4) -- (3.36,3.2);
+    \node[anchor=south] at (3.36,3.2) {\dlabel{device floor 204.8 $\mu$s}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  {\raggedright 204.8 $\mu$s is a floor set by the device, not by any technique.
+  Choose by two numbers: how long the wait is, and how often it recurs.\par}
+\end{frame}
+
+\begin{frame}{Socratic Check 2: is polling ever the right answer?}
+  \small
+  \begin{block}{Question}
+    A device will be ready in 300 ns. Poll, or take an interrupt?
+  \end{block}
+  \vspace{0.2em}
+  \begin{itemize}
+    \item \good{Poll}: entering and leaving a handler costs 500 ns, more than
+      the whole wait.
+    \item Poll when the wait is short, bounded, and nothing else is queued.
+    \item Interrupt when the wait is long or unpredictable.
+    \item At very high event rates interrupts become a storm; kernels switch
+      back to polling under load.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Takeaways}
+  \small
+  \begin{itemize}
+    \item A \key{controller} exposes data, status, command, count; the driver
+      writes them, the bus decodes their addresses.
+    \item \key{Memory-mapped} I/O makes a register an ordinary address: a 16 B
+      window at 0xFE00\_0000.
+    \item \key{Polling} is correct but CPU-bound: 307.2 $\mu$s for 204.8 $\mu$s
+      of device work.
+    \item An \key{interrupt} returns the wait to the CPU but costs 500 ns per
+      event: 716.8 $\mu$s if raised per word.
+    \item \key{DMA} moves the block: 0.8 $\mu$s of CPU, 50\% of the bus.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Next: what the interface must hide, and what buffering buys}
+  \small
+  Lecture 21 takes the driver's view upward.
+
+  \vspace{0.35em}
+  \begin{itemize}
+    \item Block, character and network interfaces; blocking, non-blocking and
+      asynchronous calls.
+    \item The kernel I/O subsystem: buffering, caching, spooling, error
+      handling, request scheduling, device-status table.
+    \item Why double buffering hides a 204.8 $\mu$s device latency.
+  \end{itemize}
+  \vspace{0.25em}
+  \muted{Reading: Silberschatz, Ch.~13 \S13.3--13.4, \S13.7 (pp.~565--585).}
+\end{frame}
+
+\begin{frame}{Further Reading (Page-Cited)}
+  \footnotesize
+  \begin{itemize}
+    \item A.~Silberschatz, P.~B.~Galvin, G.~Gagne, \emph{Operating System
+      Concepts}, 8e --- Ch.~13 \S13.1--13.2 (pp.~555--565): polling p.~558,
+      DMA p.~563
+      \cite{SilberschatzOSC_operating_system_concepts}.
+    \item W.~Stallings, \emph{OS: Internals and Design Principles}, 6e ---
+      Ch.~11 \S11.1--11.3; Ch.~1 \S1.7 (p.~33)
+      \cite{StallingsOS_internals_design_principles}.
+    \item D.~P.~Bovet \& M.~Cesati, \emph{Understanding the Linux Kernel},
+      3e --- Ch.~13 (pp.~519--559)
+      \cite{BovetCesati_understanding_linux_kernel}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

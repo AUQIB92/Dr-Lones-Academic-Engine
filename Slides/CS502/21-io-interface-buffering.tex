@@ -1,0 +1,586 @@
+% =============================================================================
+% 21-io-interface-buffering.tex - Lecture 21:
+% The I/O Interface, the Kernel I/O Subsystem, and Buffering
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit IV (5-lecture format). Covers syllabus lectures 32--33.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. -- Ch. 13 §13.3-13.4 (pp. 565-578), §13.7 (pp. 582-585).
+%   Stallings, Operating Systems: Internals and Design Principles, 6th ed. --
+%   Ch. 11 §11.3 (p. 501), §11.4 (p. 504).
+%   Bovet & Cesati, Understanding the Linux Kernel, 3rd ed. -- Ch. 15
+%   (pp. 599-630), the page cache.
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Frame budget: 1 title + 20 content + 3 transitions = 24 frames (target 24).
+%   Arithmetic: opening 3 + interface 5 + subsystem 3 + buffering/caching 5
+%   + performance 1 + closing 3 = 20 content frames, plus 3 transitions and
+%   the title frame.
+%
+% Unit thread (re-derived for this deck, not copied): one 1 KB sensor frame,
+%   transfer T = 8 ms, compute C = 5 ms, kernel->user copy M = 1 ms,
+%   poll cost 0.5 ms, 200 frames per batch.
+%     no buffer    T + C        = 13 ms -> 200 x 13 = 2,600 ms (device 8/13)
+%     single       M + max(C,T) =  9 ms -> 200 x 9  = 1,800 ms (device 8/9)
+%     double       max(C+M, T)  =  8 ms -> 200 x 8  = 1,600 ms (device 8/8)
+%     triple or more            =  8 ms (device is the floor)
+%     speed-ups 13/9 = 1.44x, 13/8 = 1.63x; CPU 5/8 = 62.5%.
+%     C rises to 9 ms: single 1+max(9,8) = 10 ms, double max(10,8) = 10 ms
+%       -> double beats single by exactly M while C < T, and ties once C >= T.
+%   Non-blocking polling: 8/0.5 = 16 polls x 0.5 ms = 8 ms CPU -> 13 ms/frame.
+%   Second 4 ms job: blocking 8 + (5+4) = 17 ms; polled 8 + 5 + 4 = 17 ms;
+%     readiness notification / async 5 + 4 = 9 ms -> floor is CPU, not device.
+%   Spool: 30 jobs/h x 12 pages = 360 pages/h against 600 pages/h = 60% busy;
+%     12/10 = 1.2 min per job; 29 x 1.2 = 34.8 min worst wait.
+%   Performance per 1 KB block, 1 GHz, 1 cycle/byte:
+%     polled 1,024 x (20+2) = 22,528 cycles = 22.5 us
+%     interrupt per byte 1,024 x 252 = 258,048 cycles = 258 us
+%     DMA 50 + 250 = 300 cycles = 0.3 us  (75x and 860x below the other two)
+%     10 bytes/s x 252 = 2,520 cycles/s = 0.00025% of a 1 GHz CPU.
+%
+% Compile with: /compile-latex CS502/21-io-interface-buffering
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\usepackage{array}
+\input{header}
+\coursecode{CS502}
+\setlength{\emergencystretch}{2em}
+
+\title{The I/O Interface, the Kernel I/O Subsystem, and Buffering}
+\subtitle{Lecture 21 --- Unit IV, Lecture 2 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date{}
+
+\begin{document}
+
+\frame{\titlepage}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{DMA moved the bytes; the kernel still has to hide the device}
+  \small
+  \begin{block}{Recap: what Lecture 20 established}
+    Polling, interrupts and DMA decide \emph{who copies bytes}. None makes a
+    disk and a keyboard look alike.
+  \end{block}
+  \begin{itemize}
+    \item A program calls \texttt{read(fd, buf, n)} and never learns what sits
+      behind \texttt{fd}.
+    \item Today: that fiction, and the service that costs time ---
+      \key{buffering}.
+  \end{itemize}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Roadmap: one interface, six services, one timed example}
+  \small
+  \begin{enumerate}
+    \item Three device classes behind one set of calls.
+    \item Blocking, non-blocking, asynchronous --- and what polling costs.
+    \item The kernel's services and its data structures.
+    \item Single and double buffering on a 1 KB frame.
+    \item Caching and spooling, in numbers.
+  \end{enumerate}
+  \muted{Silberschatz et al., Ch.~13 \S13.3--13.4 (pp.~565--578);
+  Stallings, Ch.~11 \S11.3--11.4.}
+\end{frame}
+
+\transitionslide{A disk, a keyboard and a socket share almost nothing. The kernel's first job is to invent a common shape --- and to be honest about where the shape stops fitting.}
+
+\section{The Application I/O Interface}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{One interface, three incompatible universes underneath}
+  \centering
+  % Coordinate map (cm): interface bar x 1.6-10.6, y 4.25-4.75.
+  % Column centres x = 1.9, 6.1, 10.3; boxes 3.4 wide.
+  % Class row y 3.20-3.90; driver row y 2.00-2.70; device row y 0.80-1.50.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-bar, fill=light-bg, minimum width=9.2cm, minimum height=0.5cm]
+      at (6.1,4.5)
+      {\dlabel{application interface: \texttt{read} $\cdot$ \texttt{write}
+        $\cdot$ \texttt{seek} $\cdot$ \texttt{close}}};
+    \node[cs-node, minimum width=3.4cm, minimum height=0.7cm] at (1.9,3.55)
+      {\dlabel{block device}};
+    \node[cs-node, minimum width=3.4cm, minimum height=0.7cm] at (6.1,3.55)
+      {\dlabel{character device}};
+    \node[cs-node, minimum width=3.4cm, minimum height=0.7cm] at (10.3,3.55)
+      {\dlabel{network device}};
+    \node[cs-node, minimum width=3.4cm, minimum height=0.7cm] at (1.9,2.35)
+      {\dlabel{block driver + file system}};
+    \node[cs-node, minimum width=3.4cm, minimum height=0.7cm] at (6.1,2.35)
+      {\dlabel{character driver}};
+    \node[cs-node, minimum width=3.4cm, minimum height=0.7cm] at (10.3,2.35)
+      {\dlabel{protocol stack}};
+    \node[cs-node, minimum width=3.4cm, minimum height=0.7cm] at (1.9,1.15)
+      {\dlabel{disk, 1 KB blocks}};
+    \node[cs-node, minimum width=3.4cm, minimum height=0.7cm] at (6.1,1.15)
+      {\dlabel{keyboard, 1 byte}};
+    \node[cs-node, minimum width=3.4cm, minimum height=0.7cm] at (10.3,1.15)
+      {\dlabel{NIC, packets}};
+    \foreach \x in {1.9, 6.1, 10.3} {
+      \draw[cs-arrow] (\x,4.25) -- (\x,3.90);
+      \draw[cs-arrow] (\x,3.20) -- (\x,2.70);
+      \draw[cs-arrow] (\x,2.00) -- (\x,1.50);
+    }
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  The four calls are identical for all three. The unit of transfer, the
+  addressing, and everything below the driver are not --- which is why there is
+  a fifth, \texttt{ioctl}.
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{The shared calls cover only what the classes share}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{llll}
+    \toprule
+     & \textbf{block} & \textbf{character} & \textbf{network} \\
+    \midrule
+    \texttt{read}/\texttt{write} & whole 1 KB blocks & byte stream & message stream \\
+    \texttt{seek} & yes, to a block & \bad{no} --- \texttt{EINVAL} & \bad{no} \\
+    unit of address & block number & \bad{none} & address + port \\
+    \texttt{ioctl} & eject, block size & baud rate, echo & MTU, interface flags \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item On UNIX a \key{socket} is a character device with its own namespace:
+      \texttt{socket}, \texttt{bind}, \texttt{accept}.
+    \item \texttt{ioctl} is one untyped escape hatch, because no five calls
+      describe a tape drive.
+  \end{itemize}
+  \muted{\,Silberschatz et al., Ch.~13 \S13.3, pp.~565--570.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Blocking suspends the caller; the other two return at once}
+  \centering
+  % Coordinate map (cm): t = 0 at x = 2.3; 0.62 cm per ms; lanes at y = 3.3
+  % (blocking), 2.3 (non-blocking), 1.3 (asynchronous); bars 0.45 high;
+  % time axis at y = 0.55, ticks every 4 ms to t = 12.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=east] at (2.15,3.30) {\dlabel{blocking}};
+    \draw[cs-bar, fill=light-bg] (2.30,3.08) rectangle (7.26,3.53);
+    \node at (4.78,3.30) {\dlabel{process suspended}};
+    \draw[cs-bar, fill=primary-gold!20] (7.26,3.08) rectangle (10.36,3.53);
+    \node at (8.81,3.30) {\dlabel{compute}};
+
+    \node[anchor=east] at (2.15,2.30) {\dlabel{non-blocking (16 polls)}};
+    \foreach \k in {0,...,15} {
+      \draw[negative, thick] (2.30+0.31*\k+0.155,2.08) -- ++(0,0.45);
+    }
+    \draw[cs-bar, fill=primary-gold!20] (7.26,2.08) rectangle (10.36,2.53);
+    \node at (8.81,2.30) {\dlabel{compute}};
+
+    \node[anchor=east] at (2.15,1.30) {\dlabel{asynchronous}};
+    \draw[cs-bar, fill=primary-gold!20] (2.30,1.08) rectangle (5.40,1.53);
+    \node at (3.85,1.30) {\dlabel{compute}};
+    \draw[neutral, dashed] (5.40,1.30) -- (7.26,1.30);
+    \draw[cs-flow] (7.26,1.55) -- (7.26,1.05);
+    \node[anchor=south] at (7.26,1.58) {\dlabel{signal}};
+    \node[anchor=west] at (7.40,1.30) {\dlabel{completion arrives}};
+
+    \draw[cs-arrow] (2.20,0.55) -- (11.10,0.55);
+    \foreach \t/\x in {0/2.30, 4/4.78, 8/7.26} {
+      \draw[neutral] (\x,0.55) -- (\x,0.42);
+      \node[anchor=north] at (\x,0.40) {\dlabel{\t}};
+    }
+    \node[anchor=west] at (11.15,0.55) {\dlabel{ms}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  A blocking call moves the process to a wait queue; a non-blocking call returns
+  whatever is there, often zero bytes; an asynchronous call returns immediately
+  and reports the transfer later.
+  \muted{\,Silberschatz et al., Ch.~13 \S13.3, pp.~565--570.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Worked Example: a non-blocking read here costs 8 ms of CPU}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{lrr}
+    \toprule
+    \textbf{Call style} & \textbf{Wall time per frame} & \textbf{CPU per frame} \\
+    \midrule
+    blocking            & $T + C = 13$ ms & $C = 5$ ms \\
+    non-blocking, 0.5 ms poll & 13 ms & $16 \times 0.5 + 5 = 13$ ms \\
+    asynchronous        & $T = 8$ ms & $C = 5$ ms \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item $8 / 0.5 = 16$ polls fall inside the transfer, each returning zero
+      bytes.
+    \item Wall time does not move: there is nothing else to run, so the wait is
+      converted into work, not removed.
+  \end{itemize}
+  \muted{\,Thread: 1 KB frame, $T = 8$ ms, $C = 5$ ms, $M = 1$ ms.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Socratic Check: a second job arrives --- does polling win now?}
+  \small
+  \begin{block}{Question}
+    A 4 ms job must also run each frame. Rank blocking, polling, async.
+  \end{block}
+  \begin{itemize}
+    \item Blocking: 8 idle $+$ 9 work $=$ 17 ms.
+    \item Polling: 8 ms of polls $+$ 9 ms of work $=$ 17 ms.
+    \item Async or \texttt{select}: 9 ms --- the floor.
+    \item Only a readiness signal avoids the burn.
+  \end{itemize}
+\end{frame}
+
+\transitionslide{Above the interface a request is a call. Below it, the same request is a queue entry, a register write, and an interrupt that must arrive.}
+
+\section{The Kernel I/O Subsystem}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Six services and one boundary between the call and the device}
+  \centering
+  % Coordinate map (cm): three columns at x = 1.9, 6.1, 10.3 (3.5 wide,
+  % 1.0 high); rows at y = 3.3 and y = 1.9; no arrow crosses a box.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=3.5cm, minimum height=1.0cm] at (1.9,3.3)
+      {\dlabel{\textbf{schedule}}\\ \dlabel{decides the order}};
+    \node[cs-node, minimum width=3.5cm, minimum height=1.0cm] at (6.1,3.3)
+      {\dlabel{\textbf{buffer}}\\ \dlabel{absorbs the rate}};
+    \node[cs-node, minimum width=3.5cm, minimum height=1.0cm] at (10.3,3.3)
+      {\dlabel{\textbf{cache}}\\ \dlabel{keeps a copy}};
+    \node[cs-node, minimum width=3.5cm, minimum height=1.0cm] at (1.9,1.9)
+      {\dlabel{\textbf{spool}}\\ \dlabel{owns the whole job}};
+    \node[cs-node, minimum width=3.5cm, minimum height=1.0cm] at (6.1,1.9)
+      {\dlabel{\textbf{reserve}}\\ \dlabel{one owner at a time}};
+    \node[cs-node, minimum width=3.5cm, minimum height=1.0cm] at (10.3,1.9)
+      {\dlabel{\textbf{report}}\\ \dlabel{retry, then return}};
+  \end{tikzpicture}
+
+  \vspace{0.4em}
+  The seventh, \key{I/O protection}, is not a service but a boundary: only a
+  privileged caller may issue a raw command to a device.
+  \muted{\,Silberschatz et al., Ch.~13 \S13.4, pp.~571--578.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{A \texttt{read()} becomes a queue entry, a register write, an interrupt}
+  \centering
+  % Coordinate map (cm): row A y 3.45-4.15 at x centres 1.9/6.1/10.3 (3.0 wide);
+  % row B y 2.05-2.75; row C y 0.65-1.35 (2.4 wide at x = 1.9);
+  % status callout x 4.7-9.3 at y 1.0, joined by a neutral line to row C.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=3.0cm, minimum height=0.7cm] at (1.9,3.8)
+      {\dlabel{\texttt{read(fd, buf, n)}}};
+    \node[cs-node, minimum width=3.0cm, minimum height=0.7cm] at (6.1,3.8)
+      {\dlabel{fd table}\\ \dlabel{offset, mode}};
+    \node[cs-node, minimum width=3.0cm, minimum height=0.7cm] at (10.3,3.8)
+      {\dlabel{open-file table}};
+    \node[cs-node, minimum width=3.0cm, minimum height=0.7cm] at (10.3,2.4)
+      {\dlabel{vnode}\\ \dlabel{major, minor}};
+    \node[cs-node, minimum width=3.0cm, minimum height=0.7cm] at (6.1,2.4)
+      {\dlabel{device driver}\\ \dlabel{switch on major}};
+    \node[cs-node, minimum width=3.0cm, minimum height=0.7cm] at (1.9,2.4)
+      {\dlabel{controller}\\ \dlabel{registers}};
+    \node[cs-node, minimum width=2.4cm, minimum height=0.7cm] at (1.9,1.0)
+      {\dlabel{device}};
+    \node[cs-callout, minimum width=4.6cm] at (7.0,1.0)
+      {\dlabel{device-status table: type, address, busy}};
+    \draw[cs-arrow] (3.4,3.8) -- (4.6,3.8);
+    \draw[cs-arrow] (7.6,3.8) -- (8.8,3.8);
+    \draw[cs-arrow] (10.3,3.45) -- (10.3,2.75);
+    \draw[cs-arrow] (8.8,2.4) -- (7.6,2.4);
+    \draw[cs-arrow] (4.6,2.4) -- (3.4,2.4);
+    \draw[cs-arrow] (1.9,2.05) -- (1.9,1.35);
+    \draw[neutral] (4.7,1.0) -- (3.1,1.0);
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  Each layer is a lookup: a number becomes a file, a file becomes a device, a
+  device becomes a command.
+  \muted{\,Silberschatz et al., Ch.~13 \S13.4, p.~578.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Errors are retried before they are reported; queues are reordered}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Outcome} & \textbf{Kernel action} & \textbf{Cost} \\
+    \midrule
+    transient read error & retry up to 3 times & $+10$ ms per retry \\
+    permanent error & mark the device unavailable & \texttt{EIO} at once \\
+    bad block on write & remap to a spare sector & one extra write \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item Retrying is sound only for a transient error; three retries put a
+      30 ms floor under the failure path.
+    \item The queue belongs to the kernel, so it may be \key{reordered} for
+      throughput and fairness --- scheduling is a service, not a driver detail.
+  \end{itemize}
+  \muted{\,Silberschatz et al., Ch.~13 \S13.4, pp.~571--578.}
+\end{frame}
+
+\transitionslide{The device delivers 1 KB every 8 ms; the process wants 5 ms with it. Force the two to alternate and most of the machine waits.}
+
+\section{Buffering, Caching and Spooling}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{A buffer absorbs a rate mismatch, a size mismatch, and a lifetime}
+  \centering
+  % Coordinate map (cm): device x 0.2-2.4, kernel buffer x 3.5-6.1,
+  % user area x 7.5-10.1, all y 2.9-3.7; arrows at y = 3.3 with labels above.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=2.2cm, minimum height=0.8cm] at (1.3,3.3)
+      {\dlabel{device}};
+    \node[cs-node, minimum width=2.6cm, minimum height=0.8cm] at (4.8,3.3)
+      {\dlabel{kernel buffer}};
+    \node[cs-node, minimum width=2.6cm, minimum height=0.8cm] at (8.8,3.3)
+      {\dlabel{user area}\\ \dlabel{compute $C=5$}};
+    \draw[cs-arrow] (2.4,3.3) -- (3.5,3.3);
+    \node[anchor=south] at (2.95,3.45) {\dlabel{$T=8$}};
+    \draw[cs-arrow] (6.1,3.3) -- (7.5,3.3);
+    \node[anchor=south] at (6.8,3.45) {\dlabel{$M=1$}};
+    \node[cs-callout] at (4.8,1.9)
+      {\dlabel{one buffer: the device refills only after $M$}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  \begin{itemize}
+    \item \key{Rate}: bursts of 8 ms against a process that wants a steady
+      supply.
+    \item \key{Size}: the device moves 1 KB; the caller may ask for 1 byte.
+    \item \key{Lifetime}: the data must outlive the call that produced it.
+  \end{itemize}
+  \muted{\,Silberschatz et al., Ch.~13 \S13.4, p.~571; Stallings, Ch.~11
+  \S11.4, p.~504.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Worked Example: single buffering buys 4 ms, double buys 5}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{lrrr}
+    \toprule
+    \textbf{Scheme} & \textbf{Per 1 KB frame} & \textbf{200 frames} & \textbf{Device busy} \\
+    \midrule
+    none   & $T + C = 13$ ms           & 2,600 ms & $8/13 = 62\%$ \\
+    single & $M + \max(C,T) = 9$ ms    & 1,800 ms & $8/9 = 89\%$ \\
+    double & $\max(C+M,\,T) = 8$ ms    & 1,600 ms & $8/8 = 100\%$ \\
+    three or more & still 8 ms          & 1,600 ms & 100\% \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item Speed-ups $13/9 = 1.44\times$ and $13/8 = 1.63\times$; the third
+      buffer cannot help, because 8 ms is the device's own rate.
+    \item CPU is now the spare part: $5$ of every $8$ ms, i.e.\ 62.5\%.
+  \end{itemize}
+  \muted{\,$T=8$ ms, $C=5$ ms, $M=1$ ms throughout.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Double buffering works only while the device is the slower party}
+  \centering
+  % Coordinate map (cm): t = 0 at x = 2.6, 0.35 cm per ms; bar height 0.42.
+  % Single-buffer lanes at y = 3.6 (device) and y = 2.9 (process);
+  % double-buffer lanes at y = 2.0 and y = 1.3; time axis at y = 0.7.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=east] at (2.45,3.60) {\dlabel{device, 1 buf}};
+    \draw[cs-bar, fill=light-bg] (2.60,3.39) rectangle (5.40,3.81);
+    \node at (4.00,3.60) {\dlabel{fill}};
+    \draw[cs-bar, fill=light-bg] (5.75,3.39) rectangle (8.55,3.81);
+    \node at (7.15,3.60) {\dlabel{fill}};
+    \node[anchor=east] at (2.45,2.90) {\dlabel{process, 1 buf}};
+    \draw[cs-bar, fill=primary-gold!70] (5.40,2.69) rectangle (5.75,3.11);
+    \draw[cs-bar, fill=primary-gold!20] (5.75,2.69) rectangle (7.50,3.11);
+    \node at (6.63,2.90) {\dlabel{compute}};
+    \draw[cs-bar, dashed, draw=neutral, fill=white] (7.50,2.69)
+      rectangle (8.55,3.11);
+
+    \node[anchor=east] at (2.45,2.00) {\dlabel{device, 2 buf}};
+    \draw[cs-bar, fill=light-bg] (2.60,1.79) rectangle (5.40,2.21);
+    \node at (4.00,2.00) {\dlabel{B1}};
+    \draw[cs-bar, fill=light-bg] (5.40,1.79) rectangle (8.20,2.21);
+    \node at (6.80,2.00) {\dlabel{B2}};
+    \draw[cs-bar, fill=light-bg] (8.20,1.79) rectangle (11.00,2.21);
+    \node at (9.60,2.00) {\dlabel{B1}};
+    \node[anchor=east] at (2.45,1.30) {\dlabel{process, 2 buf}};
+    \draw[cs-bar, fill=primary-gold!70] (5.40,1.09) rectangle (5.75,1.51);
+    \draw[cs-bar, fill=primary-gold!20] (5.75,1.09) rectangle (7.50,1.51);
+    \node at (6.63,1.30) {\dlabel{compute}};
+    \draw[cs-bar, dashed, draw=neutral, fill=white] (7.50,1.09)
+      rectangle (8.20,1.51);
+    \draw[cs-bar, fill=primary-gold!70] (8.20,1.09) rectangle (8.55,1.51);
+    \draw[cs-bar, fill=primary-gold!20] (8.55,1.09) rectangle (10.30,1.51);
+    \node at (9.43,1.30) {\dlabel{compute}};
+
+    \draw[cs-arrow] (2.50,0.70) -- (11.10,0.70);
+    \foreach \t/\x in {0/2.60, 8/5.40, 16/8.20, 24/11.00} {
+      \draw[neutral] (\x,0.70) -- (\x,0.57);
+      \node[anchor=north] at (\x,0.55) {\dlabel{\t}};
+    }
+    \node[anchor=west] at (11.15,0.70) {\dlabel{ms}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  Gold slivers are the 1 ms copy; hollow bars are the process waiting. With two
+  buffers it still waits 2 ms per block: the device, not the buffer count, sets
+  the pace.
+  \muted{\,Silberschatz et al., Ch.~13 \S13.4, p.~571.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Socratic Check: the FFT window doubles --- add a third buffer?}
+  \small
+  \begin{block}{Question}
+    Compute rises 5 $\to$ 9 ms. Do single and double buffering still differ?
+  \end{block}
+  \begin{itemize}
+    \item Single: $1+\max(9,8)=10$ ms; double: $\max(10,8)=10$ ms --- identical.
+    \item Double pays only while $C < T$; here $9 > 8$, so the device waits.
+    \item $200 \times 10 = 2{,}000$ ms; a third buffer changes neither.
+  \end{itemize}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{A buffer is a copy in transit; a cache a copy for reuse}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{1.5cm}
+                  >{\raggedright\arraybackslash}p{3.3cm}
+                  >{\raggedright\arraybackslash}p{3.4cm}
+                  >{\raggedright\arraybackslash}p{3.0cm}}
+    \toprule
+     & \textbf{buffer} & \textbf{cache} & \textbf{spool} \\
+    \midrule
+    holds & data in transit between two parties & a copy of data that
+      lives elsewhere & whole jobs waiting for a device \\
+    lifetime & one transfer & until invalidated & until the job finishes \\
+    risk & none --- it is private & \bad{incoherence}: a write must reach the
+      backing store & a job that never finishes blocks the queue \\
+    example & kernel buffer for a 1 KB block & page cache of file blocks &
+      print queue \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  A cache must be told when its copy is stale; a buffer never does, because
+  nobody else holds those same bytes. \muted{\,Bovet \& Cesati, Ch.~15,
+  pp.~599--630.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Spooling returns from \texttt{write()} in milliseconds}
+  \centering
+  % Coordinate map (cm): submitter boxes x 0.3-2.5 at y 3.0/2.35/1.7 (0.55 high);
+  % queue x 3.2-7.2, y 1.2-3.9 with slots 3.4-7.0; printer x 8.5-11.0, y 2.15-2.95.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=2.2cm, minimum height=0.55cm] at (1.4,3.0)
+      {\dlabel{\texttt{P1}}};
+    \node[cs-node, minimum width=2.2cm, minimum height=0.55cm] at (1.4,2.35)
+      {\dlabel{\texttt{P2}}};
+    \node[cs-node, minimum width=2.2cm, minimum height=0.55cm] at (1.4,1.7)
+      {\dlabel{\texttt{P3}}};
+    \draw[cs-bar, fill=light-bg] (3.2,1.2) rectangle (7.2,3.9);
+    \node at (5.2,3.65) {\dlabel{spool queue}};
+    \foreach \y/\lab in {3.0/{job 9: 12 pages}, 2.35/{job 10: 12 pages},
+                         1.7/{job 11: 12 pages}} {
+      \draw[cs-bar, fill=white] (3.4,\y-0.22) rectangle (7.0,\y+0.22);
+      \node at (5.2,\y) {\dlabel{\lab}};
+    }
+    \node[cs-node, minimum width=2.5cm, minimum height=0.8cm] at (9.75,2.55)
+      {\dlabel{printer}\\ \dlabel{10 pages/min}};
+    \draw[cs-arrow] (2.5,3.0) -- (3.2,3.0);
+    \draw[cs-arrow] (2.5,2.35) -- (3.2,2.35);
+    \draw[cs-arrow] (2.5,1.7) -- (3.2,1.7);
+    \draw[cs-flow] (7.2,2.55) -- (8.5,2.55);
+    \node[anchor=south] at (7.85,2.62) {\dlabel{1.2 min}};
+    \node[anchor=north] at (5.2,1.05)
+      {\dlabel{the files are on disk, so the job outlives the submitter}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  $30$ jobs/h $\times\,12$ pages $= 360$ pages/h against 600 pages/h: the
+  printer is 60\% busy, each job owns it for 1.2 min, and the last of 30 waits
+  $29 \times 1.2 = 34.8$ min --- while every submitter returned at once.
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Per-byte interrupts cost more CPU than polling; DMA costs neither}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{lrr}
+    \toprule
+    \textbf{Technique} & \textbf{Cycles per 1 KB} & \textbf{Time at 1 GHz} \\
+    \midrule
+    polled, program-driven & $1{,}024 \times 22 = 22{,}528$ & 22.5 \textmu s \\
+    interrupt per byte & $1{,}024 \times 252 = 258{,}048$ & 258 \textmu s \\
+    DMA, one completion & $50 + 250 = 300$ & 0.3 \textmu s \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item The interrupt is an event cost, not a byte cost: 250 cycles of entry
+      and exit, paid 1,024 times, is $11.5\times$ the polling loop.
+    \item At 10 bytes/s the same 252 cycles/byte is 2,520 cycles/s ---
+      0.00025\% of a 1 GHz CPU. That is why a keyboard interrupts.
+  \end{itemize}
+  \muted{\,Silberschatz et al., Ch.~13 \S13.7, pp.~582--585.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Takeaways}
+  \small
+  \begin{itemize}
+    \item One interface, three device classes; \texttt{ioctl} marks where the
+      fiction ends.
+    \item Blocking suspends; non-blocking returns early; asynchronous signals
+      later.
+    \item Six services plus a protection boundary turn a call into a command.
+    \item Buffering: 13 $\to$ 9 $\to$ 8 ms per frame; a third buffer buys
+      nothing.
+    \item It pays only while $C < T$; caches need coherence; spools own whole
+      jobs.
+  \end{itemize}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Next: what a disk charges for a block}
+  \small
+  \begin{itemize}
+    \item A buffer is only as fast as the device under it, and a disk charges
+      \key{seek}, \key{rotational latency} and \key{transfer}.
+    \item Lecture 22: platters, tracks, sectors, cylinders; HDD against SSD;
+      then FCFS, SSTF and SCAN on one 200-cylinder queue.
+    \item Reading: Silberschatz et al., Ch.~12 \S12.1--12.4 (pp.~505--514).
+  \end{itemize}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

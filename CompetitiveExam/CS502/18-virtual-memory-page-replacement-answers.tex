@@ -1,0 +1,112 @@
+% =============================================================================
+% CompetitiveExam/CS502/18-virtual-memory-page-replacement-answers.tex
+% Answer Key --- Competitive Exam Practice 18: Virtual Memory and Page Replacement
+%
+% ANSWER KEY.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/18-virtual-memory-page-replacement.tex and
+% Notes/CS502/18-virtual-memory-page-replacement-notes.tex.
+%
+% Every fault count and EAT value below was re-derived, not copied.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 18-virtual-memory-page-replacement-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{18.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 18:\\
+Virtual Memory and Page Replacement\\
+\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent All questions are original, written in the GATE pattern. Each answer
+below shows the trace or the arithmetic that produces it.
+
+\begin{enumerate}
+
+\item[\textbf{Q1}] \textbf{(B).} With $v=0$ the entry does not name a resident
+frame: the page is on the backing store, or the reference is illegal. Either
+way the access traps to the page-fault handler, which validates the address
+before doing anything else.
+
+\item[\textbf{Q2}] \textbf{(C).} Only FIFO. LRU and OPT are stack algorithms:
+the set of pages held with $n$ frames is a subset of the set held with $n+1$,
+so an extra frame can never add a fault. FIFO's arrival-order queue has no such
+containment property, which is exactly Belady's anomaly.
+
+\item[\textbf{Q3}] \textbf{8.} FIFO, three frames:
+\begin{center}\small
+\begin{tabular}{c|cccccccccc}
+\toprule
+ref & 1&2&3&4&1&2&5&1&2&3 \\
+\midrule
+$q_1$ & 1&1&1&2&3&4&1&1&1&2 \\
+$q_2$ & --&2&2&3&4&1&2&2&2&5 \\
+$q_3$ & --&--&3&4&1&2&5&5&5&3 \\
+\midrule
+fault? & F&F&F&F&F&F&F&$\cdot$&$\cdot$&F \\
+\bottomrule
+\end{tabular}
+\end{center}
+Faults at references 1, 2, 3, 4, 5, 6, 7 and 10: eight faults.
+
+\item[\textbf{Q4}] \textbf{6.} At reference 4 the resident pages are 1, 2, 3;
+page 3 is next used at reference 10, page 1 at 5 and page 2 at 6, so 3 goes.
+Execution of OPT:
+\[
+  1,2,3,4\ \text{(fault)},\ 1,2\ \text{(hits)},\ 5\ \text{(fault, evict 4)},\
+  1,2\ \text{(hits)},\ 3\ \text{(fault)} .
+\]
+The six faults are at references 1, 2, 3, 4, 7 and 10. Six distinct pages must
+each be loaded once, so 6 is the minimum possible.
+
+\item[\textbf{Q5}] \textbf{8.} LRU with three frames evicts the least recently
+used page at each fault. After reference 4 the resident set is $\{2,3,4\}$;
+reference 5 evicts 2, reference 6 evicts 3, reference 7 evicts 4. References 8
+and 9 hit; reference 10 evicts 5. Faults occur at references 1, 2, 3, 4, 5, 6,
+7 and 10: eight faults, the same count as FIFO on this string but for a
+different reason.
+
+\item[\textbf{Q6}] \textbf{10.} Four frames, FIFO. The first four references
+fill the frames (4 faults). References 5 and 6 hit. Then the queue rotates out
+of phase with the loop: from reference 7 onward every reference evicts exactly
+the page requested one cycle later, so references 7, 8, 9, 10, 11 and 12 all
+fault. Total $4 + 6 = 10$.
+
+\item[\textbf{Q7}] \textbf{65{,}536.} $256$ MB $= 2^{28}$ bytes and
+$4$ KB $= 2^{12}$ bytes, so the number of frames is
+$2^{28}/2^{12} = 2^{16} = 65{,}536$.
+
+\item[\textbf{Q8}] \textbf{1199.98 (accept $\approx$1200).} With
+$p = 10^{-4}$ and a fault cost of 10 ms $= 10^{7}$ ns,
+\[
+  \mathrm{EAT} = 0.9999(200) + 10^{-4}(10^{7}) = 199.98 + 1000
+  = 1199.98\ \text{ns}.
+\]
+
+\item[\textbf{Q9}] \textbf{(B).} A 10\% slowdown allows
+$0.10\times200 = 20$ ns of added time per access. The fault term is
+$p\times8\times10^{6}$ ns, so $p \le 20/(8\times10^{6}) = 2.5\times10^{-6}$,
+i.e.\ one fault per 400{,}000 accesses.
+
+\item[\textbf{Q10}] \textbf{(C).} Copy-on-write copies a page only when it is
+written, and only once per page: the parent's 2 pages and the child's 3
+disjoint pages give $2 + 3 = 5$ copies. The other 15 pages stay shared, so
+\texttt{fork} costs five page copies rather than twenty.
+
+\end{enumerate}
+
+\end{document}

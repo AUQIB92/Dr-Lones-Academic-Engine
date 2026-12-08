@@ -1,0 +1,612 @@
+% =============================================================================
+% 24-file-directories-implementation.tex - Lecture 24:
+% File Directories, Sharing, and Implementation
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit IV (5-lecture format). Covers syllabus lecture rows 38--39.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. - Ch. 10 §10.3-10.6 (pp. 433-456): directory structures and disk
+%   structure (p. 433), mounting (p. 444), sharing (p. 446), protection (p. 451);
+%   Ch. 11 §11.1-11.4 (pp. 461-479): file-system structure, FCB (pp. 463-465),
+%   directory implementation (p. 470), allocation methods (p. 471), free space
+%   (p. 479). Stallings, Operating Systems, 6th ed. - Ch. 12 §12.3-12.9
+%   (pp. 562-587). Bovet & Cesati, Understanding the Linux Kernel, 3rd ed. -
+%   Ch. 12 (VFS, dentry and inode objects) and Ch. 18 (Ext2/Ext3 on-disk).
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Unit-wide worked example (established in Lecture 23): one file
+%   /home/student/report.txt, 10,000 bytes, inode 4172, data blocks 88, 91 and
+%   104, mode rw-r--r--, on a 4 KB block volume with 128-byte inodes (32 per
+%   block). Path inodes: / = 2, home = 4, student = 31, report.txt = 4172.
+%   Every number in this deck is re-derived.
+%
+% Compile with: /compile-latex CS502/24-file-directories-implementation
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS502}
+
+\title{File Directories, Sharing, and Implementation}
+\subtitle{Lecture 24 --- Unit IV, Lecture 5 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date{}
+
+\begin{document}
+
+\frame{\titlepage}
+
+\begin{frame}{A name is not a location: the file system is a walk plus a table}
+  \begin{block}{Lecture 23 stopped at the name}
+    It defined the file and its access methods, not where its bytes are.
+  \end{block}
+  \begin{itemize}
+    \item \key{Directories} turn a pathname into an inode number; mounting joins
+      file systems into one tree.
+    \item Sharing and protection decide who may open that inode.
+    \item The \key{inode} maps logical block to disk block.
+  \end{itemize}
+  \vspace{0.15cm}
+  \muted{Thread: \texttt{/home/student/report.txt}, 10,000 B, 3 blocks of 4 KB.}
+\end{frame}
+
+\transitionslide{A pathname looks like one thing to the user and is eight block reads to the kernel. Today: the walk, then the table the walk arrives at.}
+
+% =============================================================================
+% ACT 1 --- DIRECTORIES AND MOUNTING
+% =============================================================================
+\section{Directories and Mounting}
+
+\begin{frame}{Resolution pays one inode read and one directory read per level}
+  \centering
+  % Coordinate map (cm): tree boxes x 0.2-2.8, y 4.15-4.85 / 3.05-3.75 /
+  % 1.95-2.65 / 0.85-1.55. Cost bars x 4.0-11.6 at y 3.9 / 3.1 / 2.3;
+  % total callout x 4.0-11.6 at y 1.2-1.8.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=2.6cm] (r) at (1.5,4.5)
+      {\dlabel{\texttt{/}} \quad \dlabel{inode 2}};
+    \node[cs-node, minimum width=2.6cm] (u) at (1.5,3.4)
+      {\dlabel{\texttt{home}} \quad \dlabel{inode 4}};
+    \node[cs-node, minimum width=2.6cm] (s) at (1.5,2.3)
+      {\dlabel{\texttt{student}} \quad \dlabel{inode 31}};
+    \node[cs-node, minimum width=2.6cm] (f) at (1.5,1.2)
+      {\dlabel{\texttt{report.txt}} \quad \dlabel{4172}};
+    \draw[cs-arrow] (r.south) -- (u.north);
+    \draw[cs-arrow] (u.south) -- (s.north);
+    \draw[cs-flow]  (s.south) -- (f.north);
+
+    \draw[cs-bar, fill=light-bg] (4.0,3.9) rectangle (11.6,4.5);
+    \node[anchor=west] at (4.2,4.2)
+      {\dlabel{4 inode reads: 2, 4, 31, 4172}};
+    \draw[cs-bar, fill=light-bg] (4.0,3.1) rectangle (11.6,3.7);
+    \node[anchor=west] at (4.2,3.4)
+      {\dlabel{3 directory blocks: root, \texttt{home}, \texttt{student}}};
+    \draw[cs-bar, fill=light-bg] (4.0,2.3) rectangle (11.6,2.9);
+    \node[anchor=west] at (4.2,2.6)
+      {\dlabel{1 data block: 88}};
+    \node[cs-callout, text width=7.4cm] at (7.8,1.5)
+      {\dlabel{cold cache: $4 + 3 + 1 = 8$ block reads}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  Each arrow is a step the kernel performs, not a shortcut. \key{Caching} the
+  inode and the directory entry is what makes the second lookup cheap.
+  \muted{\,Silberschatz et al., Ch.~10 \S10.3, p.~433.}
+\end{frame}
+
+\begin{frame}{Four directory structures trade lookup cost against sharing}
+  \centering
+  % Coordinate map (cm): 2x2 panels. Left column x 0.07-5.9, right column
+  % x 6.7-12.5. Top-row titles baseline y 4.95; bottom-row titles y 2.45.
+  % Panel (b) second row y 3.55, its verdict y 3.0. Panel (c) node row y 1.9,
+  % caption from y 1.15 down. Panel (d) top row y 1.95, lower node y 1.05.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    % (a) single level
+    \node[anchor=south west] at (0.1,4.95) {\dlabel{(a) single level}};
+    \draw[cs-bar, fill=light-bg] (0.1,3.3) rectangle (5.9,4.85);
+    \node[anchor=west] at (0.3,4.55) {\dlabel{\texttt{report.txt}}};
+    \node[anchor=west] at (0.3,4.05) {\dlabel{\texttt{budget.txt}}};
+    \node[anchor=west] at (0.3,3.55) {\dlabel{\texttt{notes.txt}}};
+    \node[anchor=east] at (5.75,3.55) {\dlabel{one name space}};
+
+    % (b) two level
+    \node[anchor=south west] at (6.7,4.95) {\dlabel{(b) two level}};
+    \node[cs-node, minimum width=1.8cm] (b1) at (8.0,4.4) {\dlabel{auqib}};
+    \node[cs-node, minimum width=1.8cm] (b2) at (10.9,4.4) {\dlabel{ravi}};
+    \node[cs-node, minimum width=1.8cm] (b3) at (8.0,3.55) {\dlabel{a.txt}};
+    \node[cs-node, minimum width=1.8cm] (b4) at (10.9,3.55) {\dlabel{a.txt}};
+    \draw[cs-arrow] (b1.south) -- (b3.north);
+    \draw[cs-arrow] (b2.south) -- (b4.north);
+    \node[anchor=north] at (9.45,3.2)
+      {\dlabel{\good{same name, two owners}}};
+
+    % (c) tree
+    \node[anchor=south west] at (0.1,2.4) {\dlabel{(c) tree}};
+    \node[cs-node, minimum width=1.1cm] (c0) at (0.65,1.9) {\dlabel{\texttt{/}}};
+    \node[cs-node, minimum width=1.1cm] (c1) at (1.95,1.9) {\dlabel{\texttt{usr}}};
+    \node[cs-node, minimum width=1.1cm] (c2) at (3.25,1.9) {\dlabel{\texttt{src}}};
+    \node[cs-node, minimum width=1.3cm] (c3) at (4.8,1.9)
+      {\dlabel{\texttt{report}}};
+    \draw[cs-arrow] (c0.east) -- (c1.west);
+    \draw[cs-arrow] (c1.east) -- (c2.west);
+    \draw[cs-flow]  (c2.east) -- (c3.west);
+    \node[anchor=north, align=center] at (2.7,1.4)
+      {\dlabel{depth $d$ $\Rightarrow$ $d$ lookups}\\ \dlabel{relative or absolute}};
+
+    % (d) acyclic graph
+    \node[anchor=south west] at (6.7,2.4) {\dlabel{(d) acyclic graph}};
+    \node[cs-node, minimum width=1.8cm] (d1) at (7.6,1.95) {\dlabel{\texttt{src}}};
+    \node[cs-node, minimum width=1.8cm] (d2) at (9.95,1.95)
+      {\dlabel{\texttt{backup}}};
+    \node[cs-node, minimum width=1.5cm] (d3) at (8.78,1.05)
+      {\dlabel{shared}};
+    \draw[cs-flow] (d1.south) -- (d3.north west);
+    \draw[cs-flow] (d2.south) -- (d3.north east);
+    \node[anchor=west, align=left] at (11.05,1.55)
+      {\dlabel{one copy}\\ \dlabel{count 2}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  A tree forbids sharing; an acyclic graph permits it and must keep a
+  \key{link count} so a delete does not free a file another path still names.
+  \muted{\,Silberschatz et al., Ch.~10 \S10.3, pp.~435--440.}
+\end{frame}
+
+\begin{frame}{Worked Example: eight reads turn a string into a block number}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{clll}
+    \toprule
+    \textbf{Read} & \textbf{Object read} & \textbf{What it yields} & \textbf{Next} \\
+    \midrule
+    1 & inode 2 (root)          & root is a directory      & root block \\
+    2 & root data block          & entry \texttt{home}      & inode 4 \\
+    3 & inode 4                  & \texttt{home} directory  & \texttt{home} block \\
+    4 & \texttt{home} data block & entry \texttt{student}   & inode 31 \\
+    5 & inode 31                 & \texttt{student} directory & \texttt{student} block \\
+    6 & \texttt{student} block   & entry \texttt{report.txt}& inode 4172 \\
+    7 & inode 4172               & \texttt{direct[0]} $=88$ & block 88 \\
+    8 & data block 88            & bytes 0--4095            & first byte \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item Inode 4172 sits in inode-table block $\lfloor 4172/32 \rfloor = 130$,
+      slot $4172 - 4160 = 12$: $128 \times 32 = 4096$ B per block.
+    \item An \texttt{open} stops at read 7; a \texttt{read} pays read 8.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~10 \S10.3, p.~434; Ch.~11 \S11.2, p.~464.}
+\end{frame}
+
+\begin{frame}{A mount point splices a second file system into the same tree}
+  \centering
+  % Coordinate map (cm): left tree x 0-5.4, right tree x 6.6-12.4; roots at
+  % y 4.25-4.95, level 2 at y 3.25-3.95, level 3 at y 2.15-2.85.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=south] at (2.7,5.0) {\dlabel{before: \texttt{/mnt} is a directory}};
+    \node[cs-node, minimum width=2.4cm] (l0) at (2.7,4.6) {\dlabel{\texttt{/}}};
+    \node[cs-node, minimum width=1.6cm] (l1) at (1.4,3.6) {\dlabel{\texttt{usr}}};
+    \node[cs-node, minimum width=1.6cm] (l2) at (4.0,3.6) {\dlabel{\texttt{mnt}}};
+    \draw[cs-arrow] (l0.south) -- (1.4,3.95);
+    \draw[cs-arrow] (l0.south) -- (4.0,3.95);
+    \node[anchor=north] at (4.0,3.19) {\dlabel{\muted{empty}}};
+
+    \node[anchor=south] at (9.5,5.0) {\dlabel{after: \texttt{/mnt} is disk2's root}};
+    \node[cs-node, minimum width=2.4cm] (r0) at (9.5,4.6) {\dlabel{\texttt{/}}};
+    \node[cs-node, minimum width=1.6cm] (r1) at (8.2,3.6) {\dlabel{\texttt{usr}}};
+    \node[cs-node, fill=primary-gold!18, minimum width=1.6cm] (r2) at (10.8,3.6)
+      {\dlabel{\texttt{mnt}}};
+    \node[cs-node, minimum width=1.2cm] (r3) at (10.1,2.5) {\dlabel{\texttt{src}}};
+    \node[cs-node, minimum width=1.2cm] (r4) at (11.7,2.5) {\dlabel{\texttt{old}}};
+    \draw[cs-arrow] (r0.south) -- (8.2,3.95);
+    \draw[cs-arrow] (r0.south) -- (10.8,3.95);
+    \draw[cs-arrow] (r2.south) -- (r3.north);
+    \draw[cs-arrow] (r2.south) -- (r4.north);
+    \node[anchor=north] at (10.9,2.1) {\dlabel{disk2 inodes}};
+
+    \draw[cs-flow] (5.4,4.0) -- (6.6,4.0);
+    \node[anchor=south] at (6.0,4.05) {\dlabel{mount}};
+    \node[cs-callout, text width=5.4cm] at (6.0,1.5)
+      {\dlabel{mount table entry:\\ (mount point, device, root inode)}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  The mount point keeps its name and inode number; its contents are replaced by
+  the mounted root until \texttt{umount}. Absolute paths do not change.
+  \muted{\,Silberschatz et al., Ch.~10 \S10.4, p.~444; Bovet \& Cesati, Ch.~12.}
+\end{frame}
+
+\transitionslide{Two processes can open the same inode. Whether they share a file offset --- and who may open it at all --- is a design decision, not an accident.}
+
+% =============================================================================
+% ACT 2 --- SHARING AND PROTECTION
+% =============================================================================
+\section{Sharing and Protection}
+
+\begin{frame}{A fork shares the offset; a separate open does not}
+  \centering
+  % Coordinate map (cm): three descriptor tables x 0.2-2.9 at y 4.0-4.95 (P1),
+  % 2.55-3.5 (P2), 1.1-2.05 (C). Open-file table x 4.2-8.9 y 1.3-4.95, rows
+  % entry A 3.55-4.15, entry B 2.0-2.6. Inode box x 9.5-12.4 y 2.4-4.2.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=light-bg] (0.2,4.0) rectangle (2.9,4.95);
+    \node[anchor=west] at (0.35,4.75) {\dlabel{\textbf{P1} opened it}};
+    \node[anchor=west] at (0.35,4.4) {\dlabel{fd 4 $\to$ entry A}};
+    \node[anchor=west] at (0.35,4.1) {\dlabel{position 0}};
+
+    \draw[cs-bar, fill=light-bg] (0.2,2.55) rectangle (2.9,3.5);
+    \node[anchor=west] at (0.35,3.3) {\dlabel{\textbf{P2} opened it}};
+    \node[anchor=west] at (0.35,2.95) {\dlabel{fd 7 $\to$ entry B}};
+    \node[anchor=west] at (0.35,2.65) {\dlabel{position 9000}};
+
+    \draw[cs-bar, fill=light-bg] (0.2,1.1) rectangle (2.9,2.05);
+    \node[anchor=west] at (0.35,1.85) {\dlabel{\textbf{C} = fork of P2}};
+    \node[anchor=west] at (0.35,1.5) {\dlabel{fd 7 $\to$ entry B}};
+    \node[anchor=west] at (0.35,1.2) {\dlabel{same position}};
+
+    \draw[cs-bar, fill=light-bg] (4.2,1.3) rectangle (8.9,4.95);
+    \node[anchor=west] at (4.35,4.72) {\dlabel{open-file table}};
+    \node[anchor=west] at (4.35,4.32) {\dlabel{entry \; offset \; count}};
+    \draw[neutral] (4.2,4.15) -- (8.9,4.15);
+    \draw[cs-bar, fill=light-bg] (4.28,3.55) rectangle (8.82,4.1);
+    \node[anchor=west] at (4.4,3.83) {\dlabel{A \quad 0 \quad 1}};
+    \draw[cs-bar, fill=primary-gold!18] (4.28,2.0) rectangle (8.82,2.55);
+    \node[anchor=west] at (4.4,2.28) {\dlabel{B \quad 9000 \quad 2}};
+
+    \node[cs-node, minimum width=3.2cm, minimum height=1.8cm] (in) at (10.9,3.3)
+      {\dlabel{in-memory inode}\\ \dlabel{4172, links 1}\\ \dlabel{blocks 88, 91, 104}};
+    \draw[cs-flow] (2.9,4.4) -- (4.2,3.95);
+    \draw[cs-flow] (2.9,2.95) -- (4.2,2.4);
+    \draw[cs-flow] (2.9,1.5) -- (4.2,2.15);
+    \draw[cs-arrow] (8.9,3.83) -- (9.5,3.7);
+    \draw[cs-arrow] (8.9,2.28) -- (9.5,3.1);
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  One entry per \texttt{open}, holding the offset. \texttt{P1} and \texttt{P2}
+  opened separately, so their offsets differ; the child inherited P2's entry and
+  shares its cursor.
+  \muted{\,Silberschatz et al., Ch.~10 \S10.5, p.~446.}
+\end{frame}
+
+\begin{frame}{The access matrix is stored by row or by column, never whole}
+  \centering
+  % Coordinate map (cm): matrix cells x 2.0-3.2 / 3.2-4.4 / 4.4-5.6, rows
+  % 2.15-2.75 (auqib) / 1.55-2.15 (ravi) / 0.95-1.55 (sara). Headers y 3.15.
+  % Gold column drawn first so the cell text stays on top. Right boxes
+  % x 6.9-12.4, text starts x 7.05.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \fill[primary-gold!25] (2.0,0.95) rectangle (3.2,2.75);
+    \foreach \x in {2.0,3.2,4.4} {
+      \draw[neutral] (\x,0.95) rectangle (\x+1.2,2.75);
+    }
+    \node at (2.6,3.05) {\dlabel{\texttt{report}}};
+    \node at (3.8,3.05) {\dlabel{\texttt{budget}}};
+    \node at (5.0,3.05) {\dlabel{\texttt{notes}}};
+    \foreach \y/\u in {2.45/auqib, 1.85/ravi, 1.25/sara} {
+      \node[anchor=east] at (1.85,\y) {\dlabel{\u}};
+    }
+    \foreach \x/\y/\v in {2.6/2.45/RW, 3.8/2.45/R, 5.0/2.45/{--},
+                          2.6/1.85/R, 3.8/1.85/{--}, 5.0/1.85/R,
+                          2.6/1.25/R, 3.8/1.25/{--}, 5.0/1.25/R} {
+      \node at (\x,\y) {\dlabel{\v}};
+    }
+    \draw[neutral, dashed, thick] (2.0,2.15) rectangle (5.6,2.75);
+    \node[anchor=north] at (3.8,0.82)
+      {\dlabel{\key{column} $=$ ACL \quad row $=$ capability}};
+
+    \draw[cs-bar, fill=light-bg] (6.9,2.0) rectangle (12.4,2.9);
+    \node[anchor=west] at (7.05,2.67)
+      {\dlabel{ACL on \texttt{report}: 3 entries}};
+    \node[anchor=west] at (7.05,2.27)
+      {\dlabel{one lookup: who may read it?}};
+    \draw[cs-bar, fill=light-bg] (6.9,0.9) rectangle (12.4,1.8);
+    \node[anchor=west] at (7.05,1.57)
+      {\dlabel{capabilities of auqib: report RW}};
+    \node[anchor=west] at (7.05,1.17)
+      {\dlabel{scan every user to list readers}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  Nine mode bits answer three questions. An \key{ACL} stores a full answer per
+  user on the file itself, which is why every Unix file may carry a mode plus an
+  ACL.
+  \muted{\,Silberschatz et al., Ch.~10 \S10.6, p.~451.}
+\end{frame}
+
+\begin{frame}{Worked Example: mode 0644 accepts three of four requests}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{llll}
+    \toprule
+    \textbf{Requester} & \textbf{Class bits} & \textbf{Test} & \textbf{Result} \\
+    \midrule
+    auqib (uid 1000, owner) & \texttt{rw-} & read & \good{allowed} \\
+    auqib (uid 1000, owner) & \texttt{rw-} & write & \good{allowed} \\
+    ravi (gid 200, group)   & \texttt{r--} & write & \bad{denied} \\
+    sara (other)            & \texttt{r--} & read & \good{allowed} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item Mode \texttt{0644} $=$ owner \texttt{rw-}, group \texttt{r--}, other
+      \texttt{r--}: three classes, three bits each.
+    \item To let sara \emph{write}, a mode must widen ``other'' for everyone; an
+      ACL grants it to one user.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~10 \S10.6, pp.~451--453.}
+\end{frame}
+
+\begin{frame}{Socratic Check 1: which structure answers which question?}
+  \begin{block}{Question}
+    50,000 files, 4,000 users. A: ``who may read \texttt{report.txt}?'' B:
+    ``what may ravi read?'' Which is one lookup under an ACL?
+  \end{block}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item A: the file's \key{ACL} lists its users; capabilities need a scan of
+      every user.
+    \item B: the user's \key{capability list} names its files; ACLs need a scan
+      of every file.
+    \item Revocation mirrors the asymmetry: one ACL entry, or a hunt through
+      every holder.
+  \end{itemize}
+\end{frame}
+
+\transitionslide{The walk is over and the inode is in memory. What it holds is the whole file: size, owner, and a map from logical block to disk block.}
+
+% =============================================================================
+% ACT 3 --- IMPLEMENTING THE FILE SYSTEM
+% =============================================================================
+\section{Implementing the File System}
+
+\begin{frame}{The inode is the file; the name is only a directory entry}
+  \centering
+  % Coordinate map (cm): entry box x 0.2-3.4 y 3.9-4.7; inode box x 3.9-8.7
+  % y 1.6-4.7. Block stack x 9.3-11.6, rows y 4.75 / 4.05 / 3.35 (bars 0.42
+  % high); gold row at 3.35; callout x 8.7-12.5 y 1.5-2.2.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=3.2cm] (de) at (1.8,4.3)
+      {\dlabel{directory entry}\\ \dlabel{\texttt{report.txt} $\to$ 4172}};
+    \draw[cs-bar, fill=light-bg] (3.9,1.6) rectangle (8.7,4.7);
+    \node[anchor=west] at (4.05,4.48) {\dlabel{inode 4172}};
+    \draw[neutral] (4.0,4.32) -- (8.6,4.32);
+    \node[anchor=west] at (4.05,4.08) {\dlabel{mode \texttt{-rw-r--r--} \; owner 1000}};
+    \node[anchor=west] at (4.05,3.72) {\dlabel{size 10{,}000 B \; blocks 3}};
+    \node[anchor=west] at (4.05,3.36) {\dlabel{link count 1 \; timestamps}};
+    \node[anchor=west] at (4.05,3.00) {\dlabel{direct[0..2] $\to$ 88, 91, 104}};
+    \node[anchor=west] at (4.05,2.64) {\dlabel{single indirect: -- \; (3 $\le$ 12)}};
+    \node[anchor=west] at (4.05,2.28) {\dlabel{double / triple indirect: --}};
+    \node[anchor=west] at (4.05,1.92) {\dlabel{inode-table block 130, slot 12}};
+
+    \foreach \i/\b in {0/88, 1/91, 2/104} {
+      \pgfmathsetmacro{\ry}{4.75-\i*0.7}
+      \draw[cs-bar, fill=light-bg] (9.3,\ry-0.21) rectangle (11.6,\ry+0.21);
+      \node[anchor=west] at (9.42,\ry) {\dlabel{$L_{\i}$ $\to$ \b}};
+    }
+    \draw[cs-bar, fill=primary-gold!25] (9.3,3.14) rectangle (11.6,3.56);
+    \node[anchor=west] at (9.42,3.35) {\dlabel{$L_2$ $\to$ 104}};
+    \draw[cs-arrow] (3.4,4.3) -- (3.9,4.3);
+    \draw[cs-flow] (8.7,3.35) -- (9.3,3.35);
+    \node[cs-callout, text width=3.4cm] at (10.45,2.1)
+      {\dlabel{gold: the one block read for byte 9{,}000}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  Logical block $i$ is whatever the inode says it is, so the three blocks need
+  not be adjacent. Byte 9,000 is block $\lfloor 9000/4096 \rfloor = 2$, offset
+  $9000 - 2 \cdot 4096 = 808$.
+  \muted{\,Silberschatz et al., Ch.~11 \S11.2, pp.~463--465.}
+\end{frame}
+
+\begin{frame}{Worked Example: twelve direct pointers stop at 48 KB}
+  \small
+  A 4 KB block holds $4096/4 = 1024$ pointers.
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{lrrl}
+    \toprule
+    \textbf{Reach of} & \textbf{Blocks} & \textbf{Largest file} & \textbf{Cumulative} \\
+    \midrule
+    direct[0..11]        & 12       & $12 \times 4$ KB $= 48$ KB & 48 KB \\
+    $+$ single indirect  & 1{,}024  & $1024 \times 4$ KB $= 4$ MB & 4 MB $+$ 48 KB \\
+    $+$ double indirect  & 1{,}048{,}576 & $1024^2 \times 4$ KB $= 4$ GB & 4 GB $+$ 4 MB $+$ 48 KB \\
+    $+$ triple indirect  & 1{,}073{,}741{,}824 & $1024^3 \times 4$ KB $= 4$ TB & 4 TB $+$ 4 GB $+$ 4 MB $+$ 48 KB \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item \texttt{report.txt} uses 3 blocks, all direct: one pointer lookup, one
+      block read.
+    \item A 5 MB file is 1,280 blocks: 12 direct, 1,024 single, 244 double.
+      Block 1,100 lies at double-indirect index $1100 - 1036 = 64$, so reaching
+      it costs 3 block reads.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~11 \S11.4, pp.~471--473.}
+\end{frame}
+
+\begin{frame}{Allocation methods differ in where the next block's address lives}
+  \centering
+  % Coordinate map (cm): three panels, centres x = 1.95, 6.3, 10.55.
+  % Panel titles baseline y 4.95. Contiguous bars x 0.35-3.55, rows y =
+  % 4.45 / 3.95 / 3.45 / 2.95 (height 0.4). Linked snake: k0 (5.4,4.4),
+  % k1 (7.2,4.4), k2 (7.2,3.5), k3 (5.4,3.5); boxes 1.4 wide, 0.7 high.
+  % Indexed: index box x 8.8-10.2 y 3.2-4.75; data boxes x 10.85-11.95 at
+  % y 4.55 / 3.95 / 3.35.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=south] at (1.95,4.95) {\dlabel{contiguous}};
+    \foreach \i/\b in {0/88, 1/91, 2/104} {
+      \draw[cs-bar, fill=primary-gold!15] (0.35,4.25-\i*0.5) rectangle (3.55,4.65-\i*0.5);
+      \node at (1.95,4.45-\i*0.5) {\dlabel{\b}};
+    }
+    \node[anchor=north] at (1.95,3.22) {\dlabel{3 blocks, one run}};
+    \node[anchor=north] at (1.95,2.77) {\dlabel{grow: may copy all 3}};
+
+    \node[anchor=south] at (6.3,4.95) {\dlabel{linked}};
+    \node[cs-node, minimum width=1.4cm] (k0) at (5.3,4.4) {\dlabel{88}};
+    \node[cs-node, minimum width=1.4cm] (k1) at (7.3,4.4) {\dlabel{91}};
+    \node[cs-node, minimum width=1.4cm] (k2) at (7.3,3.5) {\dlabel{104}};
+    \draw[cs-arrow] (k0.east) -- (k1.west);
+    \draw[cs-arrow] (k1.south) -- (k2.north);
+    \node[anchor=north] at (6.3,3.05) {\dlabel{each block names the next}};
+    \node[anchor=north] at (6.3,2.6) {\dlabel{scrub: 3 reads to block 2}};
+
+    \node[anchor=south] at (10.55,4.95) {\dlabel{indexed}};
+    \draw[cs-bar, fill=light-bg] (8.8,3.2) rectangle (10.2,4.75);
+    \node[anchor=west] at (8.95,4.5) {\dlabel{inode}};
+    \node[anchor=west] at (8.95,4.1) {\dlabel{or}};
+    \node[anchor=west] at (8.95,3.7) {\dlabel{index}};
+    \node[anchor=west] at (8.95,3.35) {\dlabel{block}};
+    \node[cs-node, minimum width=1.1cm] (m0) at (11.4,4.55) {\dlabel{88}};
+    \node[cs-node, minimum width=1.1cm] (m1) at (11.4,3.95) {\dlabel{91}};
+    \node[cs-node, minimum width=1.1cm] (m2) at (11.4,3.35) {\dlabel{104}};
+    \draw[cs-flow] (10.2,4.4) -- (10.85,4.55);
+    \draw[cs-flow] (10.2,4.0) -- (10.85,3.95);
+    \draw[cs-flow] (10.2,3.6) -- (10.85,3.35);
+    \node[anchor=north] at (10.4,2.85) {\dlabel{one read to any block}};
+    \node[anchor=north] at (10.4,2.4) {\dlabel{price: an index block}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  \texttt{report.txt} fits in all three. The choice is decided by growth,
+  random access, and how much of the volume may be fragmented.
+  \muted{\,Silberschatz et al., Ch.~11 \S11.4, pp.~471--476; Stallings, Ch.~12 \S12.6.}
+\end{frame}
+
+\begin{frame}{Worked Example: one 3-block file under each method}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{llll}
+    \toprule
+    & \textbf{contiguous} & \textbf{linked} & \textbf{indexed} \\
+    \midrule
+    Block for logical $L_2$ & 1 read & 3 reads (chain) & 1 read \\
+    Same, FAT cached       & 1 read & 1 read          & 1 read \\
+    Grow by one block      & may copy 3 blocks & 1 write & 1 write \\
+    Space for 10,000 B     & 12{,}288 B (2{,}288 wasted) & 12{,}288 B & 12{,}288 B \\
+    Per-file overhead      & none & none & index / pointer bytes \\
+    Defect                 & external holes & no direct access & index block \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item Linked allocation wastes $4096 - 4092 = 4$ B of every block on the
+      pointer, so 10,000 B still needs $\lceil 10000/4092 \rceil = 3$ blocks.
+    \item A 1 GB volume has $2^{30}/2^{12} = 262{,}144$ blocks, so a FAT of one
+      4-byte entry per block is $262{,}144 \times 4 = 1$ MB.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~11 \S11.4, pp.~472--476.}
+\end{frame}
+
+\begin{frame}{A bitmap costs one bit per block; a free list a pointer per free block}
+  \centering
+  % Coordinate map (cm): bitmap cells 0.2-7.0 at y 3.6-4.2 (16 cells);
+  % free-list chain y 1.6-2.9, x 0.4-7.2; callout x 7.8-12.5.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=south west] at (0.2,4.3) {\dlabel{bitmap: 1 = free}};
+    \foreach \i/\v in {0/1, 1/1, 2/0, 3/0, 4/1, 5/1, 6/1, 7/0,
+                       8/0, 9/1, 10/1, 11/1, 12/1, 13/0, 14/0, 15/1} {
+      \pgfmathsetmacro{\cx}{0.2+\i*0.42}
+      \draw[cs-bar, fill=light-bg] (\cx,3.6) rectangle (\cx+0.42,4.2);
+      \node at (\cx+0.21,3.9) {\dlabel{\v}};
+    }
+    \node[anchor=north west] at (0.2,3.4)
+      {\dlabel{bit index $=$ block number; first run of three: 4--6}};
+
+    \node[anchor=north west] at (0.2,2.7) {\dlabel{free list: head = 9100}};
+    \node[cs-node, minimum width=1.3cm] (h0) at (0.9,1.95) {\dlabel{9100}};
+    \node[cs-node, minimum width=1.3cm] (h1) at (2.9,1.95) {\dlabel{4207}};
+    \node[cs-node, minimum width=1.3cm] (h2) at (4.9,1.95) {\dlabel{66}};
+    \node[cs-node, minimum width=1.3cm] (h3) at (6.9,1.95) {\dlabel{33}};
+    \draw[cs-arrow] (h0.east) -- (h1.west);
+    \draw[cs-arrow] (h1.east) -- (h2.west);
+    \draw[cs-arrow] (h2.east) -- (h3.west);
+    \node[anchor=north] at (3.9,1.25) {\dlabel{each free block stores the next}};
+
+    \node[cs-callout, text width=4.5cm] at (10.1,2.6)
+      {\dlabel{1 GB $=$ 262{,}144 blocks:\\ bitmap 32 KB (8 blocks);\\ list up to 1 MB}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  \key{Bitmap}: one scan finds any run of free blocks. \key{Linked list}: no space
+  reserved in memory, but allocation walks the chain --- grouping fixes that.
+  \muted{\,Silberschatz et al., Ch.~11 \S11.4, p.~479.}
+\end{frame}
+
+\begin{frame}{Socratic Check 2: which allocation for a growing 4 GB video?}
+  \begin{block}{Question}
+    A 4 GB video grows daily and is read at random offsets. Which allocation,
+    and why?
+  \end{block}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item \key{Indexed}: growth is one pointer; a seek is at most three block
+      reads.
+    \item Contiguous needs a 4 GB run and copies the file to grow it.
+    \item Linked walks a million blocks to a late frame, unless the FAT is
+      cached.
+    \item Index plus extents is what real systems ship.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Takeaways}
+  \begin{itemize}
+    \item A pathname is a \key{walk}: 8 block reads for
+      \texttt{/home/student/report.txt} on a cold cache.
+    \item Directory structures trade depth against sharing; an acyclic graph
+      needs a link count.
+    \item \texttt{fork} shares one offset; an independent \texttt{open} gets
+      its own.
+    \item An ACL is a matrix column, a capability list a row; a mode is nine
+      bits.
+    \item The \key{inode} reaches 48 KB, 4 MB, 4 GB, 4 TB; a bitmap costs 32 KB
+      per GB.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Next: the review sheet, and the exam questions it points at}
+  \begin{itemize}
+    \item Unit IV ends here: I/O, disk scheduling, RAID, file systems.
+    \item The review sheet maps all 39 source topics to the 24 sessions.
+    \item Expect a pathname-to-block trace and an allocation comparison on
+      stated numbers.
+    \item The numbers here --- 8 reads, 48 KB, 4 MB, 4 GB, 32 KB --- are the
+      exam's numbers.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Further Reading (Page-Cited)}
+  \footnotesize
+  \begin{itemize}
+    \item A.~Silberschatz, P.~B.~Galvin, G.~Gagne, \emph{Operating System
+      Concepts}, 8e --- Ch.~10 \S10.3--10.6 (pp.~433--456), Ch.~11
+      \S11.1--11.4 (pp.~461--479)
+      \cite{SilberschatzOSC_operating_system_concepts}.
+    \item W.~Stallings, \emph{Operating Systems: Internals and Design
+      Principles}, 6e --- Ch.~12 \S12.3--12.9 (pp.~562--587)
+      \cite{StallingsOS_internals_design_principles}.
+    \item D.~P.~Bovet \& M.~Cesati, \emph{Understanding the Linux Kernel}, 3e
+      --- Ch.~12 (VFS inode, dentry), Ch.~18 (Ext2/Ext3)
+      \cite{BovetCesati_understanding_linux_kernel}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

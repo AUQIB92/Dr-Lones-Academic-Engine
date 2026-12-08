@@ -1,0 +1,115 @@
+% =============================================================================
+% Assignments/CS502/18-virtual-memory-page-replacement-assignment.tex
+% Assignment 18: Virtual Memory and Page Replacement
+%
+% Student set --- NO answers. Solution key: 18-virtual-memory-page-replacement-solutions.tex
+% (gitignored, never published).
+% Source of truth: Slides/CS502/18-virtual-memory-page-replacement.tex and
+% Notes/CS502/18-virtual-memory-page-replacement-notes.tex.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 18-virtual-memory-page-replacement-assignment.tex (x3)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{18.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 18: Virtual Memory and Page Replacement}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before the deadline if you need an extension (see the course policy).
+
+\noindent Answer every question. For numerical work, show the trace, table, or
+calculation; a bare final number earns partial credit only.
+
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~9 \S9.1--9.4
+(pp.~357--382); Stallings, Ch.~8 \S8.1--8.2.
+
+\section{Conceptual}
+
+\textbf{Q1.} (a) Distinguish \emph{virtual memory} from \emph{swapping an
+entire process}. (b) Explain what the \emph{valid--invalid bit} of a page-table
+entry records, and what the hardware does when it is 0 and a reference
+arrives. (c) Explain what \emph{pure demand paging} means for the first
+instruction a process executes. (d) Why must the page-fault handler's own code
+and page tables be kept resident? Give the failure that occurs otherwise.
+
+\medskip
+\textbf{Q2.} A process with 40 resident pages calls \texttt{fork}. The child
+then writes 3 pages, and the parent later writes 2 pages (the same pages the
+child wrote in one case, different pages in the other).
+(a) Immediately after \texttt{fork}, how many page frames does the new process
+own? (b) How many page copies does the kernel make in each of the two cases?
+(c) State the property of copy-on-write that your two answers demonstrate.
+(d) A colleague proposes marking shared pages read-only and letting a
+protection fault announce the copy. Explain why the fault mechanism of Q1(b)
+makes this possible with no new hardware.
+
+\section{Numerical}
+
+\medskip
+\textbf{Q3.} A machine has memory access time $ma = 100$ ns and a page-fault
+service time of 12 ms. Using
+$\mathrm{EAT} = (1-p)\cdot ma + p\cdot(\text{fault service time})$:
+(a) compute EAT for $p = 10^{-4}$;
+(b) compute EAT for $p = 10^{-6}$;
+(c) find the largest $p$ that keeps the slowdown within 5\% of the fault-free
+access time;
+(d) express that rate as ``one fault per how many accesses'', and explain in
+one sentence why a rate of one fault per 1{,}000 accesses cannot be tolerated
+on this machine.
+
+\medskip
+\textbf{Q4.} Use the reference string
+\[
+  1,\ 2,\ 3,\ 4,\ 2,\ 1,\ 5,\ 6,\ 2,\ 1,\ 2,\ 3,\ 7,\ 6,\ 3,\ 2,\ 1,\ 2,\ 3,\ 6
+\]
+with three frames.
+(a) Trace FIFO, OPT and LRU in a table of the same shape used in the lecture
+(showing the resident pages after each reference) and give the fault count for
+each policy.
+(b) Verify that OPT's count is at least the number of distinct pages in the
+string, and explain why no policy can do better.
+(c) Repeat the FIFO run with four frames. Does this string show Belady's
+anomaly under FIFO? Justify from your two counts.
+(d) Write down a reference string of your own on which FIFO faults more with
+four frames than with three, and show both traces.
+
+\section{Design}
+
+\medskip
+\textbf{Q5.} A set-top box runs one media player process with 8 frames. The
+workload is: a decode loop over 3 pages repeated for minutes, a scrolling
+metadata buffer of 12 pages scanned cyclically, and an occasional settings page.
+(a) Choose FIFO, OPT or LRU for this device and justify the choice against the
+other two, using the locality of the described workload.
+(b) Exact LRU needs a per-access timestamp or a stack. Explain the cost, then
+propose a cheaper approximation and say which information it loses.
+(c) The machine has 65{,}536 frames. Compute the memory cost of keeping one
+reference bit per frame, and state whether that cost is acceptable.
+
+\medskip
+\textbf{Q6.} A measured trace of 1{,}000 accesses faults 12 times under the
+deployed policy and would fault 9 times under OPT. Use $ma = 200$ ns and an
+8 ms fault service time.
+(a) Convert both counts into page-fault rates per access.
+(b) Compute EAT for both, and the ratio between them.
+(c) Explain why OPT cannot be deployed even though it is the better number.
+(d) Name one thing a designer can change to close the gap, and one thing that
+cannot be fixed by any policy.
+
+
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

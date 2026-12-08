@@ -1,0 +1,69 @@
+% =============================================================================
+% CompetitiveExam/CS502/19-replacement-frames-thrashing-answers.tex
+% ANSWER KEY --- Competitive Exam Practice 19
+%
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/19-replacement-frames-thrashing.tex and
+% Notes/CS502/19-replacement-frames-thrashing-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 19-replacement-frames-thrashing-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{19.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 19: Advanced Replacement,
+Frame Allocation, and Thrashing\\ \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Common data for Q4--Q5:} four frames, reference string
+$1,2,3,4,5,2,1,2$.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(B).} The hand clears each bit in turn and finds no
+victim until it is back where it started, so the page under the hand is
+evicted.
+
+\item[\textbf{Q2}] \textbf{(C).} $(0,0)$ is unreferenced and clean, so it costs
+neither a re-use nor a write-back; $(0,1)$ is the next choice and pays one
+write.
+
+\item[\textbf{Q3}] \textbf{(C).} A full sweep clears every bit and the victim is
+the page the hand started from, which is exactly FIFO's oldest page.
+
+\item[\textbf{Q4}] \textbf{6.} References 1--5 fault; 2 hits; 1 faults but the
+hand skips page 2 (bit set) and evicts page 3; 2 hits. Faults
+$=5+1=6$.
+
+\item[\textbf{Q5}] \textbf{7.} FIFO gives the same first six events, but at
+reference 1 it evicts page 2 (the oldest) without a second chance, so the final
+reference 2 faults again: $5+2=7$.
+
+\item[\textbf{Q6}] \textbf{15.} $\lfloor 62/4 \rfloor = 15$, with 2 frames left
+unassigned.
+
+\item[\textbf{Q7}] \textbf{25.} $a = (40/100)\times 62 = 24.8 \to 25$. The four
+shares are $6, 12, 19, 25$, which sum to 62.
+
+\item[\textbf{Q8}] \textbf{327.} $256\,\mathrm{MB}/4\,\mathrm{KB} = 65536$
+frames; $\lfloor 65536/200 \rfloor = 327$ working sets ($65400$ frames used).
+
+\item[\textbf{Q9}] \textbf{0.20.} $40/200 = 0.2$ faults per reference, which is
+at the usual upper bound, so the controller would add frames.
+
+\item[\textbf{Q10}] \textbf{(B).} The window $5,7,7,7,7$ holds the distinct
+pages $\{5,7\}$, so $|W| = 2$.
+\end{enumerate}
+\end{document}

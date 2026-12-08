@@ -1,0 +1,96 @@
+% =============================================================================
+% CompetitiveExam/CS502/23-disk-scheduling-raid-files-answers.tex
+% Answer Key --- Competitive Exam Practice 23
+%   Disk Scheduling Variants, RAID, and the File Concept
+%
+% ANSWER KEY. All questions are Original (GATE-pattern).
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/23-disk-scheduling-raid-files.tex and
+% Notes/CS502/23-disk-scheduling-raid-files-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 23-disk-scheduling-raid-files-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{23.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 23: Disk Scheduling Variants,
+  RAID, and the File Concept\\ \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Unless stated otherwise: a disk has 200 cylinders numbered 0 to 199;
+a block is 4 KB (4,096 bytes); a block pointer is 4 bytes.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(C).} C-SCAN serves in one direction only; at the end
+of the track it jumps back to the opposite end with the arm idle, then sweeps
+again. LOOK (A) turns at the lowest outstanding request, and (D) is false --- on
+the unit queue C-SCAN costs 386 cylinders against LOOK's 208.
+
+\item[\textbf{Q2}] \textbf{208.} LOOK serves downward to the lowest request and
+then reverses:
+\[
+  \begin{aligned}
+    53 \rightarrow 37 \rightarrow 14 &: 16 + 23 = 39, \\
+    14 \rightarrow 65 \rightarrow 67 \rightarrow 98 \rightarrow 122
+      \rightarrow 124 \rightarrow 183 &: 51 + 2 + 31 + 24 + 2 + 59 = 169,
+  \end{aligned}
+\]
+so the total is $39 + 169 = 208$ cylinders. Cylinders 0 and 199 are never
+visited, because LOOK turns at the last request, not at the wall.
+
+\item[\textbf{Q3}] \textbf{326.} C-LOOK keeps the same downward sweep (39), then
+flies back to the highest outstanding request rather than to cylinder 199:
+$14 \rightarrow 183$ costs $183 - 14 = 169$, and the second downward sweep costs
+$183 - 65 = 118$. Total $39 + 169 + 118 = 326$.
+
+\item[\textbf{Q4}] \textbf{(B).} C-SCAN moves $53$ down to 0, $199$ back to
+cylinder 199 and $134$ down to 65, for $53 + 199 + 134 = 386$. Then
+$386 - 326 = 60 = 2 \times 14 + 2 \times 16$: the wasted travel below cylinder
+14 and above cylinder 183, counted in both directions. Option (A) 28 is
+SCAN $-$ LOOK; (C) 178 is C-SCAN $-$ LOOK; (D) 199 is only the return sweep.
+
+\item[\textbf{Q5}] \textbf{21.} RAID 5 spends exactly one drive on parity, so
+$8 - 1 = 7$ drives hold data: $7 \times 3 = 21$ TB usable, i.e.\
+$21/24 = 87.5\%$ of the raw 24 TB.
+
+\item[\textbf{Q6}] \textbf{(D).} A small write must first read the old data block
+and both old parity blocks ($P$ and $Q$) --- three reads --- and then write the
+new data block with the two new parities --- three writes. Six I/Os in total,
+against four (two reads, two writes) for RAID 5.
+
+\item[\textbf{Q7}] \textbf{(B).} The condition is $m + k + 1 \le 2^{k}$ with
+$m = 4$. For $k = 2$: $4 + 2 + 1 = 7 > 4$, so two check bits cannot cover the
+data and locate the error. For $k = 3$: $4 + 3 + 1 = 8 \le 8$, so three check
+disks are needed --- option (D) misapplies $\log_2 m$ without the $+1$ and the
+inequality.
+
+\item[\textbf{Q8}] \textbf{7.} Number of blocks
+$= \lceil 26{,}000/4{,}096 \rceil = \lceil 6.35 \rceil = 7$; six blocks are full
+($24{,}576$ bytes) and the seventh holds $26{,}000 - 24{,}576 = 1{,}424$ bytes.
+
+\item[\textbf{Q9}] \textbf{(A).} Block
+$= \lfloor 20{,}000/4{,}096 \rfloor = \lfloor 4.88 \rfloor = 4$, and the offset
+is $20{,}000 - 4 \times 4{,}096 = 20{,}000 - 16{,}384 = 3{,}616$. Block 5 begins
+at byte $20{,}480$, which is past byte 20,000.
+
+\item[\textbf{Q10}] \textbf{(B).} One read for the index block and one for data
+block 4. The file needs $\lceil 26{,}000/4{,}096 \rceil = 7$ blocks, and one
+index block holds $4{,}096/4 = 1{,}024$ pointers, so a single index block covers
+the whole file. Direct access would cost 1 read; sequential access would cost up
+to $4 + 1 = 5$ reads to reach that point.
+\end{enumerate}
+
+\end{document}

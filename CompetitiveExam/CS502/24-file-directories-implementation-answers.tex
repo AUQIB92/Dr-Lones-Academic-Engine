@@ -1,0 +1,98 @@
+% =============================================================================
+% CompetitiveExam/CS502/24-file-directories-implementation-answers.tex
+% Answer Key --- Competitive Exam Practice 24
+%   File Directories, Sharing, and Implementation
+%
+% ANSWER KEY. All questions are Original (GATE-pattern).
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/24-file-directories-implementation.tex and
+% Notes/CS502/24-file-directories-implementation-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode <file>.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{24.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 24: File Directories, Sharing,
+  and Implementation\\ \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Unless stated otherwise: 4 KB blocks, 4-byte block pointers, 128-byte
+inodes (32 per block). Recall that a path of $d$ components costs $d$ inode reads
+and $d-1$ directory-block reads.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(B).} A directory entry is a pair (name, inode
+number). The inode holds the metadata and the block map but \emph{not} the name,
+so a rename rewrites one directory entry and copies no data. Option (D) is wrong
+because a rename within the same directory does not change the link count --- the
+file is still named exactly once.
+
+\item[\textbf{Q2}] \textbf{7.} Four components give four inode reads (\texttt{/},
+\texttt{var}, \texttt{log}, \texttt{app.log}) and three directory-block reads
+(the data blocks of \texttt{/}, \texttt{var} and \texttt{log}). \texttt{open}
+stops after the inode, so $4 + 3 = 7$ reads; the first \texttt{read} would add an
+eighth, the data block.
+
+\item[\textbf{Q3}] \textbf{(B).} The link count is the number of directory entries
+that name the inode. Removing one name decrements it, and the blocks are freed only
+when it reaches zero --- which is what keeps the remaining path from becoming a
+dangling reference.
+
+\item[\textbf{Q4}] \textbf{(B).} After the mount, a lookup that reaches
+\texttt{/mnt} continues in the mounted file system's root. The mount point keeps
+its name and inode number, so no absolute path is rewritten --- which is why (C)
+and (D) are wrong --- but its original data block is no longer consulted, so
+\texttt{/mnt/old.txt} resolves inside the mounted file system and normally fails.
+It is not merely hidden by name: the inode 2 of the new volume is reached instead.
+
+\item[\textbf{Q5}] \textbf{(B).} \texttt{fork} copies the descriptor table, but
+both descriptors point at the same entry of the system-wide open-file table, and
+that entry holds the offset. The child's next read therefore continues at byte
+12,000. A separate \texttt{open} would create a second entry with its own offset
+of 0.
+
+\item[\textbf{Q6}] \textbf{(B).} In the access matrix, files are columns and
+domains are rows. An ACL is a column stored with the file, so ``who may read this
+file?'' is one lookup; a capability list is a row stored with the user, so
+answering the same question would require scanning every user's list. Mode bits
+cannot answer it for a user outside the three classes --- that is exactly the case
+that needs an ACL entry.
+
+\item[\textbf{Q7}] \textbf{20.} A block holds $4096/128 = 32$ inodes, so inode
+$n$ sits in block $\lfloor n/32 \rfloor$ at slot $n \bmod 32$. Block
+$\lfloor 1300/32 \rfloor = 40$ covers inodes 1280--1311, and
+$1300 - 1280 = 20$.
+
+\item[\textbf{Q8}] \textbf{424.} The logical block is
+$\lfloor 25000/4096 \rfloor = 6$, because $6 \times 4096 = 24{,}576 \le 25{,}000 <
+28{,}672 = 7 \times 4096$. The offset is $25{,}000 - 24{,}576 = 424$. One block
+read reaches the byte, since the inode's \texttt{direct[6]} pointer is already in
+memory.
+
+\item[\textbf{Q9}] \textbf{4144.} A 4 KB block holds $4096/4 = 1024$ pointers. The
+12 direct pointers reach $12 \times 4$ KB $= 48$ KB; the single indirect block
+reaches $1024 \times 4$ KB $= 4$ MB $= 4096$ KB. The total is
+$4096 + 48 = 4144$ KB (4,243,456 bytes).
+
+\item[\textbf{Q10}] \textbf{64.} The volume has $2^{31}/2^{12} = 2^{19} =
+524{,}288$ blocks, so the bitmap needs one bit each:
+$524{,}288/8 = 65{,}536$ bytes $= 64$ KB, which is 16 blocks of the volume. For
+comparison, a worst-case free list of one 4-byte pointer per block would cost
+$524{,}288 \times 4 = 2{,}097{,}152$ bytes $= 2$ MB.
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,90 @@
+% =============================================================================
+% CompetitiveExam/CS502/16-allocation-paging-questions.tex
+% Competitive exam practice 16: Allocation Strategies and Paging
+%
+% Student-facing --- NO answers. Answer key: 16-allocation-paging-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/16-allocation-paging.tex and
+% Notes/CS502/16-allocation-paging-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode
+%   16-allocation-paging-questions.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{16.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 16: Allocation Strategies and Paging\\
+\large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT =
+Numerical Answer Type. \emph{All questions are original, written in the GATE
+pattern; none is claimed to be a past-year question.}
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} Free
+holes in address order are $100$, $500$, $200$, $300$ and $600$ KB. Under
+first-fit, a $212$ KB process is placed in the:
+\begin{enumerate}
+  \item[(A)] 200 KB hole \quad (B) 300 KB hole \quad
+        (C) 500 KB hole \quad (D) 600 KB hole
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]}
+Which policy must examine the entire hole list for every request, even when an
+early hole is large enough?
+\begin{enumerate}
+  \item[(A)] first-fit \quad (B) best-fit \quad
+        (C) next-fit \quad (D) none of them
+\end{enumerate}
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]}
+Holes of $100$, $500$, $200$, $300$ and $600$ KB receive processes of $212$,
+$417$ and $112$ KB. The total free memory afterwards, in KB, is~\underline{\hspace{2cm}}.
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]}
+After the three placements of Q3 under \emph{best-fit}, the largest free hole,
+in KB, is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]}
+Compaction can relocate resident processes only if the machine has:
+\begin{enumerate}
+  \item[(A)] swap space \quad (B) a base register or MMU \quad
+        (C) an associative TLB \quad (D) a page table
+\end{enumerate}
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]}
+With 4 KB pages, the page number of the logical address \texttt{0x00003A5F} is~\underline{\hspace{2cm}}.
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]}
+A 32-bit logical address space uses 4 KB pages and 4-byte page-table entries.
+The size of one page table, in MiB, is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]}
+A 256 MB physical memory is managed with 4 KB frames. The number of frames is~\underline{\hspace{2cm}}.
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]}
+A $10{,}000$-byte program runs with 4 KB pages. The internal fragmentation of
+its last page, in bytes, is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]}
+Paging eliminates external fragmentation because:
+\begin{enumerate}
+  \item[(A)] pages are small \quad (B) the table tracks frames \quad
+        (C) any free frame holds any page \quad (D) compaction is automatic
+\end{enumerate}
+\end{enumerate}
+\end{document}

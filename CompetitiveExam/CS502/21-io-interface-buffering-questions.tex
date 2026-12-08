@@ -1,0 +1,118 @@
+% =============================================================================
+% CompetitiveExam/CS502/21-io-interface-buffering-questions.tex
+% Competitive Exam Practice 21:
+%   The I/O Interface, the Kernel I/O Subsystem, and Buffering
+%
+% Student-facing --- NO answers. Answer key: 21-io-interface-buffering-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/21-io-interface-buffering.tex and
+% Notes/CS502/21-io-interface-buffering-notes.tex.
+%
+% Numbers in this set are fresh (not the lecture's T = 8, C = 5, M = 1):
+%   Q4: 10 ms transfer, 0.5 ms poll, 0.4 ms CPU -> 20 polls, 8 ms.
+%   Q5/Q6: T = 10, C = 3, M = 2 ms -> single 12 ms, double 10 ms.
+%   Q8: 36 jobs/h x 10 pages vs 12 pages/min -> 50%.
+%   Q9: 1,024 x (300 + 2) = 309,248 cycles.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode 21-io-interface-buffering-questions.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{21.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 21: The I/O Interface, the Kernel I/O
+  Subsystem, and Buffering\\ \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT =
+Numerical Answer Type. \emph{All questions are original, written in the GATE
+pattern; none is claimed to be a past-year question.}
+
+\noindent Unless stated otherwise, times are in milliseconds and a poll of a
+descriptor costs the CPU time given in the question.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} Which
+operation is meaningful for a block device but not for a character device?
+\begin{enumerate}
+  \item[(A)] \texttt{read}
+  \item[(B)] \texttt{write}
+  \item[(C)] \texttt{seek}
+  \item[(D)] \texttt{close}
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]}
+\texttt{ioctl} is part of the application I/O interface because:
+\begin{enumerate}
+  \item[(A)] it is faster than \texttt{read} for small transfers
+  \item[(B)] it carries device-specific commands that the shared calls cannot
+        express, at the cost of type safety
+  \item[(C)] it is the only call that can block
+  \item[(D)] it converts a character device into a block device
+\end{enumerate}
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+non-blocking \texttt{read} is issued on a descriptor whose data has not arrived.
+It returns:
+\begin{enumerate}
+  \item[(A)] after the data arrives, with the byte count
+  \item[(B)] immediately, with zero bytes transferred and an error indication
+        such as \texttt{EAGAIN}
+  \item[(C)] immediately, after suspending the process in a wait queue
+  \item[(D)] only after a signal is delivered
+\end{enumerate}
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} A
+device produces a 2 KB block every 10 ms. A process services it with non-blocking
+reads, polling every 0.5 ms, and each poll costs 0.4 ms of CPU. The CPU time spent
+polling during one block's transfer is \underline{\hspace{1.6cm}} ms.
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} A
+block device has transfer time $T = 10$ ms, the process needs $C = 3$ ms per
+block, and the kernel copy takes $M = 2$ ms. With a \emph{single} buffer, the
+steady-state time per block is \underline{\hspace{1.6cm}} ms.
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} For
+the same device ($T = 10$, $C = 3$, $M = 2$ ms), the steady-state time per block
+with \emph{double} buffering is \underline{\hspace{1.6cm}} ms.
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]}
+Adding a second buffer stops improving on a single buffer once:
+\begin{enumerate}
+  \item[(A)] $C < T$
+  \item[(B)] $C \ge T$
+  \item[(C)] $M > C$
+  \item[(D)] never --- a second buffer always halves the time
+\end{enumerate}
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} A
+spooled printer prints 12 pages per minute. Thirty-six jobs arrive per hour, each
+10 pages long. The printer utilisation is \underline{\hspace{1.6cm}} \%.
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} A
+device moves 1 KB blocks using one interrupt per byte. Interrupt entry and exit
+cost 300 cycles and the byte move costs 2 cycles. The CPU cycles consumed per
+block are \underline{\hspace{1.6cm}}.
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} The
+kernel structure that records each device's type, address and current state, so
+that a request for a busy device can be queued, is the:
+\begin{enumerate}
+  \item[(A)] page table \quad (B) device-status table \quad
+        (C) inode \quad (D) TLB
+\end{enumerate}
+\end{enumerate}
+
+\end{document}

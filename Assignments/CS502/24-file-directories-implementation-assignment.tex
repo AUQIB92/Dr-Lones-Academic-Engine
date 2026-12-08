@@ -1,0 +1,129 @@
+% =============================================================================
+% Assignments/CS502/24-file-directories-implementation-assignment.tex
+% Assignment 24: File Directories, Sharing, and Implementation
+%
+% Student set --- NO answers. Solution key: 24-file-directories-implementation-solutions.tex
+% (gitignored, never published).
+% Source of truth: Slides/CS502/24-file-directories-implementation.tex and
+% Notes/CS502/24-file-directories-implementation-notes.tex.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode <file>.tex (x3)
+%   BIBINPUTS=../..; bibtex <file>
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{24.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 24: File Directories, Sharing, and Implementation}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before
+the deadline if you need an extension (see the course policy).
+
+\noindent Answer every question. For numerical work, show the trace, table, or
+arithmetic; a bare final number earns partial credit only.
+
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~10 \S10.3--10.6
+(pp.~433--456) and Ch.~11 \S11.1--11.4 (pp.~461--479); Stallings, Ch.~12
+\S12.3--12.9 (pp.~562--587); Bovet \& Cesati, Ch.~12 and Ch.~18.
+
+\noindent Throughout, use this volume: \textbf{4 KB blocks, 128-byte inodes
+(32 inodes per block)}. The running path is
+\texttt{/var/log/app.log}, 40,000 bytes long, with inode numbers
+\texttt{/}~$=2$, \texttt{var}~$=12$, \texttt{log}~$=27$, \texttt{app.log}~$=1300$.
+
+\section{Conceptual}
+
+\textbf{Q1.} (a) List, in order, every object the kernel must read to resolve
+\texttt{/var/log/app.log} and reach its first data byte, and state how many of
+those reads are inode reads. (b) Explain why an \texttt{open} stops one read
+earlier than a \texttt{read}. (c) Why does the same pathname cost almost nothing
+the second time it is used? (d) Compare the single-level, two-level, tree and
+acyclic-graph directory structures on three criteria: lookup cost, whether two
+users may own the same filename, and whether one file may appear under two paths.
+(e) A tree forbids sharing; explain what an acyclic graph must add so that
+deleting one of the two paths does not free the file's blocks, and why a general
+graph with cycles is unacceptable.
+
+\textbf{Q2.} (a) Explain what a mount point is, and what happens to the contents
+of the mount-point directory after a file system is mounted on it. (b) Why does
+mounting not invalidate absolute pathnames that pass through the mount point?
+(c) State what the kernel stores in its mount table for one mounted file system.
+(d) A directory that is already mounted is used as a mount point a second time.
+What does a lookup inside it now reach, and what must happen before the earlier
+contents are visible again?
+
+\textbf{Q3.} (a) Distinguish the per-process descriptor table, the system-wide
+open-file table, and the in-memory inode: what does each hold, and which is
+shared by two processes after a \texttt{fork}? (b) Two processes open the same
+file, one before and one after a \texttt{fork}, and both then write a record.
+Which pair of writes can overwrite each other, and why does \texttt{O\_APPEND}
+remove the problem? (c) Define the access matrix, then state which of its storage
+forms answers ``who may read \texttt{app.log}?'' in one lookup and which answers
+``what may ravi open?'' in one lookup. (d) Give the three classes and the
+permission set of a UNIX file with mode \texttt{0640}, and say which single class
+must be consulted for a user who is neither the owner nor in the file's group.
+(e) Why is a mode cheaper than an ACL, and in which situation is an ACL the only
+correct choice?
+
+\section{Numerical}
+
+\textbf{Q4.} \texttt{app.log} is 40,000 bytes on the volume above.
+(a) How many data blocks does it need, and how many bytes of the last block are
+used? (b) In which inode-table block and at which slot does inode 1300 live?
+(c) Give the logical block number and the offset within that block for byte
+25,000. (d) How many block reads does it take to reach that byte, assuming the
+inode is already in memory?
+
+\textbf{Q5.} The same inode layout is used: 12 direct pointers, then single,
+double and triple indirect pointers, with 4-byte pointers.
+(a) Complete the capacities: how large a file can the 12 direct pointers reach,
+and what does the single indirect block add? (b) How many blocks come from each
+level for a 9 MB file, and how many block reads reach logical block 1,500?
+(c) What is the largest file the layout can address with the triple indirect
+block, in bytes and in TB?
+(d) Now evaluate the three allocation methods for \texttt{app.log}, which needs
+10 blocks. Contiguous: how many bytes are reserved for a 40,000-byte file, and
+how much of the last block is wasted? Linked: how many usable bytes does each
+block provide if the pointer costs 4 bytes, how many blocks does 40,000 bytes
+then need, and how many block reads reach logical block 9? Indexed: how many
+block reads reach logical block 9, and what is the per-file overhead?
+(e) A 2 GB volume uses 4 KB blocks. Size the FAT for linked allocation and the
+bitmap for free-space management, in bytes and in KB, and say how many blocks of
+the volume each occupies.
+
+\section{Design}
+
+\textbf{Q6.} A departmental server stores 40,000 photographs, average size 3 MB.
+Each photograph is written once, read often, and never modified; a few
+directories hold 10,000 entries each, and users reach a photograph by its full
+path. The volume is 2 TB and must not run out of free-block bookkeeping space.
+Choose (i) a directory structure, (ii) an allocation method including where the
+block map lives, and (iii) a free-space structure. Justify each choice
+quantitatively --- blocks per photograph, index or pointer bytes per file, and
+the free-space structure's size for the volume --- and name the single strongest
+argument for each alternative you rejected, with its cost.
+
+\section*{Submission notes}
+Show the read trace as a numbered table, as in the lecture, and state the total
+before interpreting it. For Q5, write the level arithmetic ($12 \times 4$ KB,
+$1024 \times 4$ KB, and so on) before the totals. Answers that quote a block
+count without showing how the block number was computed will not receive full
+credit.
+
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles,BovetCesati_understanding_linux_kernel}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

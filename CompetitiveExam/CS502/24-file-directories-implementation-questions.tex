@@ -1,0 +1,116 @@
+% =============================================================================
+% CompetitiveExam/CS502/24-file-directories-implementation-questions.tex
+% Competitive Exam Practice 24: File Directories, Sharing, and Implementation
+%
+% Student-facing --- NO answers. Answer key:
+%   24-file-directories-implementation-answers.tex.
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/24-file-directories-implementation.tex and
+% Notes/CS502/24-file-directories-implementation-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode <file>.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{24.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Competitive Exam Practice 24: File Directories, Sharing, and
+  Implementation\\ \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Each question carries 1--2 marks. MCQ = single correct option; NAT =
+Numerical Answer Type. \emph{All questions are original, written in the GATE
+pattern; none is claimed to be a past-year question.}
+
+\noindent Unless stated otherwise: 4 KB blocks, 4-byte block pointers, 128-byte
+inodes (32 per block), and a volume laid out as in Lectures 23--24.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+file is renamed inside the same directory. No data block is copied because:
+\begin{enumerate}
+  \item[(A)] the inode stores the file name as well as the block map
+  \item[(B)] a directory entry holds only a name and an inode number, and the
+        name is the only thing that changed
+  \item[(C)] the blocks are contiguous, so the inode can be rewritten in place
+  \item[(D)] the file's link count is decremented and incremented
+\end{enumerate}
+
+\item[\textbf{Q2}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} On a
+cold cache, \texttt{open("/var/log/app.log")} with \texttt{/}, \texttt{var},
+\texttt{log} and \texttt{app.log} as its four components requires
+\underline{\hspace{2cm}} block reads.
+
+\item[\textbf{Q3}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} In an
+acyclic-graph directory, the inode's link count exists so that:
+\begin{enumerate}
+  \item[(A)] a lookup can compare names in constant time
+  \item[(B)] a file stays allocated while any path still names it, and is freed
+        when the last name goes
+  \item[(C)] the directory cannot grow beyond one block
+  \item[(D)] mounting can be undone without a mount table
+\end{enumerate}
+
+\item[\textbf{Q4}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+file system is mounted on \texttt{/mnt}, a directory that already holds
+\texttt{old.txt}. Which statement is true?
+\begin{enumerate}
+  \item[(A)] \texttt{/mnt/old.txt} still opens the original file, because the
+        inode number is unchanged
+  \item[(B)] the mount point's own contents are unreachable until the file
+        system is unmounted
+  \item[(C)] the mount point is renamed to the mounted volume's name
+  \item[(D)] every absolute path containing \texttt{/mnt} must be rewritten
+\end{enumerate}
+
+\item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]} A
+process opens a file, reads 12,000 bytes, then calls \texttt{fork}. Which object
+do parent and child share?
+\begin{enumerate}
+  \item[(A)] a per-process descriptor table, including the file offset
+  \item[(B)] one entry of the system-wide open-file table, hence one offset
+  \item[(C)] a private copy of the in-memory inode with its own offset
+  \item[(D)] nothing; the child receives a closed descriptor
+\end{enumerate}
+
+\item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[MCQ, 1 mark]}
+Which structure answers ``who may read this file?'' in one lookup?
+\begin{enumerate}
+  \item[(A)] a capability list, because it is stored with the file
+  \item[(B)] an access control list, because it is the file's own column of the
+        access matrix
+  \item[(C)] the nine mode bits, for any user outside the three classes
+  \item[(D)] the inode's block map
+\end{enumerate}
+
+\item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} With
+128-byte inodes and 4 KB blocks, inode 1300 is stored in inode-table block 40.
+Its slot within that block is \underline{\hspace{2cm}}.
+
+\item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} A
+40,000-byte file is stored on a volume with 4 KB blocks. Byte 25,000 lies in
+logical block 6; its offset within that block is \underline{\hspace{2cm}} bytes.
+
+\item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} An
+inode holds 12 direct and 1 single indirect pointer. With 4 KB blocks and 4-byte
+pointers, the largest file this part of the layout addresses is
+\underline{\hspace{2cm}} KB.
+
+\item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} A
+2 GB volume uses 4 KB blocks and a bitmap for free-space management. The bitmap
+occupies \underline{\hspace{2cm}} KB.
+\end{enumerate}
+
+\end{document}

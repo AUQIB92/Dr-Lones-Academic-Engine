@@ -1,0 +1,121 @@
+% =============================================================================
+% Assignments/CS502/23-disk-scheduling-raid-files-assignment.tex
+% Assignment 23: Disk Scheduling Variants, RAID, and the File Concept
+%
+% Student set --- NO answers.
+% Source of truth: Slides/CS502/23-disk-scheduling-raid-files.tex and
+% Notes/CS502/23-disk-scheduling-raid-files-notes.tex.
+%
+% Compile with: cd Assignments/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 23-disk-scheduling-raid-files-assignment.tex (x3)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{23.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Assignment 23: Disk Scheduling Variants, RAID, and the File Concept}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Deadline:} \key{two weeks from the date of issue} --- ask before
+the deadline if you need an extension (see the course policy).
+
+\noindent Answer every question. For numerical work, show the trace, table, or
+arithmetic; a bare final number earns partial credit only.
+
+\noindent\textbf{Reading:} Silberschatz et al., Ch.~12 \S12.4--12.7
+(pp.~514--533), Ch.~10 \S10.1--10.2 (pp.~421--433); Stallings, Ch.~11
+\S11.5--11.6 (pp.~507--523), Ch.~12 \S12.1--12.2 (pp.~552--561).
+
+\noindent Throughout, a disk has \textbf{200 cylinders numbered 0 to 199}, a
+block is \textbf{4 KB (4,096 bytes)}, and a block pointer is \textbf{4 bytes}.
+
+\section{Conceptual}
+
+\textbf{Q1.} (a) State precisely where SCAN, C-SCAN, LOOK and C-LOOK each
+reverse the head, and which of them serves requests in both directions.
+(b) The unit queue gave SCAN 236 cylinders and C-SCAN 386. Explain, from the
+three legs of the C-SCAN route, where the extra 150 cylinders go.
+(c) Give one workload property that makes C-SCAN's extra travel worth paying
+for, and state what exactly it buys.
+
+\textbf{Q2.} (a) Explain why RAID 1 and RAID 5 give the same fault tolerance but
+different usable capacity. (b) Why is RAID 4's dedicated parity disk a
+bottleneck and what does RAID 5 change? (c) Why does a small write to RAID 6
+cost more I/Os than the same write to RAID 5? (d) In one sentence each, say what
+RAID 0+1 and RAID 1+0 do differently when a disk fails.
+
+\section{Numerical}
+
+\textbf{Q3.} A 200-cylinder disk has the request queue
+$20, 30, 60, 80, 110, 160, 190$ and the head is at cylinder 100, serving toward
+cylinder 0 first.
+(a) Compute the total head movement for C-SCAN.
+(b) Compute the total head movement for LOOK.
+(c) Compute the total head movement for C-LOOK.
+(d) Rank the three, and identify the travel that LOOK deletes but C-LOOK keeps.
+Show every leg with its arithmetic, as on the worked-example slide.
+
+\textbf{Q4.} An array is built from \textbf{eight 3 TB drives}, and each drive
+has a mean time to failure of \textbf{50,000 hours}.
+(a) Give the usable capacity of RAID 0, RAID 1, RAID 5 and RAID 6, in TB and as
+a percentage of raw capacity.
+(b) Give the number of drive failures each level tolerates.
+(c) A small 4 KB write goes to the RAID 5 array. List the four I/Os in order and
+say which one is a read of the parity block.
+(d) The array must survive any two simultaneous failures. Which levels qualify,
+and what does the choice cost in usable capacity?
+(e) What is the mean time to the first failure of the array? Give it in hours and
+in days. A failed drive is replaced in 2 hours --- estimate the chance that a
+second drive fails during that window, state the assumption your estimate makes,
+and say how a hot spare changes the calculation.
+
+\noindent\begin{minipage}{\textwidth}
+\textbf{Q5.} The file \texttt{thesis.doc} is 26,000 bytes long and is stored on
+4 KB blocks with an indexed allocation.
+\vspace{0.3em}
+\begin{enumerate}
+  \item[(a)] How many data blocks does the file occupy? Show the ceiling and the
+        size of the last block.
+  \item[(b)] Byte 20,000 of the file: give the block number and the offset
+        inside that block.
+  \item[(c)] How many pointers fit in one index block, and how many index blocks
+        does this file need?
+  \item[(d)] Give the number of disk reads needed to read the whole file
+        sequentially, to read byte 20,000 directly, and to read byte 20,000
+        through the index.
+\end{enumerate}
+\end{minipage}
+
+\section{Design}
+
+\textbf{Q6.} A video-editing lab stores 20 TB of source footage that is read
+sequentially once and then kept, plus a 2 TB project database that is rewritten
+in small random blocks all day. Two proposals are on the table:
+(i) one 24 TB RAID 5 array, and (ii) a 20 TB RAID 5 array for the footage and a
+4 TB RAID 1+0 array for the database.
+Choose one. Justify quantitatively using usable capacity, the write cost of a
+small block on each candidate, and the number of failures each survives. Then
+name the strongest argument for the proposal you rejected, and the price you are
+paying for your choice.
+
+\section*{Submission notes}
+For Q3, draw the service order as a sequence of legs with the distance written on
+each leg before you add them. For Q4 and Q5, give the raw arithmetic
+($\text{usable} = \text{data drives} \times \text{drive size}$;
+$\lceil \text{bytes}/4{,}096 \rceil$ blocks) and then the number. Answers that
+quote a total without the legs will not receive full credit.
+
+\nocite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles}
+\bibliography{../../Bibliography_base}
+\bibliographystyle{plain}
+\end{document}

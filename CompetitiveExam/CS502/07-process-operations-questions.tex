@@ -25,7 +25,7 @@
 \title{Competitive Exam Practice 7: Operations on Processes\\\large GATE (Computer Science) Pattern}
 \author{Auqib Hamid Lone\\[0.3em]
   \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
-\date{\today}
+\date{}
 
 \begin{document}
 \maketitle
@@ -70,23 +70,33 @@
 \end{enumerate}
 
 \item[\textbf{Q5}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 1 mark]} Consider the fragment
-\begin{center}\texttt{for (i = 0; i < 6; i++) fork();}\end{center}
+\begin{center}
+\texttt{for (i = 0; i < 6; i++) fork();}
+\end{center}
 The number of \emph{child} processes created (not counting the original process) is \rule{1.5cm}{0.4pt}.
 
 \item[\textbf{Q6}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} Consider the fragment
-\begin{center}\texttt{fork() \&\& (fork() || fork()); printf("s\textbackslash n");}\end{center}
+\begin{center}
+\texttt{fork() \&\& (fork() || fork()); printf("s\textbackslash n");}
+\end{center}
 The number of times \texttt{s} is printed is \rule{1.5cm}{0.4pt}.
 
 \item[\textbf{Q7}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} Consider the fragment
-\begin{center}\texttt{for (i = 0; i < 4; i++) \{ fork(); printf("A\textbackslash n"); fflush(stdout); \}}\end{center}
+\begin{center}
+\texttt{for (i = 0; i < 4; i++) \{ fork(); printf("A\textbackslash n"); fflush(stdout); \}}
+\end{center}
 The total number of lines printed is \rule{1.5cm}{0.4pt}.
 
 \item[\textbf{Q8}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} Standard output is redirected to a file, and the program
-\begin{center}\texttt{printf("X"); fork(); fork(); fork(); printf("\textbackslash n");}\end{center}
+\begin{center}
+\texttt{printf("X"); fork(); fork(); fork(); printf("\textbackslash n");}
+\end{center}
 contains no call to \texttt{fflush}. The number of \texttt{X} characters in the file is \rule{1.5cm}{0.4pt}.
 
 \item[\textbf{Q9}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} Consider the program
-\begin{center}\texttt{int x = 5; if (fork() == 0) x = x * 2; else \{ wait(NULL); x = x + 3; \} printf("\%d\textbackslash n", x);}\end{center}
+\begin{center}
+\texttt{int x = 5; if (fork() == 0) x = x * 2; else \{ wait(NULL); x = x + 3; \} printf("\%d\textbackslash n", x);}
+\end{center}
 The sum of all values printed is \rule{1.5cm}{0.4pt}.
 
 \item[\textbf{Q10}] \textit{[Original, GATE-pattern]} \textbf{[NAT, 2 marks]} A child process calls \texttt{exit(300)}. Its parent collects the status with \texttt{waitpid(pid, \&st, 0)}. On a system where only the low-order 8 bits of the exit argument are delivered to the parent, the value of \texttt{WEXITSTATUS(st)} is \rule{1.5cm}{0.4pt}.

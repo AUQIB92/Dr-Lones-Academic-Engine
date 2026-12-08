@@ -1,0 +1,363 @@
+% =============================================================================
+% 16-allocation-paging-notes.tex - Lecture Notes for Lecture 16:
+% Allocation Strategies and Paging
+%
+% DERIVED ARTIFACT. Source of truth: Slides/CS502/16-allocation-paging.tex.
+% Generated from the deck; do not hand-edit content independently of the Beamer
+% source without re-running the parity check (single-source-of-truth.md).
+% Structured as a textbook chapter (numbered sections/tables, topic-organized
+% rather than a frame-by-frame transcript).
+%
+% Anchor reading: Silberschatz et al., OSC 8e, Ch. 8 §8.3 (pp. 324-328) and
+%   §8.4 (pp. 328-337); Stallings, OS 6e, Ch. 7 §7.2-7.3; Bovet & Cesati 3e
+%   Ch. 2. Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Compile with: cd Notes/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode
+%   16-allocation-paging-notes.tex (x3)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{array}
+\usepackage{booktabs}
+\input{../../Preambles/header}
+\coursecode{CS502}
+
+\renewcommand{\thesection}{16.\arabic{section}}
+\renewcommand{\thesubsection}{16.\arabic{section}.\arabic{subsection}}
+\renewcommand{\thetable}{16.\arabic{table}}
+\renewcommand{\theequation}{16.\arabic{equation}}
+
+\newtheorem{example}{Example}
+\renewcommand{\theexample}{16.\arabic{example}}
+
+\newenvironment{definitionbox}[1]{%
+  \par\noindent\textbf{Definition (#1).}\ \itshape
+}{\par\vspace{0.3em}}
+
+\title{Allocation Strategies and Paging\\\large Lecture Notes --- Lecture 16\\
+  \normalsize Choosing a hole, and then not needing one}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+Contiguous allocation gives every process one unbroken run of bytes. That
+requirement is what makes the allocator's job hard: the machine may hold plenty
+of free bytes and still fail a request, because no single hole is large enough.
+This chapter first makes the choice of hole explicit --- three strategies, one
+hole list --- then quantifies what each choice leaves behind, and finally removes
+the requirement altogether by splitting a process into fixed-size pages. The
+worked example is the one carried through the unit: a 256 MB machine with 4 KB
+pages.
+
+\section{Choosing a Hole}
+
+\noindent\muted{\textit{Reading: Silberschatz et al., Ch.~8 \S8.3, pp.~324--328;
+Stallings, Ch.~7 \S7.2, p.~315.}}
+
+\subsection{The hole list}
+
+When a process leaves, its space becomes a \key{hole}. The allocator keeps the
+holes in address order and, for each request, must decide which hole to use.
+Three classic policies differ only in that decision.
+
+The running example uses five holes, in address order, totalling 1700 KB:
+\[
+  100,\; 500,\; 200,\; 300,\; 600 \ \text{KB}.
+\]
+Three processes arrive in the order $\texttt{P1} = 212$ KB,
+$\texttt{P2} = 417$ KB, $\texttt{P3} = 112$ KB. Their total demand is
+$212 + 417 + 112 = 741$ KB, so however the allocation goes, the free memory
+afterwards is $1700 - 741 = 959$ KB. This is the first thing to notice: the
+strategies cannot differ in \emph{how much} is left, only in \emph{how it is
+distributed}.
+
+\subsection{First-fit}
+
+\key{First-fit} scans from the start of the hole list and takes the first hole
+that is large enough; it then stops scanning. A hole larger than the request is
+split into the allocated part and the remainder.
+
+\begin{itemize}
+  \item P1 (212 KB): the 100 KB hole is too small, the 500 KB hole fits.
+        Remainder $500 - 212 = 288$ KB.
+  \item P2 (417 KB): 100, 288, 200 and 300 are too small; the 600 KB hole fits.
+        Remainder $600 - 417 = 183$ KB.
+  \item P3 (112 KB): the 100 KB hole fails, the 288 KB remainder fits.
+        Remainder $288 - 112 = 176$ KB.
+\end{itemize}
+
+The final free list is $100, 176, 200, 300, 183$ KB. Counting inspections: two
+for P1, five for P2, two for P3 --- nine in total. First-fit is cheap precisely
+because it stops early.
+
+\subsection{Best-fit}
+
+\key{Best-fit} takes the \emph{smallest} hole that is large enough, so it must
+examine the whole list for every request.
+
+\begin{itemize}
+  \item P1 (212 KB): candidates 500, 300 and 600; the smallest is 300.
+        Remainder $300 - 212 = 88$ KB.
+  \item P2 (417 KB): candidates 500 and 600; the smallest is 500.
+        Remainder $500 - 417 = 83$ KB.
+  \item P3 (112 KB): candidates 200 and 600; the smallest is 200.
+        Remainder $200 - 112 = 88$ KB.
+\end{itemize}
+
+The final free list is $100, 83, 88, 88, 600$ KB. Five inspections per request,
+fifteen in total. Every remainder is as small as it could be, which is exactly
+the policy's goal --- and exactly its defect: three of the five holes are now
+smaller than any realistic process.
+
+\subsection{Worst-fit}
+
+\key{Worst-fit} takes the \emph{largest} hole, on the theory that the remainder
+is then big enough to be useful.
+
+\begin{itemize}
+  \item P1 (212 KB): the largest hole is 600. Remainder $600 - 212 = 388$ KB.
+  \item P2 (417 KB): the largest remaining hole is 500.
+        Remainder $500 - 417 = 83$ KB.
+  \item P3 (112 KB): the largest hole is the 388 KB remainder.
+        Remainder $388 - 112 = 276$ KB.
+\end{itemize}
+
+The final free list is $100, 83, 200, 300, 276$ KB. Again fifteen inspections,
+and again a small sliver (83 KB). The remainders are the largest of the three
+policies, but the largest hole left is only 300 KB: worst-fit spent the only
+hole that could have served a large request.
+
+\subsection{What the three have in common}
+
+Table~\ref{tab:fits} puts the three traces side by side.
+
+\begin{table}[h]
+\centering\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Request & first-fit & best-fit & worst-fit \\
+\midrule
+P1 212 KB & 500 $\rightarrow$ 288 & 300 $\rightarrow$ 88 & 600 $\rightarrow$ 388 \\
+P2 417 KB & 600 $\rightarrow$ 183 & 500 $\rightarrow$ 83 & 500 $\rightarrow$ 83 \\
+P3 112 KB & 288 $\rightarrow$ 176 & 200 $\rightarrow$ 88 & 388 $\rightarrow$ 276 \\
+\midrule
+hole inspections & 9 & 15 & 15 \\
+largest hole left & 300 KB & 600 KB & 300 KB \\
+holes $\geq$ 150 KB & 4 & 1 & 3 \\
+\bottomrule
+\end{tabular}
+\caption{The same hole list and the same three requests under all three
+policies. Each cell reads ``hole taken $\rightarrow$ what was left''.}
+\label{tab:fits}
+\end{table}
+
+All three leave 959 KB free. Now suppose a fourth process needs 417 KB. Best-fit
+satisfies it, because the 600 KB hole was never touched. First-fit and worst-fit
+both fail, because their largest hole is 300 KB. Yet best-fit also produced the
+fewest usable holes (one at or above 150 KB) and the most inspections.
+
+No policy dominates. First-fit is the cheapest to run and leaves medium
+remainders; best-fit preserves large holes at the cost of slivers; worst-fit
+produces big remainders but consumes the big holes. Which is better depends on
+the mix of request sizes --- information the allocator does not have in advance.
+Silberschatz makes the same point: first-fit and best-fit are generally better
+than worst-fit in both time and storage utilisation, while best-fit leaves the
+smallest remainders.
+
+\section{Fragmentation and Compaction}
+
+\noindent\muted{\textit{Reading: Silberschatz et al., Ch.~8 \S8.3, p.~327;
+Stallings, Ch.~7 \S7.2, p.~315.}}
+
+\subsection{External fragmentation and the 50-percent rule}
+
+\key{External fragmentation} is free memory that no request can use because it
+is split into pieces smaller than the request. A 400 KB process cannot use a
+900 KB region divided into holes of 120, 300 and 90 KB, however much total free
+space the region holds.
+
+The cost is quantified by the \key{50-percent rule}: for a large class of
+allocation policies, statistical analysis predicts that with $N$ blocks
+allocated, another $0.5N$ blocks are lost to fragmentation. Since the space
+consumed is $N + 0.5N = 1.5N$, the loss is
+\[
+  \frac{0.5N}{1.5N} = \frac{1}{3}
+\]
+of the space actually in use --- one third wasted. In the 256 MB machine with
+4 KB blocks, 65{,}536 blocks exist. If 32{,}768 of them are allocated (128 MB in
+use), the expected loss is $0.5 \times 32{,}768 = 16{,}384$ blocks, that is
+64 MB unusable: $128 + 64 = 192$ MB consumed, of which 64 MB buys nothing.
+
+\subsection{Compaction and its price}
+
+\key{Compaction} removes external fragmentation by sliding the resident
+processes together, so that all free space merges into one hole. The processes
+themselves are unchanged; only their physical addresses move.
+
+The price is the copy. Suppose 128 MB must be moved at a memory-copy bandwidth
+of 8 GiB/s:
+\[
+  t = \frac{2^{27}\ \text{B}}{2^{33}\ \text{B/s}} = 2^{-6}\ \text{s}
+    = 15.6\ \text{ms}.
+\]
+For those 15.6 ms every process is frozen --- compaction is not concurrent with
+execution. Two further conditions apply. First, the processes' addresses change,
+so the machine needs run-time relocation: a base register or an MMU. Without
+relocation hardware, compaction is impossible. Second, a process performing I/O
+into its own buffer cannot be moved while the transfer is in flight. Compaction
+is therefore an occasional, expensive operation, not something an allocator can
+do on every request.
+
+\section{Paging}
+
+\noindent\muted{\textit{Reading: Silberschatz et al., Ch.~8 \S8.4, pp.~328--337;
+Stallings, Ch.~7 \S7.3, p.~326; Bovet \& Cesati, Ch.~2, pp.~35--78.}}
+
+\subsection{Pages, frames, and the end of contiguity}
+
+\key{Paging} removes the contiguity requirement. Physical memory is divided into
+fixed-size \key{frames}; the logical address space of each process is divided
+into \key{pages} of the same size. Any page may be placed in any free frame, so
+the allocator never needs a hole: it needs one free frame per page.
+
+A four-page process might occupy frames 1, 5, 4 and 2 --- page 0 in frame 1,
+page 1 in frame 5, page 2 in frame 4, page 3 in frame 2. Logical order is
+preserved inside a page and destroyed across pages, which is exactly what the
+hardware must repair at run time.
+
+\subsection{Splitting the address}
+
+With page size $2^{n}$ bytes, a logical address $A$ splits into a page number
+$p$ and an offset $d$:
+\begin{equation}
+  p = \left\lfloor \frac{A}{2^{n}} \right\rfloor,
+  \qquad
+  d = A \bmod 2^{n}.
+  \label{eq:split}
+\end{equation}
+The offset selects a byte inside the page and is never translated. Only $p$ is
+replaced, by the number $f$ of the frame holding that page:
+\begin{equation}
+  \text{physical address} = f \cdot 2^{n} + d.
+  \label{eq:phys}
+\end{equation}
+
+For a 4 KB page, $2^{n} = 4096$ and $n = 12$. A 32-bit logical address therefore
+carries 20 bits of page number and 12 bits of offset (Table~\ref{tab:bits}). The
+page table needs one entry per page number: $2^{20} = 1{,}048{,}576$ entries,
+which is 4 MiB at 4 bytes per entry --- for every process, however small.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Field & Bits & Range \\
+\midrule
+page number $p$ & 31--12 (20 bits) & $0 \ldots 1{,}048{,}575$ \\
+offset $d$ & 11--0 (12 bits) & $0 \ldots 4095$ \\
+\bottomrule
+\end{tabular}
+\caption{The 32-bit logical address at a 4 KB page size.}
+\label{tab:bits}
+\end{table}
+
+\subsection{A worked translation}
+
+Take $A = \texttt{0x000A22F0}$ and 4 KB pages.
+\begin{itemize}
+  \item Offset: the low 12 bits are $\texttt{0x2F0} = 752$.
+  \item Page number: the remaining 20 bits are $\texttt{0x000A2} = 162$.
+        Check: $162 \times 4096 + 752 = 663{,}552 + 752 = 664{,}304
+        = \texttt{0x000A22F0}$.
+  \item Entry 162 of the page table holds frame 27. The frame base is
+        $27 \times 4096 = 110{,}592 = \texttt{0x1B000}$.
+  \item Physical address: $\texttt{0x1B000} + \texttt{0x2F0}
+        = \texttt{0x1B2F0}$.
+\end{itemize}
+
+The offset crossed from logical to physical unchanged; only the page number was
+replaced. That substitution, performed for every reference, is the entire
+mechanism. Doing it twice per instruction fetch and once per operand is also
+why Lecture 17 needs a TLB.
+
+\subsection{Internal fragmentation}
+
+Paging abolishes external fragmentation --- every free frame fits every page ---
+but introduces \key{internal fragmentation}: the last page of a process is
+partly empty. In the 256 MB machine there are $2^{28}/2^{12} = 65{,}536$ frames.
+A 10{,}000-byte program needs
+$\lceil 10000/4096 \rceil = 3$ pages $= 12{,}288$ bytes. Its last page holds
+$10{,}000 - 8192 = 1808$ bytes and wastes $4096 - 1808 = 2288$ bytes, which is
+$2288/4096 = 56\%$ of that frame.
+
+On average a process wastes half a page --- 2 KB at this page size. Two
+properties make that acceptable: the waste is bounded by the page size, and it
+never blocks an allocation. The price moves elsewhere: 4 MiB of page table per
+32-bit process. Forty such processes would need 160 MiB of tables inside a
+256 MB machine, which is why real systems use two-level or inverted tables and a
+TLB.
+
+\subsection{Sharing and protection}
+
+Because a page table entry is just a mapping plus permission bits, two processes
+can share one physical frame without copying it. If both \texttt{P1} and
+\texttt{P2} run the same editor, \texttt{P1} page 40 and \texttt{P2} page 7 may
+both map frame \texttt{0x1B}, marked read-only, while their data pages map
+different frames read-write. A write to the shared text page faults instead of
+corrupting the other process.
+
+This is the general form of sharing in a paged system: one frame, several
+mappings, each with its own protection. It is also how a copy-on-write page
+starts life --- shared and read-only until someone writes.
+
+\section{Summary}
+
+\begin{itemize}
+  \item First-fit stops at the first hole that fits: fewest inspections, medium
+        remainders.
+  \item Best-fit minimises each remainder and fills memory with slivers;
+        worst-fit maximises the remainder and spends the large holes.
+  \item All three leave the same total free space; the shape of that space
+        decides which later requests succeed.
+  \item Compaction merges holes by copying processes: about 15.6 ms per 128 MB,
+        all processes frozen, and it needs relocation hardware.
+  \item Paging replaces the hole with a page: $p = \lfloor A/2^{n} \rfloor$,
+        $d = A \bmod 2^{n}$, physical address $= f \cdot 2^{n} + d$.
+  \item Paging trades external for internal fragmentation (half a page per
+        process) and adds a page table (4 MiB per 32-bit process).
+\end{itemize}
+
+\section{Exercises}
+
+\begin{enumerate}
+  \item Holes $100, 500, 200, 300, 600$ KB; requests $212, 417, 112$ KB. Give
+        the allocation order and the final free list under first-fit, best-fit
+        and worst-fit. \emph{Answer:} first-fit 500, 600, 288-remainder
+        (free $100,176,200,300,183$); best-fit 300, 500, 200 (free
+        $100,83,88,88,600$); worst-fit 600, 500, 388-remainder (free
+        $100,83,200,300,276$).
+  \item Which of those three final states can still satisfy a 417 KB request?
+        \emph{Answer:} only best-fit, because its 600 KB hole is untouched.
+  \item A 400 KB request arrives after the three placements. Is there any
+        placement order that succeeds for all four? \emph{Answer:} yes --- put
+        the 400 KB request first: it takes the 600 KB hole leaving 200 KB, then
+        417 takes 500, 212 takes 300, and 112 takes the 200 KB remainder.
+  \item 32-bit address, 4 KB pages, 4-byte page-table entries. Give the split,
+        the number of entries and the table size. \emph{Answer:} 20 bits page,
+        12 bits offset; $2^{20} = 1{,}048{,}576$ entries; 4 MiB.
+  \item Translate $A = \texttt{0x000A22F0}$ when page 162 maps to frame 27.
+        \emph{Answer:} $p = 162$, $d = \texttt{0x2F0}$, physical
+        $\texttt{0x1B2F0}$.
+  \item A 10{,}000-byte program runs with 4 KB pages, then with 512-byte pages.
+        Compare the internal fragmentation. \emph{Answer:} 3 pages at 4 KB waste
+        2288 B; 20 pages at 512 B waste $20 \times 512 - 10{,}000 = 240$ B. The
+        smaller page wastes less but multiplies the table by eight.
+\end{enumerate}
+
+\end{document}

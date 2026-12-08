@@ -1,0 +1,586 @@
+% =============================================================================
+% 23-disk-scheduling-raid-files.tex - Lecture 23:
+% Disk Scheduling Variants, RAID, and the File Concept
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit IV (5-lecture format). Covers syllabus lecture(s) 36--37.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. - Ch. 12 §12.4-12.7 (pp. 514-533) C-SCAN, LOOK, C-LOOK, disk
+%   management, RAID levels 0-6; Ch. 10 §10.1-10.2 (pp. 421-433) file concept,
+%   attributes, operations, access methods.
+%   Stallings, Operating Systems: Internals and Design Principles, 6th ed. -
+%   Ch. 11 §11.5-11.6 (pp. 507-523) disk scheduling and RAID; Ch. 12 §12.1-12.2
+%   (pp. 552-561) file management overview and file organisation/access.
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Unit-wide worked example 1: a 200-cylinder disk (0-199), request queue
+%   98, 183, 37, 122, 14, 124, 65, 67, head at cylinder 53. Lecture 22 served
+%   it with FCFS (640), SSTF (236) and SCAN (236); this deck adds C-SCAN,
+%   LOOK and C-LOOK and compares all six totals.
+% Unit-wide worked example 2: the file report.txt - 10,000 bytes on 4 KB blocks.
+%
+% Every head-movement and RAID-capacity number below is re-derived in place.
+%
+% Compile with: /compile-latex CS502/23-disk-scheduling-raid-files
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS502}
+
+\title{Disk Scheduling Variants, RAID, and the File Concept}
+\subtitle{Lecture 23 --- Unit IV, Lecture 4 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date{}
+
+\begin{document}
+
+\frame{\titlepage}
+
+% -----------------------------------------------------------------------------
+% OPENING
+% -----------------------------------------------------------------------------
+
+\begin{frame}{Three algorithms, two totals --- the same queue is still unserved}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{lc}
+    \toprule
+    \textbf{Algorithm (Lecture 22)} & \textbf{Total head movement (cylinders)} \\
+    \midrule
+    FCFS & 640 \\
+    SSTF & 236 \\
+    SCAN, serving toward cylinder 0 & 236 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.2em}
+  One queue, one arm, three orders. Today: the last three variants
+  (\key{C-SCAN}, \key{LOOK}, \key{C-LOOK}), then the disk built out of disks,
+  then the file those disks exist to hold.
+  \muted{\,Silberschatz et al., Ch.~12 \S12.4--12.7 (pp.~510--533).}
+\end{frame}
+
+\transitionslide{Every algorithm so far drove to the wall. Not one of the eight requests was waiting at the wall.}
+
+% =============================================================================
+% ACT 1 --- C-SCAN, LOOK, C-LOOK
+% =============================================================================
+\section{The Rest of the Elevator Family}
+
+\begin{frame}{C-SCAN treats the track as a circle and serves in one direction}
+  \centering
+  % Cylinder axis: x = 0.043 * cylinder, so 199 -> 8.557 cm. Bar y 0-0.40.
+  % Request markers at 14, 37, 65, 67, 98, 122, 124, 183; lanes at y -0.45,
+  % -1.10, -1.75; label texts sit 0.02 above their arrow.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=light-bg] (0,0) rectangle (8.557,0.40);
+    \foreach \x in {0.602,1.591,2.795,2.881,4.214,5.246,5.332,7.869} {
+      \fill[primary-blue] (\x,0.20) circle (1.5pt);
+    }
+    \node[anchor=south] at (2.279,0.62) {\dlabel{start 53}};
+    \draw[cs-flow] (2.279,0.60) -- (2.279,0.42);
+    \node[anchor=south] at (0.10,0.45) {\dlabel{\muted{0}}};
+    \node[anchor=south] at (8.46,0.45) {\dlabel{\muted{199}}};
+
+    \draw[cs-arrow] (2.279,-0.45) -- (0,-0.45);
+    \node[anchor=south] at (1.14,-0.47) {\dlabel{serve 37, 14}};
+    \draw[cs-arrow, dashed, draw=neutral] (0,-1.10) -- (8.557,-1.10);
+    \node[anchor=south] at (4.28,-1.12)
+      {\dlabel{return 0 $\rightarrow$ 199, no service}};
+    \draw[cs-arrow] (8.557,-1.75) -- (2.795,-1.75);
+    \node[anchor=south] at (5.68,-1.77) {\dlabel{serve 183 $\ldots$ 65}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  \raggedright
+  Cylinder 199 is treated as adjacent to 0, so the sweep direction never
+  reverses in service. The head flies back with the arm idle.
+  \muted{\,Silberschatz et al., Ch.~12 \S12.4, p.~514.}
+\end{frame}
+
+\begin{frame}{C-SCAN costs 386 cylinders, and 199 of them serve nobody}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{llr}
+    \toprule
+    \textbf{Leg} & \textbf{Arithmetic} & \textbf{Cylinders} \\
+    \midrule
+    $53 \rightarrow 0$, serving 37 and 14 & $16 + 23 + 14$ & 53 \\
+    $0 \rightarrow 199$, no service & --- & 199 \\
+    $199 \rightarrow 65$, serving six requests & $16 + 59 + 2 + 24 + 31 + 2$ & 134 \\
+    \midrule
+    \textbf{Total} & $53 + 199 + 134$ & \textbf{386} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.2em}
+  Half the cost is the empty return: 199 cylinders travelled to reach a queue
+  that was waiting ten cylinders away. SCAN spent 236 on the same work.
+  \muted{\,Silberschatz et al., Ch.~12 \S12.4, pp.~514--515.}
+\end{frame}
+
+\begin{frame}{LOOK turns at the last request instead of at the wall}
+  \centering
+  % Same axis scale as the C-SCAN figure. Two lanes at y -0.45 and -1.10;
+  % the note sits at y -1.30, anchored north.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=light-bg] (0,0) rectangle (8.557,0.40);
+    \foreach \x in {0.602,1.591,2.795,2.881,4.214,5.246,5.332,7.869} {
+      \fill[primary-blue] (\x,0.20) circle (1.5pt);
+    }
+    \node[anchor=south] at (2.279,0.62) {\dlabel{start 53}};
+    \draw[cs-flow] (2.279,0.60) -- (2.279,0.42);
+    \node[anchor=south] at (0.10,0.45) {\dlabel{\muted{0}}};
+    \node[anchor=south] at (8.46,0.45) {\dlabel{\muted{199}}};
+
+    \draw[cs-arrow] (2.279,-0.45) -- (0.602,-0.45);
+    \node[anchor=south] at (1.44,-0.47) {\dlabel{serve 37, 14}};
+    \draw[cs-arrow] (0.602,-1.10) -- (7.869,-1.10);
+    \node[anchor=south] at (4.24,-1.12) {\dlabel{serve 65 $\ldots$ 183}};
+    \node[anchor=north, text width=9.5cm] at (4.28,-1.35)
+      {\dlabel{\muted{turns at 14 and at 183 --- cylinders 0 and 199 are never
+      visited}}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  \raggedright
+  LOOK asks the only question that matters: is anything waiting out there?
+  Down 39, up 169, total \good{208} --- the cheapest of the six.
+\end{frame}
+
+\begin{frame}{C-LOOK flies back to the highest request, not to cylinder 199}
+  \centering
+  % Same axis. Lanes at y -0.45 (serve down), -1.10 (dashed return), -1.75.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=light-bg] (0,0) rectangle (8.557,0.40);
+    \foreach \x in {0.602,1.591,2.795,2.881,4.214,5.246,5.332,7.869} {
+      \fill[primary-blue] (\x,0.20) circle (1.5pt);
+    }
+    \node[anchor=south] at (2.279,0.62) {\dlabel{start 53}};
+    \draw[cs-flow] (2.279,0.60) -- (2.279,0.42);
+    \node[anchor=south] at (0.10,0.45) {\dlabel{\muted{0}}};
+    \node[anchor=south] at (8.46,0.45) {\dlabel{\muted{199}}};
+
+    \draw[cs-arrow] (2.279,-0.45) -- (0.602,-0.45);
+    \node[anchor=south] at (1.44,-0.47) {\dlabel{serve 37, 14}};
+    \draw[cs-arrow, dashed, draw=neutral] (0.602,-1.10) -- (7.869,-1.10);
+    \node[anchor=south] at (4.24,-1.12) {\dlabel{return to 183: 169}};
+    \draw[cs-arrow] (7.869,-1.75) -- (2.795,-1.75);
+    \node[anchor=south] at (5.33,-1.77) {\dlabel{serve 183 $\ldots$ 65}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  \raggedright
+  Two fixes in one algorithm: turn at the last request \emph{and} keep serving
+  in one direction. $39 + 169 + 118 = \good{326}$ cylinders, 60 fewer than
+  C-SCAN.
+\end{frame}
+
+\begin{frame}{On this queue LOOK wins and C-SCAN finishes last}
+  \centering
+  % Bar scale 0.0119 cm per cylinder (640 -> 7.6 cm). Rows 0.65 apart.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \foreach \lab/\v/\len/\y in {%
+      FCFS/640/7.600/3.25,
+      SSTF/236/2.803/2.60,
+      SCAN/236/2.803/1.95,
+      LOOK/208/2.470/1.30,
+      C-SCAN/386/4.584/0.65,
+      C-LOOK/326/3.871/0.00} {
+      \node[anchor=east] at (-0.15,\y+0.20) {\dlabel{\lab}};
+      \draw[cs-bar, fill=light-bg, minimum height=0pt]
+        (0,\y) rectangle (\len,\y+0.40);
+      \node[anchor=west] at (\len+0.10,\y+0.20) {\dlabel{\v}};
+    }
+    \draw[cs-bar, fill=positive!20] (0,1.30) rectangle (2.470,1.70);
+    \node[anchor=west] at (2.570,1.50) {\dlabel{\good{208}}};
+    \draw[cs-bar, fill=negative!12] (0,0.65) rectangle (4.584,1.05);
+    \node[anchor=west] at (4.684,0.85) {\dlabel{\bad{386}}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  \raggedright
+  Total head movement on the same eight requests, in cylinders. Distance is
+  the cost we can measure --- and not the only property worth buying.
+\end{frame}
+
+\begin{frame}{LOOK's saving is exactly twice the empty travel to the edge}
+  \centering
+  % Axis on the same 0-199 scale as the trace figures: x = 0.043 * cylinder.
+  % Filled dots = the eight requests; hollow circles = the two edges (empty).
+  % Gold double arrows span [183, 199] at y 0.55 and [0, 14] at y -0.55.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-arrow] (-0.15,0) -- (8.75,0);
+    \foreach \x in {0.602,1.591,2.795,2.881,4.214,5.246,5.332,7.869} {
+      \fill[primary-blue] (\x,0) circle (1.5pt);
+    }
+    \draw[negative, thick, fill=white] (0,0) circle (1.9pt);
+    \draw[negative, thick, fill=white] (8.557,0) circle (1.9pt);
+    \node[anchor=north] at (0,-0.10) {\dlabel{0}};
+    \node[anchor=north] at (8.557,-0.10) {\dlabel{199}};
+    \node[anchor=south] at (4.28,0.12) {\dlabel{\muted{the eight requests}}};
+
+    \draw[{Latex[length=1.6mm]}-{Latex[length=1.6mm]}, thick, primary-gold]
+      (7.869,0.55) -- (8.557,0.55);
+    \node[anchor=east] at (7.75,0.55) {\dlabel{\bad{2 $\times$ 16 = 32}}};
+    \draw[{Latex[length=1.6mm]}-{Latex[length=1.6mm]}, thick, primary-gold]
+      (0,-0.55) -- (0.602,-0.55);
+    \node[anchor=west] at (0.72,-0.55) {\dlabel{\bad{2 $\times$ 14 = 28}}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  \raggedright
+  \small
+  Neither edge holds a request, so every cylinder travelled to reach one is
+  travelled twice for nothing: \\[0.15em]
+  $\text{SCAN} - \text{LOOK} = 236 - 208 = 28 = 2 \times 14$ \\[0.15em]
+  $\text{C-SCAN} - \text{C-LOOK} = 386 - 326 = 60 = 2 \times 14 + 2 \times 16$
+\end{frame}
+
+\begin{frame}{Socratic Check: why would anyone pay 178 extra cylinders?}
+  \begin{block}{Question}
+    Your server's queue looks like this one: six requests above the head, two
+    below. C-SCAN costs 386 against LOOK's 208. Name a property of the workload
+    that still makes C-SCAN the right choice.
+  \end{block}
+  \vspace{0.2em}
+  \begin{itemize}
+    \item Hint: what happens to a request that arrives \emph{just after} the
+      head has passed its cylinder?
+  \end{itemize}
+  Commit to an answer before the next frame.
+\end{frame}
+
+\begin{frame}{C-SCAN buys a wait that depends on position, not arrival time}
+  \small
+  Under SCAN or LOOK, a request just behind the head waits for the sweep to
+  return: $199 + 183 = 382$ cylinders here, against a handful for one just
+  ahead. C-SCAN revisits every cylinder on a fixed period, so latency depends
+  only on position.
+  \begin{itemize}
+    \item On a busy disk that is worth 178 cylinders; on a light queue it is
+      waste. \muted{\,Silberschatz et al., p.~515.}
+  \end{itemize}
+\end{frame}
+
+\transitionslide{One disk has one arm and one failure mode. A server that needs more capacity and more reliability than one arm can give has to build a disk out of disks.}
+
+% =============================================================================
+% ACT 2 --- RAID
+% =============================================================================
+\section{RAID: Disks Built from Disks}
+
+\begin{frame}{A thousand disks fail every 100 hours, so redundancy is not optional}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{ccl}
+    \toprule
+    \textbf{Disks in array} & \textbf{Mean time to first failure} & \textbf{In familiar units} \\
+    \midrule
+    1 & $100{,}000$ h & 11.4 years \\
+    100 & $100{,}000/100 = 1{,}000$ h & 42 days \\
+    1{,}000 & $100{,}000/1{,}000 = 100$ h & 4.2 days \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.2em}
+  Capacity grows linearly with the number of spindles; reliability falls
+  linearly. A one-hour repair window in a 1,000-drive array leaves a
+  $999/100{,}000 \approx 1\%$ chance of a second failure before the first is
+  replaced.
+  \muted{\,Silberschatz et al., Ch.~12 \S12.7, p.~522; Stallings, Ch.~11
+  \S11.6, p.~514.}
+\end{frame}
+
+\begin{frame}{RAID 0 risks everything; RAID 1 mirrors; RAID 2 spends check bits}
+  \centering
+  % Rows at y 3.30 / 2.10 / 0.90; cells 0.92 x 0.62, step 0.96, start x 0.10.
+  % RAID 2 has 7 cells (4 data + 3 Hamming check), step 0.96 -> ends at 6.78.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=east] at (-0.15,3.61) {\dlabel{RAID 0}};
+    \foreach \i/\l in {0/A,1/B,2/C,3/D,4/E,5/F} {
+      \draw[cs-bar, fill=light-bg] (0.10+\i*0.96,3.30) rectangle ++(0.92,0.62);
+      \node at (0.56+\i*0.96,3.61) {\dlabel{\l}};
+    }
+    \node[anchor=west] at (7.02,3.61) {\dlabel{striped, 0 redundant}};
+
+    \node[anchor=east] at (-0.15,2.41) {\dlabel{RAID 1}};
+    \foreach \i/\l/\f in {0/A/light-bg,1/A'/primary-blue!12,2/B/light-bg,
+                          3/B'/primary-blue!12,4/C/light-bg,5/C'/primary-blue!12} {
+      \draw[cs-bar, fill=\f] (0.10+\i*0.96,2.10) rectangle ++(0.92,0.62);
+      \node at (0.56+\i*0.96,2.41) {\dlabel{\l}};
+    }
+    \node[anchor=west] at (7.02,2.41) {\dlabel{every block written twice}};
+
+    \node[anchor=east] at (-0.15,1.21) {\dlabel{RAID 2}};
+    \foreach \i/\l/\f in {0/$d_0$/light-bg,1/$d_1$/light-bg,2/$d_2$/light-bg,
+                          3/$d_3$/light-bg,4/$c_0$/positive!15,
+                          5/$c_1$/positive!15,6/$c_2$/positive!15} {
+      \draw[cs-bar, fill=\f] (0.10+\i*0.96,0.90) rectangle ++(0.92,0.62);
+      \node at (0.56+\i*0.96,1.21) {\dlabel{\l}};
+    }
+    \node[anchor=west] at (7.02,1.21) {\dlabel{Hamming check bits}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  \raggedright
+  \small
+  One lost disk destroys RAID 0. RAID 1 survives by writing each block twice:
+  half the capacity buys the right to lose a spindle. RAID 2 stripes bits and
+  stores $k$ check bits for $m$ data bits with $m + k + 1 \le 2^k$.
+\end{frame}
+
+\begin{frame}{Parity replaces the mirror and costs one disk, not half the array}
+  \centering
+  % Four rows at y 2.85 / 1.97 / 1.09 / 0.21; cells 0.90 x 0.58, step 0.96.
+  % Data cells light-bg, parity cells primary-gold!25, Q cell positive!15.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=east] at (-0.15,3.14) {\dlabel{RAID 3}};
+    \foreach \i/\l/\f in {0/$b_0$/light-bg,1/$b_1$/light-bg,2/$b_2$/light-bg,
+                          3/$b_3$/light-bg,4/$b_4$/light-bg,
+                          5/$P_0$/primary-gold!25} {
+      \draw[cs-bar, fill=\f] (0.10+\i*0.96,2.85) rectangle ++(0.90,0.58);
+      \node at (0.55+\i*0.96,3.14) {\dlabel{\l}};
+    }
+    \node[anchor=west] at (6.10,3.14) {\dlabel{byte stripes, 1 parity disk}};
+
+    \node[anchor=east] at (-0.15,2.26) {\dlabel{RAID 4}};
+    \foreach \i/\l/\f in {0/$B_0$/light-bg,1/$B_1$/light-bg,2/$B_2$/light-bg,
+                          3/$B_3$/light-bg,4/$B_4$/light-bg,
+                          5/$P_0$/primary-gold!25} {
+      \draw[cs-bar, fill=\f] (0.10+\i*0.96,1.97) rectangle ++(0.90,0.58);
+      \node at (0.55+\i*0.96,2.26) {\dlabel{\l}};
+    }
+    \node[anchor=west] at (6.10,2.26) {\dlabel{block stripes, parity bottleneck}};
+
+    \node[anchor=east] at (-0.15,1.38) {\dlabel{RAID 5}};
+    \foreach \i/\l/\f in {0/$B_0$/light-bg,1/$B_1$/light-bg,2/$B_2$/light-bg,
+                          3/$B_3$/light-bg,4/$P_0$/primary-gold!25,
+                          5/$B_4$/light-bg} {
+      \draw[cs-bar, fill=\f] (0.10+\i*0.96,1.09) rectangle ++(0.90,0.58);
+      \node at (0.55+\i*0.96,1.38) {\dlabel{\l}};
+    }
+    \node[anchor=west] at (6.10,1.38) {\dlabel{parity rotates per stripe}};
+
+    \node[anchor=east] at (-0.15,0.50) {\dlabel{RAID 6}};
+    \foreach \i/\l/\f in {0/$B_0$/light-bg,1/$B_1$/light-bg,2/$B_2$/light-bg,
+                          3/$B_3$/light-bg,4/$P_0$/primary-gold!25,
+                          5/$Q_0$/positive!15} {
+      \draw[cs-bar, fill=\f] (0.10+\i*0.96,0.21) rectangle ++(0.90,0.58);
+      \node at (0.55+\i*0.96,0.50) {\dlabel{\l}};
+    }
+    \node[anchor=west] at (6.10,0.50) {\dlabel{two independent parities}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  \raggedright
+  \small
+  Each parity block is the XOR of its stripe, so any one missing block is
+  rebuilt from the survivors. RAID 5 spreads parity across all disks, which
+  removes RAID 4's single hot disk; RAID 6 adds $Q$ and survives two failures.
+\end{frame}
+
+\begin{frame}{Six 1 TB drives yield 6, 3, 5 or 4 TB --- parity costs 4 to 6 I/Os}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.05}
+  \begin{tabular}{llccl}
+    \toprule
+    \textbf{Level} & \textbf{Usable ($6 \times 1$ TB)} & \textbf{Faults} &
+    \textbf{Write I/Os} & \textbf{Why} \\
+    \midrule
+    0 & 6 TB (100\%) & 0 & 1 & no redundancy \\
+    1 & 3 TB (50\%) & 1 & 2 & every block twice \\
+    2 & 3 TB (3 + 3 check) & 1 & 6 & all disks in lockstep \\
+    3 & 5 TB (83\%) & 1 & 6 & byte stripes, one request \\
+    4 & 5 TB (83\%) & 1 & 4 & parity disk is a bottleneck \\
+    5 & 5 TB (83\%) & 1 & 4 & parity spread over stripes \\
+    6 & 4 TB (67\%) & 2 & 6 & two parities to update \\
+    1+0 / 0+1 & 3 TB (50\%) & 1 & 2 & mirror of stripes \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.2em}
+  Every level that survives a failure gives up capacity: half the array at
+  RAID 1, one disk at 3--5, two at 6. RAID 1+0 mirrors first and stripes
+  second, so a rebuild reads one partner rather than a whole stripe.
+  \muted{\,Silberschatz et al., Ch.~12 \S12.7, pp.~522--531.}
+\end{frame}
+
+\transitionslide{The array is big, fast and survives a dead spindle. None of that stores a single byte until there is a name to reach for.}
+
+% =============================================================================
+% ACT 3 --- THE FILE
+% =============================================================================
+\section{The File: Concept and Access}
+
+\begin{frame}{A file is named bytes plus metadata that lives outside it}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Attribute} & \textbf{For \texttt{report.txt}} & \textbf{Kept in} \\
+    \midrule
+    Name & \texttt{report.txt} & directory entry \\
+    Identifier & inode 4172 & inode \\
+    Type & text & inode \\
+    Location & blocks 88, 91, 104 & inode \\
+    Size & 10,000 bytes & inode \\
+    Protection & \texttt{rw-r--r--} & inode \\
+    Times / owner & created, modified, uid 1000 & inode \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.2em}
+  The file is a contiguous \emph{logical} address space --- byte 0 to byte
+  9,999 --- mapped onto physical blocks. None of the attributes above is inside
+  the file; the kernel holds them beside it.
+  \muted{\,Silberschatz et al., Ch.~10 \S10.1, pp.~421--425.}
+\end{frame}
+
+\begin{frame}{open() pays the path lookup once so every read() can skip it}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Table} & \textbf{Entry} & \textbf{Holds} \\
+    \midrule
+    system-wide & entry 3 & inode 4172, open count 2 \\
+    per-process & \texttt{P1}: fd 4 & $\rightarrow$ entry 3, position 0 \\
+    per-process & \texttt{P2}: fd 7 & $\rightarrow$ entry 3, position 9,000 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.2em}
+  Seven operations: create, open, read, write, reposition, delete, truncate.
+  \texttt{open()} resolves the path, checks rights and installs one shared
+  entry; each descriptor then carries its own file position, so two processes
+  read the same file at different offsets.
+  \muted{\,Silberschatz et al., Ch.~10 \S10.1, pp.~425--430.}
+\end{frame}
+
+\begin{frame}{Sequential, direct and indexed reach byte 9,000 three ways}
+  \centering
+  % Three rows: sequential y 3.10, direct y 1.80, indexed y 0.35. Cells
+  % 0.80 x 0.55, step 0.86, start x 0.10; labels anchored east at x -0.15.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=east] at (-0.15,3.37) {\dlabel{sequential}};
+    \foreach \i/\l in {0/0,1/1,2/2,3/3} {
+      \draw[cs-bar, fill=light-bg] (0.10+\i*0.86,3.10) rectangle ++(0.80,0.55);
+      \node at (0.50+\i*0.86,3.37) {\dlabel{\l}};
+    }
+    \foreach \i in {0,1,2} {
+      \draw[cs-arrow] (0.90+\i*0.86,3.37) -- (0.94+\i*0.86,3.37);
+    }
+    \node[anchor=west] at (3.75,3.37) {\dlabel{read next, then next}};
+
+    \node[anchor=east] at (-0.15,2.07) {\dlabel{direct}};
+    \foreach \i/\l/\f in {0/0/light-bg,1/1/light-bg,2/2/primary-gold!18,3/3/light-bg} {
+      \draw[cs-bar, fill=\f] (0.10+\i*0.86,1.80) rectangle ++(0.80,0.55);
+      \node at (0.50+\i*0.86,2.07) {\dlabel{\l}};
+    }
+    \node[cs-callout] at (1.96,2.72) {\dlabel{seek to block 2}};
+    \draw[cs-flow] (1.96,2.48) -- (1.96,2.38);
+    \node[anchor=west] at (3.75,2.07) {\dlabel{compute the block, one seek}};
+
+    \node[anchor=east] at (-0.15,0.62) {\dlabel{indexed}};
+    \draw[cs-bar, fill=primary-gold!18] (0.10,0.35) rectangle ++(0.90,0.55);
+    \node at (0.55,0.62) {\dlabel{index}};
+    \foreach \i/\l in {0/0,1/1,2/2} {
+      \draw[cs-bar, fill=light-bg] (2.30+\i*0.86,0.35) rectangle ++(0.80,0.55);
+      \node at (2.70+\i*0.86,0.62) {\dlabel{\l}};
+    }
+    \draw[cs-flow] (0.55,0.35) -- (0.55,0.05) -- (4.42,0.05) -- (4.42,0.35);
+    \node[anchor=west] at (4.95,0.62) {\dlabel{one pointer, no scan}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  \raggedright
+  \small
+  Sequential never seeks and suits logs, streams and tape. Direct turns a byte
+  offset into a block number. Indexed keeps pointers so a search jumps straight
+  to the block that holds the record.
+\end{frame}
+
+\begin{frame}{report.txt is 3 blocks, and byte 9,000 sits at block 2 offset 808}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{llc}
+    \toprule
+    \textbf{Method} & \textbf{Arithmetic} & \textbf{Disk reads} \\
+    \midrule
+    Storage & $\lceil 10{,}000 / 4{,}096 \rceil = 3$ blocks
+      (4,096 + 4,096 + 1,808) & --- \\
+    Sequential, whole file & blocks 0, 1, 2 in order & 3 \\
+    Direct, byte 9,000 & block $\lfloor 9{,}000/4{,}096 \rfloor = 2$,
+      offset $9{,}000 - 8{,}192 = 808$ & 1 \\
+    Indexed, byte 9,000 & 1 index block ($4{,}096/4 = 1{,}024$ pointers),
+      then block 2 & 2 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.2em}
+  Same file, three bills. The index block holds 1,024 pointers but this file
+  needs three, so one whole 4 KB block is spent to save a scan.
+  \muted{\,Silberschatz et al., Ch.~10 \S10.2, pp.~430--433.}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% CLOSE
+% -----------------------------------------------------------------------------
+
+\begin{frame}{Takeaways}
+  \small
+  \begin{itemize}
+    \item \key{LOOK} turns at the last request; \key{C-SCAN} wraps the track;
+      \key{C-LOOK} does both.
+    \item Totals: FCFS 640, SSTF 236, SCAN 236, LOOK 208, C-LOOK 326, C-SCAN
+      386. LOOK wins distance, C-SCAN wins predictable wait.
+    \item LOOK saves twice the empty edge travel: $2 \times 14 = 28$.
+    \item \key{RAID} trades capacity for availability: 6, 3, 5, 4 TB from six
+      1 TB drives.
+    \item A \key{file} is named bytes plus metadata; access methods differ in
+      blocks read.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Next, and the reading behind every number above}
+  \small
+  \begin{itemize}
+    \item Lecture 24: directories, mounting, sharing and protection, then the
+      inode that places \texttt{report.txt}'s three blocks.
+    \item Still open: how does the kernel get from
+      \texttt{/home/student/report.txt} to inode 4172?
+    \item Reading: Silberschatz Ch.~10 \S10.3--10.6, Ch.~11 \S11.1--11.4;
+      Stallings Ch.~12 \S12.3--12.9.
+  \end{itemize}
+  \vspace{0.2em}
+  \footnotesize
+  \muted{This deck: Silberschatz 8e Ch.~12 \S12.4--12.7 (pp.~514--533),
+  RAID p.~522; Ch.~10 \S10.1--10.2 (pp.~421--433).
+  \cite{SilberschatzOSC_operating_system_concepts,StallingsOS_internals_design_principles}}
+\end{frame}
+
+\begin{frame}{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

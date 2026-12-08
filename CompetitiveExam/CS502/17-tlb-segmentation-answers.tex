@@ -1,0 +1,86 @@
+% =============================================================================
+% CompetitiveExam/CS502/17-tlb-segmentation-answers.tex
+% Answer Key --- Competitive Exam Practice 17
+%   TLB, Page-Table Structures, and Segmentation
+%
+% ANSWER KEY. All questions are Original (GATE-pattern).
+% Provenance: ALL questions are Original (GATE-pattern). No item is attributed
+% to a past GATE paper and no year/question number is claimed.
+% Source of truth: Slides/CS502/17-tlb-segmentation.tex and
+% Notes/CS502/17-tlb-segmentation-notes.tex.
+%
+% Compile with: cd CompetitiveExam/CS502 &&
+%   TEXINPUTS=../../Preambles; xelatex -interaction=nonstopmode 17-tlb-segmentation-answers.tex (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS502}
+\renewcommand{\thesection}{17.\arabic{section}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Answer Key --- Competitive Exam Practice 17: TLB, Page-Table Structures,
+  and Segmentation\\ \large GATE (Computer Science) Pattern}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Unless stated otherwise, $t_{\mathrm{TLB}} = 10$ ns,
+$t_{\mathrm{mem}} = 100$ ns, pages are 4 KB, and page-table entries are 4 bytes.
+Recall $\mathrm{EAT} = \alpha(t_{\mathrm{TLB}} + t_{\mathrm{mem}})
++ (1-\alpha)(t_{\mathrm{TLB}} + 2t_{\mathrm{mem}})$, so
+$\mathrm{EAT} = 110 + 100(1-\alpha)$ ns here.
+
+\begin{enumerate}
+\item[\textbf{Q1}] \textbf{(B).} An associative (content-addressed) search
+matches the page number against every entry at once, so a hit costs one fast
+comparison instead of an indexed memory read. Associative memory is in fact
+\emph{more} expensive per bit, which is why the TLB is small.
+
+\item[\textbf{Q2}] \textbf{130.} Hit $= 10 + 100 = 110$ ns; miss
+$= 10 + 200 = 210$ ns; EAT $= 0.80(110) + 0.20(210) = 88 + 42 = 130$ ns.
+
+\item[\textbf{Q3}] \textbf{0.90.} From $110 + 100(1-\alpha) = 120$ we get
+$100(1-\alpha) = 10$, so $1-\alpha = 0.10$ and $\alpha = 0.90$. Check:
+$0.90(110) + 0.10(210) = 99 + 21 = 120$ ns.
+
+\item[\textbf{Q4}] \textbf{(A).} A page number identifies a page inside one
+address space only. Keeping the old process's entries would let P2 match P1's
+entry and read the wrong frame, so the hardware either flushes the TLB or
+compares an address-space identifier (ASID) tag as well.
+
+\item[\textbf{Q5}] \textbf{4,096.} A 32-bit space with 4 KB pages has
+$2^{32}/2^{12} = 2^{20} = 1{,}048{,}576$ pages; at 4 bytes per entry,
+$2^{20} \times 4 = 2^{22}$ B $= 4$ MB $= 4{,}096$ KB (one 4 MB contiguous
+block per process).
+
+\item[\textbf{Q6}] \textbf{8.} The page number is 16 bits, split $8+8$, so each
+inner table covers $2^{8} = 256$ pages $= 256 \times 4$ KB $= 1$ MB. An 8 MB
+working set is 2,048 pages, and $2{,}048/256 = 8$ inner tables (plus the 1 KB
+directory).
+
+\item[\textbf{Q7}] \textbf{(C).} The limit is a length, not the address of the
+last byte, so the test is $d < \text{limit}$. With $d = \text{0x08000}$ and limit
+$= \text{0x08000}$ the test fails and the hardware traps before adding the base.
+It is a segmentation fault, not a page fault: no page-table entry is consulted.
+
+\item[\textbf{Q8}] \textbf{(B).} Each segment owns a page table. The segment
+entry gives that table's base (and the segment's limit), and the offset is then
+split by the paging hardware into a page number and a page offset.
+
+\item[\textbf{Q9}] \textbf{(C).} Directory read, inner-table read, then the data
+read --- three memory accesses, against two for a flat table. The TLB exists
+precisely to hide this extra level.
+
+\item[\textbf{Q10}] \textbf{110.} At $\alpha = 1$,
+$\mathrm{EAT} = t_{\mathrm{TLB}} + t_{\mathrm{mem}} = 10 + 100 = 110$ ns. The
+TLB search is paid on every reference, hit or miss, so it cannot be removed by
+improving the hit ratio.
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,535 @@
+% =============================================================================
+% 17-tlb-segmentation.tex - Lecture 17:
+% TLB, Page-Table Structures, and Segmentation
+%
+% Course: Operating Systems (PCC CS-502)
+% Unit III (5-lecture format). Covers syllabus lecture(s) 24--25.
+%
+% Anchor reading: Silberschatz, Galvin & Gagne, Operating System Concepts,
+%   8th ed. - Ch. 8 §8.4-8.5 (pp. 333-342) TLB, EAT, page-table structures;
+%   §8.6-8.7 (pp. 342-349) segmentation and the Intel Pentium example.
+%   Stallings, Operating Systems: Internals and Design Principles, 6th ed. -
+%   Ch. 8 §8.1 (p. 346; TLB p. 356) and Ch. 7 §7.4 (p. 330).
+%   Page-verified via master_supporting_docs/CS502/supporting_books/*/index.md.
+%
+% Unit-wide worked example: a 256 MB machine, 4 KB pages, one process address
+% space of 256 MB -> 28-bit logical address (16-bit page number, 12-bit offset).
+%
+% Compile with: /compile-latex CS502/17-tlb-segmentation
+% =============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+\input{header}
+\coursecode{CS502}
+
+\title{TLB, Page-Table Structures, and Segmentation}
+\subtitle{Lecture 17 --- Unit III, Lecture 3 of 5}
+\author[Dr. Auqib Hamid Lone]{%
+  \textbf{Dr. Auqib Hamid Lone}\\
+  \small Assistant Professor in Computer Science \& Engineering
+}
+\institute[GCET Ganderbal]{%
+  \small\textbf{PCC CS-502: Operating Systems}\\[0.3em]
+  Department of Computer Science \& Engineering\\
+  Government College of Engineering \& Technology (GCET), Ganderbal
+}
+\date{}
+
+\begin{document}
+
+\frame{\titlepage}
+
+\begin{frame}{Paging was correct --- and it doubled the cost of memory}
+  \begin{block}{Recap: what Lecture 16 bought and charged}
+    Paging removed external fragmentation: any free frame will do. The price is
+    a \key{page-table} lookup on every reference.
+  \end{block}
+  \begin{itemize}
+    \item Two memory accesses per reference: \bad{200 ns} at 100 ns each.
+    \item Today: make the lookup fast, shrink the table, then meet
+      \key{segmentation}.
+  \end{itemize}
+  \vspace{0.15cm}
+  \muted{Thread: 256 MB machine, 4 KB pages, 65,536 frames (Lecture 16).}
+\end{frame}
+
+\begin{frame}{Roadmap: from a cache of translations to two translations in series}
+  \begin{enumerate}
+    \item \key{TLB}: a small associative cache of page-table entries.
+    \item \key{EAT}: turning a hit ratio into nanoseconds.
+    \item Page-table structures: flat, two-level, hashed, inverted.
+    \item \key{Segmentation}: base and limit, checked in hardware.
+    \item Segmentation with paging: the Intel Pentium two-step walk.
+  \end{enumerate}
+  \muted{Silberschatz et al., Ch.~8 \S8.4--8.7 (pp.~333--349);
+  Stallings, Ch.~8 \S8.1 and Ch.~7 \S7.4.}
+\end{frame}
+
+\transitionslide{Every instruction now pays a table read before it touches data. A 2$\times$ slowdown is not a detail to hide --- it is the problem to solve.}
+
+% =============================================================================
+% ACT 1 --- THE TLB
+% =============================================================================
+\section{The Translation Lookaside Buffer}
+
+\begin{frame}{The TLB makes the table read a cache hit}
+  \centering
+  % Coordinate map (cm): logical bar x 0-3.6 y 3.1-3.7; TLB box 4.4-7.0
+  % y 2.8-4.0; physical bar 8.6-12.2 y 3.1-3.7; page table 4.4-7.0 y 1.0-2.2.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=light-bg] (0,3.1) rectangle (2.2,3.7);
+    \draw[cs-bar, fill=white]   (2.2,3.1) rectangle (3.6,3.7);
+    \node at (1.1,3.4) {\dlabel{$p$}};
+    \node at (2.9,3.4) {\dlabel{$d$}};
+    \node[anchor=south] at (1.8,3.75) {\dlabel{logical address}};
+    \node[cs-node, minimum width=2.6cm, minimum height=1.2cm] (tlb) at (5.7,3.4)
+      {\dlabel{TLB}\\ \dlabel{associative}};
+    \draw[cs-arrow] (3.6,3.4) -- (4.4,3.4);
+    \draw[cs-bar, fill=light-bg] (8.6,3.1) rectangle (11.0,3.7);
+    \draw[cs-bar, fill=white]   (11.0,3.1) rectangle (12.2,3.7);
+    \node at (9.8,3.4) {\dlabel{$f$}};
+    \node at (11.6,3.4) {\dlabel{$d$}};
+    \node[anchor=south] at (10.3,3.75) {\dlabel{physical address}};
+    \draw[cs-flow] (7.0,3.4) -- (8.6,3.4);
+    \node[anchor=south] at (7.8,3.45) {\dlabel{hit}};
+    \node[cs-node, minimum width=2.6cm, minimum height=1.2cm] (pt) at (5.7,1.6)
+      {\dlabel{page table}\\ \dlabel{in memory}};
+    \draw[cs-arrow, dashed] (5.7,2.8) -- (5.7,2.2);
+    \node[anchor=west] at (5.85,2.5) {\dlabel{miss}};
+    \draw[cs-arrow] (7.0,1.6) -- (9.7,1.6) -- (9.7,3.1);
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  The TLB holds recent $p \to f$ pairs in special hardware that is searched by
+  content, not by index. Only \key{32--1,024 entries} fit --- small is why it is fast.
+  \muted{\,Silberschatz et al., Ch.~8 \S8.4, p.~333; Stallings, Ch.~8 \S8.1, p.~356.}
+\end{frame}
+
+\begin{frame}{A hit costs one memory access; a miss costs two}
+  \centering
+  % Two schematic cost ladders. Widths are schematic, not to scale.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=east] at (-0.15,1.48) {\dlabel{hit}};
+    \draw[cs-bar, fill=primary-gold!20] (0,1.2) rectangle (1.6,1.75);
+    \node at (0.8,1.475) {\dlabel{TLB}};
+    \draw[cs-bar, fill=light-bg] (1.6,1.2) rectangle (6.4,1.75);
+    \node at (4.0,1.475) {\dlabel{data access (100 ns)}};
+    \node[anchor=west] at (6.6,1.475) {\dlabel{110 ns}};
+
+    \node[anchor=east] at (-0.15,0.28) {\dlabel{miss}};
+    \draw[cs-bar, fill=primary-gold!20] (0,0.0) rectangle (1.6,0.55);
+    \node at (0.8,0.275) {\dlabel{TLB}};
+    \draw[cs-bar, fill=light-bg] (1.6,0.0) rectangle (4.6,0.55);
+    \node at (3.1,0.275) {\dlabel{page table (100 ns)}};
+    \draw[cs-bar, fill=light-bg] (4.6,0.0) rectangle (7.6,0.55);
+    \node at (6.1,0.275) {\dlabel{data (100 ns)}};
+    \node[anchor=west] at (7.8,0.275) {\dlabel{210 ns}};
+  \end{tikzpicture}
+
+  \vspace{0.4em}
+  A miss is not a fault: the translation is still correct, we simply paid for
+  the table read we were already paying before. The TLB search adds 10 ns to
+  \emph{both} paths.
+\end{frame}
+
+\begin{frame}{Worked Example: at a 0.90 hit ratio, EAT is 120 ns}
+  \small
+  Let $t_{\mathrm{TLB}} = 10$ ns, $t_{\mathrm{mem}} = 100$ ns, hit ratio
+  $\alpha = 0.90$.
+  \begin{align*}
+    \mathrm{EAT} &= \alpha\,(t_{\mathrm{TLB}} + t_{\mathrm{mem}})
+                  + (1-\alpha)\,(t_{\mathrm{TLB}} + 2\,t_{\mathrm{mem}}) \\
+                 &= 0.90(110) + 0.10(210) = 99 + 21 = \good{120\ \mathrm{ns}}
+  \end{align*}
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{lcccccc}
+    \toprule
+    $\alpha$ & 0 & 0.50 & 0.80 & 0.90 & 0.99 & 1.00 \\
+    \midrule
+    EAT (ns) & 210 & 160 & 130 & 120 & 111 & 110 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item \good{1.67$\times$} faster than 200 ns; a perfect TLB still pays
+      110 ns.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~8 \S8.4, pp.~333--335.}
+\end{frame}
+
+\begin{frame}{A context switch must not hand one process another's frames}
+  \centering
+  % Two panels: flush (left, x 0-5.2) vs ASID (right, x 7.0-12.2);
+  % entry rows at y 3.25/2.92; cost callouts at y 1.5.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[anchor=south] at (2.6,3.7) {\dlabel{flush on every switch}};
+    \draw[cs-bar, fill=light-bg] (0,2.8) rectangle (5.2,3.6);
+    \node[anchor=west] at (0.2,3.25) {\dlabel{\muted{p = 0A3 $\to$ f = 1F}}};
+    \node[anchor=west] at (0.2,2.92) {\dlabel{\muted{p = 0A4 $\to$ f = 20}}};
+    \node[anchor=west] at (4.55,3.25) {\dlabel{\bad{\textbf{x}}}};
+    \node[anchor=west] at (4.55,2.92) {\dlabel{\bad{\textbf{x}}}};
+    \node[anchor=north] at (2.6,2.7) {\dlabel{\bad{all entries invalid}}};
+
+    \node[anchor=south] at (9.6,3.7) {\dlabel{tag each entry with an ASID}};
+    \draw[cs-bar, fill=light-bg] (7.0,2.8) rectangle (12.2,3.6);
+    \node[anchor=west] at (7.2,3.25) {\dlabel{ASID 1\; p = 0A3 $\to$ f = 1F}};
+    \node[anchor=west] at (7.2,2.92) {\dlabel{ASID 2\; p = 0A3 $\to$ f = 07}};
+    \node[anchor=north] at (9.6,2.7) {\dlabel{\good{same $p$, two processes}}};
+
+    \node[cs-callout, text width=4.6cm] at (2.6,1.5)
+      {\dlabel{cost: every switch starts cold}};
+    \node[cs-callout, text width=4.6cm] at (9.6,1.5)
+      {\dlabel{cost: a wider tag, fewer entries}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  Flushing is always correct and always expensive. An \key{ASID} keeps both
+  processes' entries live; the CPU compares the tag before believing a hit.
+  \muted{\,Silberschatz et al., Ch.~8 \S8.4, p.~335.}
+\end{frame}
+
+\begin{frame}{Socratic Check 1: which machine is faster?}
+  \begin{block}{Question}
+    Machine A: $t_{\mathrm{TLB}} = 20$ ns, $\alpha = 0.98$. Machine B:
+    $t_{\mathrm{TLB}} = 10$ ns, $\alpha = 0.90$. Both: $t_{\mathrm{mem}} = 100$ ns.
+    Which has the lower EAT?
+  \end{block}
+  \vspace{0.15cm}
+  \begin{align*}
+    \text{A:}\quad 0.98(120) + 0.02(220) &= \bad{122\ \mathrm{ns}} \\
+    \text{B:}\quad 0.90(110) + 0.10(210) &= \good{120\ \mathrm{ns}}
+  \end{align*}
+  \begin{itemize}
+    \item B wins with the \emph{worse} hit ratio: the search is paid on every
+      reference.
+  \end{itemize}
+\end{frame}
+
+\transitionslide{A 10\% miss rate is cheap. The table itself is not: 256 KB per process. Ten processes and 2.5 MB of memory is gone before a single byte of data is stored.}
+
+% =============================================================================
+% ACT 2 --- PAGE-TABLE STRUCTURES
+% =============================================================================
+\section{Page-Table Structures}
+
+\begin{frame}{A flat table for 256 MB is 256 KB of contiguous memory}
+  \centering
+  % Address bar x 0-7 y 2.7-3.3; table box 0.4-4.2 y 0.4-2.2; callout 4.9-9.4.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=light-bg] (0,2.7) rectangle (4.6,3.3);
+    \draw[cs-bar, fill=white]   (4.6,2.7) rectangle (7.0,3.3);
+    \node at (2.3,3.0) {\dlabel{$p$: 16 bits}};
+    \node at (5.8,3.0) {\dlabel{$d$: 12 bits}};
+    \node[anchor=south] at (3.5,3.35) {\dlabel{28-bit logical address}};
+    \draw[cs-arrow] (2.3,2.7) -- (2.3,2.2);
+    \draw[cs-bar, fill=light-bg] (0.4,0.4) rectangle (4.2,2.2);
+    \node[anchor=west] at (0.55,1.95) {\dlabel{entry 0}};
+    \node[anchor=west] at (0.55,1.55) {\dlabel{entry 1}};
+    \node[anchor=west] at (0.55,1.15) {\dlabel{entry 2}};
+    \node[anchor=west] at (0.55,0.7)  {\dlabel{$\vdots$}};
+    \node[anchor=east] at (4.05,0.7)  {\dlabel{entry 65,535}};
+    \node[cs-callout, text width=4.6cm] at (7.3,1.4)
+      {\dlabel{one contiguous 256 KB block, per process}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  \begin{itemize}
+    \item $2^{16}$ pages $\times$ 4 B $= 262{,}144$ B $= 256$ KB, i.e.\
+      \key{64 frames} of the machine's 65,536.
+    \item Contiguous, and paid in full whether the process uses the pages or not.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Two levels pay only for the subtables a process touches}
+  \centering
+  % Directory 0.4-3.6 y 3.0-4.0; inner tables y 1.6-2.6 at x 0.4/4.4/8.4.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=light-bg] (0,4.4) rectangle (2.0,5.0);
+    \draw[cs-bar, fill=white]   (2.0,4.4) rectangle (4.0,5.0);
+    \draw[cs-bar, fill=white]   (4.0,4.4) rectangle (7.0,5.0);
+    \node at (1.0,4.7) {\dlabel{$p_1$: 8}};
+    \node at (3.0,4.7) {\dlabel{$p_2$: 8}};
+    \node at (5.5,4.7) {\dlabel{$d$: 12}};
+    \node[cs-node, minimum width=3.2cm] (dir) at (2.0,3.5)
+      {\dlabel{directory}\\ \dlabel{256 $\times$ 4 B = 1 KB}};
+    \draw[cs-arrow] (1.0,4.4) -- (1.0,3.85);
+    \draw[cs-arrow] (1.4,3.0) -- (1.4,2.6);
+    \draw[cs-arrow] (2.4,3.0) -- (2.4,2.85) -- (6.0,2.85) -- (6.0,2.6);
+    \draw[cs-arrow, dashed] (3.6,3.5) -- (10.0,3.5) -- (10.0,2.6);
+    \node[cs-node, minimum width=3.2cm] (a) at (2.0,2.1)
+      {\dlabel{inner table}\\ \dlabel{1 KB $\to$ 1 MB}};
+    \node[cs-node, minimum width=3.2cm] (b) at (6.0,2.1)
+      {\dlabel{inner table}\\ \dlabel{1 KB $\to$ 1 MB}};
+    \node[cs-node, minimum width=3.2cm, dashed] (c) at (10.0,2.1)
+      {\dlabel{not allocated}};
+    \node[anchor=north] at (2.0,1.55) {\dlabel{\good{$\to$ frame}}};
+    \node[anchor=north] at (6.0,1.55) {\dlabel{\good{$\to$ frame}}};
+    \node[anchor=north] at (10.0,1.55) {\dlabel{\bad{no memory used}}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  Split the 16-bit page number as \key{$8+8$}. A directory entry is either
+  absent or points at a 1 KB inner table; a missing $p_1$ costs nothing.
+\end{frame}
+
+\begin{frame}{Worked Example: 5 KB for a 4 MB working set, 256 KB only when full}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{lrr}
+    \toprule
+    \textbf{Structure} & \textbf{Entries} & \textbf{Bytes} \\
+    \midrule
+    Level-1 directory & $2^{8} = 256$ & $256 \times 4 = 1{,}024$ \\
+    Working set 4 MB $= 1{,}024$ pages & needs $1{,}024/256 = 4$ tables & $4 \times 1{,}024 = 4{,}096$ \\
+    \midrule
+    Two-level total (sparse) & & $5{,}120 = \good{5\ \mathrm{KB}}$ \\
+    Flat table for the same space & $2^{16}$ & $262{,}144 = 256\ \mathrm{KB}$ \\
+    Two-level total (space full) & $256 + 1$ tables & $263{,}168$ B \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item At 4 MB used, two levels cost \good{51$\times$ less} table memory.
+    \item At 256 MB used, two levels are \emph{worse}: every level must be there.
+    \item Price on a miss: \key{3 memory accesses} (directory, table, data)
+      instead of 2 --- which is exactly what the TLB hides.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~8 \S8.5, pp.~337--339.}
+\end{frame}
+
+\begin{frame}{Hashed and inverted tables trade per-process tables for a search}
+  \centering
+  % Hash box 0.4-3.2 y 2.4-3.2; table 4.0-9.2 y 0.8-3.4; result 9.8-12.6.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=2.8cm] (h) at (1.8,2.8)
+      {\dlabel{hash}\\ \dlabel{$(pid, p)$}};
+    \draw[cs-bar, fill=light-bg] (4.0,1.3) rectangle (9.2,3.4);
+    \node[anchor=west] at (4.15,3.15) {\dlabel{frame \; pid \; $p$}};
+    \draw[neutral] (4.0,3.0) -- (9.2,3.0);
+    \draw[cs-bar, fill=light-bg] (4.05,2.75) rectangle (9.15,3.0);
+    \node[anchor=west] at (4.15,2.87) {\dlabel{12 \quad 7 \quad 0A3}};
+    \draw[cs-bar, fill=positive!15] (4.05,2.15) rectangle (9.15,2.4);
+    \node[anchor=west] at (4.15,2.27) {\dlabel{40 \quad 7 \quad 0A4}};
+    \draw[cs-bar, fill=light-bg] (4.05,1.55) rectangle (9.15,1.8);
+    \node[anchor=west] at (4.15,1.67) {\dlabel{63 \quad 9 \quad 002}};
+    \draw[cs-arrow] (3.2,2.6) -- (3.6,2.6) -- (3.6,2.27) -- (4.0,2.27);
+    \draw[cs-flow] (9.2,2.27) -- (9.8,2.27);
+    \node[cs-callout] at (11.2,2.27) {\dlabel{frame $= 40$}};
+    \draw[cs-arrow, dashed, draw=negative] (6.6,1.3) -- (6.6,0.9);
+    \node[anchor=north] at (6.6,0.85) {\dlabel{\bad{no match: follow chain, else fault}}};
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  An \key{inverted} table has one entry per \emph{frame} --- 65,536 rows for the
+  whole machine, not per process. It saves the per-process table and pays with a
+  search. \muted{\,Silberschatz et al., Ch.~8 \S8.5, pp.~339--341.}
+\end{frame}
+
+\transitionslide{Paging is invisible: the programmer never wrote a page number. The next mechanism is the opposite --- it is the shape the programmer already thinks in.}
+
+% =============================================================================
+% ACT 3 --- SEGMENTATION
+% =============================================================================
+\section{Segmentation}
+
+\begin{frame}{A segment is a logical unit: a base and a limit}
+  \centering
+  % Logical bar 0-3.2 y 4.2-4.8; segment table 0-4.4 y 1.5-3.85;
+  % diamond centre (7.2,3.3); outcome boxes 8.6-12.4 and 5.9-9.1.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \draw[cs-bar, fill=light-bg] (0,4.2) rectangle (1.1,4.8);
+    \draw[cs-bar, fill=white]   (1.1,4.2) rectangle (3.2,4.8);
+    \node at (0.55,4.5) {\dlabel{$s$}};
+    \node at (2.15,4.5) {\dlabel{$d$}};
+    \node[anchor=south] at (1.6,4.85) {\dlabel{$\langle s, d\rangle$}};
+    \draw[cs-bar, fill=light-bg] (0,1.5) rectangle (4.8,3.85);
+    \node[anchor=west] at (0.25,3.62) {\dlabel{$s$}};
+    \node[anchor=west] at (1.55,3.62) {\dlabel{base}};
+    \node[anchor=west] at (3.2,3.62) {\dlabel{limit}};
+    \draw[neutral] (0.1,3.45) -- (4.7,3.45);
+    \draw[cs-bar, fill=primary-gold!18] (1.35,2.95) rectangle (3.0,3.45);
+    \node[anchor=west] at (0.25,3.12) {\dlabel{0}};
+    \node[anchor=west] at (1.55,3.12) {\dlabel{0x04000}};
+    \node[anchor=west] at (3.2,3.12)  {\dlabel{0x02000}};
+    \node[anchor=west] at (0.25,2.72) {\dlabel{1}};
+    \node[anchor=west] at (1.55,2.72) {\dlabel{0x10000}};
+    \node[anchor=west] at (3.2,2.72)  {\dlabel{0x03000}};
+    \node[anchor=west] at (0.25,2.32) {\dlabel{2}};
+    \node[anchor=west] at (1.55,2.32) {\dlabel{0x20000}};
+    \node[anchor=west] at (3.2,2.32)  {\dlabel{0x04000}};
+    \node[anchor=west] at (0.25,1.92) {\dlabel{3}};
+    \node[anchor=west] at (1.55,1.92) {\dlabel{0x3C000}};
+    \node[anchor=west] at (3.2,1.92)  {\dlabel{0x02000}};
+    \draw[cs-arrow] (0.55,4.2) -- (0.55,3.85);
+    \node[anchor=west] at (0.7,4.0) {\dlabel{index}};
+    \draw[cs-arrow] (3.2,4.5) -- (7.2,4.5) -- (7.2,3.95);
+    \node[anchor=south] at (5.2,4.6) {\dlabel{$d$ compared with the limit}};
+    \node[decision-node, minimum width=2.6cm, minimum height=1.3cm] (chk) at (7.2,3.3)
+      {\dlabel{$d <$ limit?}};
+    \draw[cs-arrow] (8.6,3.3) -- (9.4,3.3);
+    \node[anchor=south] at (9.0,3.35) {\dlabel{yes}};
+    \node[cs-node, minimum width=3.8cm] at (11.5,3.3)
+      {\dlabel{physical = base + $d$}};
+    \draw[cs-arrow, dashed, draw=negative] (7.2,2.65) -- (7.2,2.28);
+    \node[cs-callout, text width=4.1cm] at (7.2,1.85)
+      {\dlabel{\bad{trap: segmentation fault}}};
+  \end{tikzpicture}
+
+  \vspace{0.2em}
+  The hardware compares first, adds second. \key{Limit is a length}, so
+  $d = $ limit already faults.
+\end{frame}
+
+\begin{frame}{Worked Example: base and limit accept three of five addresses}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{clll}
+    \toprule
+    \textbf{Reference} & \textbf{Check} & \textbf{Physical address} & \textbf{Result} \\
+    \midrule
+    $\langle 0, 0\rangle$        & $0 <$ 0x2000  & $0x04000 + 0x0 = 0x04000$ & \good{legal} \\
+    $\langle 2, \mathrm{0x1000}\rangle$ & $0x1000 <$ 0x4000 & $0x20000 + 0x1000 = 0x21000$ & \good{legal} \\
+    $\langle 3, \mathrm{0x1F40}\rangle$ & $0x1F40 <$ 0x2000 & $0x3C000 + 0x1F40 = 0x3DF40$ & \good{legal} \\
+    $\langle 2, \mathrm{0x4E20}\rangle$ & $0x4E20 \ge$ 0x4000 & --- & \bad{trap} \\
+    $\langle 4, 0\rangle$        & $s \ge$ STLR $= 4$ & --- & \bad{trap} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item $0x4E20 = 20{,}000$ exceeds a 0x4000 = 16,384-byte segment; $0x1F40 =
+      8{,}000$ just fits under 0x2000 = 8,192.
+    \item Segment 4 does not exist: the table length check fires before any
+      memory is read --- no base, no limit, no access.
+  \end{itemize}
+  \muted{Silberschatz et al., Ch.~8 \S8.6, pp.~342--344; Stallings, Ch.~7 \S7.4, p.~330.}
+\end{frame}
+
+\begin{frame}{Segments share and protect by name; pages pack without holes}
+  \small
+  \begin{center}\footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{lll}
+    \toprule
+    & \textbf{Paging} & \textbf{Segmentation} \\
+    \midrule
+    Unit & fixed 4 KB page & variable segment \\
+    Visible to the programmer & no & \key{yes} --- code, data, stack \\
+    Address given & one number, split by hardware & $\langle s, d\rangle$, named \\
+    External fragmentation & none & \bad{yes} \\
+    Internal fragmentation & last page only & none \\
+    Sharing & share a page & share a whole segment \\
+    Protection & per-page bits & per-segment base, limit, rights \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item A segment matches a compiler's object: one relocation base, one
+      protection setting, one shared text region.
+    \item A page matches the hardware's frame: 4 KB, no external holes, but
+      invisible to the program.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Segmentation with paging puts a page table behind each segment}
+  \centering
+  % Pipeline: logical 0-2.6, linear 5.2-7.8, physical 10.4-12.8, y 2.6-3.4.
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    \node[cs-node, minimum width=2.6cm, minimum height=0.9cm] (l) at (1.3,3.0)
+      {\dlabel{logical}\\ \dlabel{$\langle s, d\rangle$}};
+    \node[cs-node, minimum width=2.6cm, minimum height=0.9cm] (v) at (6.5,3.0)
+      {\dlabel{linear}\\ \dlabel{base$(s) + d$}};
+    \node[cs-node, minimum width=2.4cm, minimum height=0.9cm] (p) at (11.6,3.0)
+      {\dlabel{physical}\\ \dlabel{frame $+$ offset}};
+    \draw[cs-flow] (2.6,3.0) -- (5.2,3.0);
+    \node[anchor=south, text width=2.4cm, align=center] at (3.9,3.05)
+      {\dlabel{step 1: segment table gives the table base}};
+    \draw[cs-flow] (7.8,3.0) -- (10.4,3.0);
+    \node[anchor=south, text width=2.4cm, align=center] at (9.1,3.05)
+      {\dlabel{step 2: page directory, then page table}};
+    \draw[cs-bar, fill=light-bg] (4.6,1.2) rectangle (8.4,1.8);
+    \draw[neutral] (5.9,1.2) -- (5.9,1.8);
+    \draw[neutral] (7.2,1.2) -- (7.2,1.8);
+    \node at (5.25,1.5) {\dlabel{10}};
+    \node at (6.55,1.5) {\dlabel{10}};
+    \node at (7.8,1.5)  {\dlabel{12}};
+    \node[anchor=north] at (6.5,1.1)
+      {\dlabel{32-bit linear address: directory, table, offset}};
+    \draw[cs-arrow, dashed] (6.5,2.55) -- (6.5,1.8);
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  Each segment gets \emph{its own} page table, so segments stay logical units
+  while memory is allocated in 4 KB frames. Pentium: 16-bit selector
+  (13-bit index, TI, RPL), 8-byte descriptor, six segment registers.
+  \muted{\,Silberschatz et al., Ch.~8 \S8.7, pp.~345--349.}
+\end{frame}
+
+\begin{frame}{Socratic Check 2: why keep segments at all?}
+  \begin{block}{Question}
+    If paging can do everything, why did the Pentium keep a segment step --- and
+    why does x86-64 still keep \texttt{FS} and \texttt{GS}?
+  \end{block}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item Compatibility: old software addresses memory as $\langle s, d\rangle$.
+    \item A \key{flat model} (base 0, limit 4 GB) makes the step a no-op.
+    \item Protection survived: descriptor privilege bits (RPL/DPL) still gate
+      kernel entry.
+    \item 64-bit mode drops base and limit, but keeps \texttt{FS}/\texttt{GS}
+      bases for thread-local storage.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Takeaways}
+  \begin{itemize}
+    \item The \key{TLB} caches $p \to f$ pairs: a hit is one memory access, a
+      miss is two.
+    \item EAT is 120 ns at $\alpha = 0.90$ and 110 ns at best: the search is
+      always paid.
+    \item A flat table costs 256 KB per process; two levels cost 5 KB for a
+      sparse 4 MB space.
+    \item \key{Segmentation} adds base and limit; the limit is a length, so
+      $d = $ limit traps.
+    \item Segmentation with paging keeps the logical unit and allocates in
+      frames.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Next: virtual memory and demand paging}
+  \begin{itemize}
+    \item So far every page of a process must be in memory. That need not be
+      true.
+    \item Lecture 18: the \key{valid--invalid bit}, the page-fault handler,
+      copy-on-write, and EAT once a reference can fault.
+    \item The machinery is what we just built: a page-table entry, a TLB, and a
+      trap path.
+    \item Reading: Silberschatz et al., Ch.~9 \S9.1--9.3 (pp.~357--369).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Further Reading (Page-Cited)}
+  \footnotesize
+  \begin{itemize}
+    \item A.~Silberschatz, P.~B.~Galvin, G.~Gagne, \emph{Operating System
+      Concepts}, 8e --- Ch.~8 \S8.4--8.7 (pp.~333--349): TLB p.~333, tables
+      p.~337, segmentation p.~342, Pentium p.~345
+      \cite{SilberschatzOSC_operating_system_concepts}.
+    \item W.~Stallings, \emph{Operating Systems: Internals and Design
+      Principles}, 6e --- Ch.~8 \S8.1 (p.~346, TLB p.~356); Ch.~7 \S7.4
+      (p.~330)
+      \cite{StallingsOS_internals_design_principles}.
+    \item D.~P.~Bovet \& M.~Cesati, \emph{Understanding the Linux Kernel},
+      3e --- Ch.~2 \cite{BovetCesati_understanding_linux_kernel}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{plain}
+  \bibliography{../../Bibliography_base}
+\end{frame}
+
+\end{document}

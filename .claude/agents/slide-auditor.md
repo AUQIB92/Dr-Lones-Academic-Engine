@@ -76,7 +76,6 @@ the measured gap when you do flag one.
 - One shared time axis under two independent alternative runs, making them read as sequential
 - The same object drawn at a different size/radius/geometry on consecutive frames, so a student cannot tell it is the same object
 - A brace (underbrace/overbrace) wider than the text block it spans, or a glyph rendered in a colour that vanishes against its panel
-- **Do not report the intentional `Concepts That Click` diagonal watermark** (`Preambles/header.tex`, 5.5% opacity) as overlap.
 
 ### IMAGE & FIGURE PATHS
 - SVG references that might not resolve after deployment
