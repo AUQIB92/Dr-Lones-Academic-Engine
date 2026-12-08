@@ -52,7 +52,7 @@ applies the four standard responses.
 \noindent\muted{\textit{Reading: Silberschatz et al., Ch.~7 \S7.1--7.3,
 pp.~283--290; Stallings, Ch.~6 \S6.1.}}
 
-Process A holds the printer and asks for the scanner. Process B holds the
+Process P1 holds the printer and asks for the scanner. Process P2 holds the
 scanner and asks for the printer. Neither releases what it holds. This is not a
 race and not a critical-section bug: all accesses are properly locked. It is a
 \key{deadlock}: a set of processes, each waiting for an event that only another
@@ -136,7 +136,8 @@ can be saved and restored, such as CPU registers and memory pages. It does not
 work for a printer mid-job.
 
 \paragraph{Break circular wait.} Number every resource type and require every
-process to request resources in strictly increasing order. A cycle would require
+process to request resources in strictly increasing resource-type order; several
+instances of one type are requested together in a single request. A cycle would require
 some process to wait for a lower-numbered resource while holding a higher one,
 which the rule forbids. This is the resource-ordering trick used for the dining
 philosophers. It is simple and widely used, but the numbering must be fixed in
@@ -152,8 +153,12 @@ deadlock; a safe state cannot.
 \end{definitionbox}
 
 Avoidance never grants a request that would move the system from safe to unsafe.
-It needs each process's maximum future claim in advance, which is a strong
-assumption.
+It needs each process's maximum future claim in advance, with the process set
+fixed, which is a strong assumption.
+
+Stallings draws the same idea with a \key{claim edge} $P_i \dashrightarrow R_j$
+for a resource the process may request. A claim that closes a cycle is unsafe.
+This is the single-instance avoidance view that leads into Banker's algorithm.
 
 \subsection{Banker's algorithm}
 
@@ -201,8 +206,9 @@ The safety run is:
 \end{enumerate}
 
 Every process finished, so the state is safe, with safe sequence P1, P3, P4, P0,
-P2. The sequence is not unique; any valid order is acceptable. P1 goes first
-because its need is smallest and fits.
+P2. The sequence is not unique: either P1 or P3 could start. The algorithm is
+greedy, and greed is safe because \texttt{Work} only grows --- a process that
+fits now still fits later.
 
 \subsection{Two request examples}
 
@@ -215,9 +221,9 @@ safe, so grant it.
 \paragraph{P4 requests (3,3,0).} The request is at most P4's need (4,3,1) and at
 most \texttt{Available} (3,3,2). Pretend to grant it: \texttt{Available} becomes
 (0,0,2), P4's allocation becomes (3,3,2), and P4's need becomes (1,0,1). The
-safety test fails: with \texttt{Work} = (0,0,2), no process's need fits. P1 needs
-(1,2,2), P3 needs (0,1,1), and P4 needs (1,0,1). The state is unsafe, so P4 must
-wait.
+safety test fails: with \texttt{Work} = (0,0,2), no process's need fits ---
+P0 (7,4,3), P1 (1,2,2), P2 (6,0,0), P3 (0,1,1), and P4 (1,0,1) all exceed it.
+The state is unsafe, so P4 must wait.
 
 This is the key lesson of avoidance: a request can be legal and still be
 refused.
@@ -230,8 +236,14 @@ Deadlock is equivalent to a cycle. Cycle finding costs $O(n^2)$ in the number of
 processes.
 
 With multiple instances, a wait-for graph is not enough. The detection algorithm
-is a variant of the Banker's safety check, using \texttt{Work} and
-\texttt{Finish}.
+is a Banker's-style scan using \texttt{Work} and \texttt{Finish}. Detection can
+run on every request, periodically, or when CPU use drops.
+
+For example, let \texttt{Available} = (0,0); Q1 holds (1,0) and requests (0,1);
+Q2 holds (0,1) and requests (1,0); Q3 holds (1,1) and requests (0,0). Q3's
+request fits, so Q3 finishes and \texttt{Work} becomes (1,1); then Q1 and Q2
+finish. There is no deadlock. If Q3 instead requests (1,0), nothing fits and all
+three processes stay unfinished: the system is deadlocked.
 
 Recovery has two families. \key{Terminate processes}: abort all deadlocked
 processes, or abort one at a time and re-run detection until the cycle breaks.
@@ -250,6 +262,9 @@ detection is expensive, and the alternatives restrict normal operation. The OS
 does handle deadlock in internal kernel resources, where a freeze would be
 fatal.
 
+This is the \key{ostrich algorithm}.
+\muted{Silberschatz et al., Ch.~7 \S7.3, p.~290; Stallings, Ch.~6 \S6.1.}
+
 \subsection{A useful exam shortcut}
 
 If $n$ processes each need at most $k$ instances of one resource type, the
@@ -259,7 +274,8 @@ minimum number of instances that guarantees no deadlock is
 \]
 In the worst case without deadlock, every process holds $k-1$ instances, so
 $n(k-1)$ are held and none can finish. One more instance lets some process reach
-$k$, finish, and release everything. For 3 processes that each need at most 2
+$k$, finish, and release everything. This is a single-resource-type bound; it
+does not compose across resource types. For 3 processes that each need at most 2
 tape drives, $3(2-1)+1 = 4$ drives. With 3 drives, each holds 1 and waits for 1
 --- deadlock. With 4, one process gets a second drive and finishes.
 
@@ -294,6 +310,10 @@ tape drives, $3(2-1)+1 = 4$ drives. With 3 drives, each holds 1 and waits for 1
         deadlock, but the OS cannot guarantee a safe sequence.
   \item In multi-instance detection, what does an unfinished process after the
         scan mean? \emph{Answer:} the system is deadlocked.
+  \item Does the bound $n(k-1)+1$ apply independently to each of two resource
+        types? \emph{Answer:} no. Two processes, one instance of A and one of B:
+        P1 holds A and wants B, P2 holds B and wants A, and the system deadlocks
+        even though $2(0)+1=1$ instance of each type is present.
 \end{enumerate}
 
 

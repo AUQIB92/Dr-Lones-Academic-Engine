@@ -60,9 +60,15 @@ P4 & 0 & 0 & 2 & 4 & 3 & 3\\
 \textbf{Q4.} Using the state in Q3: (a) is P1's request (1,0,2) safe? (b) is P4's request (3,3,0)
 safe? Show the checks and the resulting \texttt{Available} for each.
 
+\textbf{Q5.} Four processes each need at most 3 instances of one resource type.
+(a) What is the minimum number of instances that guarantees no deadlock?
+(b) The bound $n(k-1)+1$ is sometimes misread as applying independently to each
+of several resource types. Give a two-process, two-resource-type counterexample
+with one instance of each type, and explain why the bound does not compose.
+
 \section{Design}
 
-\textbf{Q5.} A database server runs transactions that lock rows in arbitrary order. Design a
+\textbf{Q6.} A database server runs transactions that lock rows in arbitrary order. Design a
 deadlock strategy: (a) a prevention rule that is practical, (b) a detection method suitable for
 single-instance row locks, and (c) a recovery policy that avoids starving the same transaction.
 Justify each choice in two sentences.
