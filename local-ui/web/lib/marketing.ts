@@ -10,7 +10,7 @@
  *   NEXT_PUBLIC_DOWNLOAD_WIN_URL=https://github.com/<owner>/<repo>/releases/download/v1.0.0/Acadexa%20Setup%201.0.0.exe
  *
  * Update version, sizes and hashes when you cut a new beta build:
- *   shasum -a 256 desktop/dist/Acadexa-1.0.0-arm64.dmg "desktop/dist/Acadexa Setup 1.0.0.exe"
+ *   shasum -a 256 desktop/dist/Acadexa-1.0.0-arm64.dmg desktop/dist/Acadexa-1.0.0-x64.dmg "desktop/dist/Acadexa Setup 1.0.0.exe"
  */
 export const BETA_VERSION = '1.0.0';
 export const BETA_LABEL = 'Beta 1.0';
@@ -31,7 +31,7 @@ export const DOWNLOADS: Record<'mac' | 'win' | 'macX64', PlatformDownload> = {
   mac: {
     os: 'mac',
     file: 'Acadexa-1.0.0-arm64.dmg',
-    url: process.env.NEXT_PUBLIC_DOWNLOAD_MAC_URL || '/downloads/mac',
+    url: process.env.NEXT_PUBLIC_DOWNLOAD_MAC_URL || 'https://github.com/AUQIB92/Dr-Lones-Academic-Engine/releases/download/v1.0.0-beta.1/Acadexa-1.0.0-arm64.dmg',
     size: '195 MB',
     sizeBytes: 204362106,
     sha256: '5453de074ec4bb32c73d405fc10dd489660c3a7e5f503d1b619ff91ed4f1d27f',
@@ -41,7 +41,7 @@ export const DOWNLOADS: Record<'mac' | 'win' | 'macX64', PlatformDownload> = {
   win: {
     os: 'win',
     file: 'Acadexa Setup 1.0.0.exe',
-    url: process.env.NEXT_PUBLIC_DOWNLOAD_WIN_URL || '/downloads/win',
+    url: process.env.NEXT_PUBLIC_DOWNLOAD_WIN_URL || 'https://github.com/AUQIB92/Dr-Lones-Academic-Engine/releases/download/v1.0.0-beta.1/Acadexa.Setup.1.0.0.exe',
     size: '193 MB',
     sizeBytes: 202799590,
     sha256: '22948cceebd3661a7d1aaea897d00d787bbd3080102f71488a74e4973d0130f9',
@@ -51,7 +51,7 @@ export const DOWNLOADS: Record<'mac' | 'win' | 'macX64', PlatformDownload> = {
   macX64: {
     os: 'mac',
     file: 'Acadexa-1.0.0-x64.dmg',
-    url: process.env.NEXT_PUBLIC_DOWNLOAD_MACX64_URL || '/downloads/mac-x64',
+    url: process.env.NEXT_PUBLIC_DOWNLOAD_MACX64_URL || 'https://github.com/AUQIB92/Dr-Lones-Academic-Engine/releases/download/v1.0.0-beta.1/Acadexa-1.0.0-x64.dmg',
     size: '216 MB',
     sizeBytes: 226959860,
     sha256: '078a650bca00fd401f94a37a0f5e3a3c0d28feefa106fb424c7b69d572631e2b',
