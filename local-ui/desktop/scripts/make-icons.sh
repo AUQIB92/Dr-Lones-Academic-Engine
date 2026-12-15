@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate build/icon.png (1024) + build/icon.icns from the Acadexa brand kit.
+# Regenerate build/icon.png (1024) + build/icon.icns from the AcadEng brand kit.
 # macOS only (sips/iconutil); generated files are committed so Windows/Linux CI
 # can build without macOS tools.
 set -euo pipefail
@@ -12,7 +12,7 @@ echo "wrote build/icon.png"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-ICONSET="$TMP/Acadexa.iconset"
+ICONSET="$TMP/AcadEng.iconset"
 mkdir -p "$ICONSET"
 for spec in "16 16" "32 32" "64 64" "128 128" "256 256" "512 512" "1024 1024"; do
   set -- $spec; size=$1

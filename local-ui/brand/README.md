@@ -1,4 +1,4 @@
-# Acadexa — Brand Kit
+# AcadEng — Brand Kit
 
 **Tagline:** *The Intelligence Behind Great Teaching.*
 
@@ -10,11 +10,11 @@
 
 ## 1. Brand at a glance
 
-Acadexa is the quiet intelligence behind a great course. It is a local-first desktop studio for university instructors that turns a syllabus into a complete, quality-gated teaching set — slides, notes, assignments, labs, exam-practice sets, explainer videos and a publishable course hub — using the instructor's own AI runners on their own machine.
+AcadEng is the quiet intelligence behind a great course. It is a local-first desktop studio for university instructors that turns a syllabus into a complete, quality-gated teaching set — slides, notes, assignments, labs, exam-practice sets, explainer videos and a publishable course hub — using the instructor's own AI runners on their own machine.
 
 **Brand story**
 
-Great teaching has always run on preparation that nobody sees: the reading, the structure, the examples, the checks. Acadexa sits beside the instructor as that hidden layer of craft. It turns a syllabus into a course that is already structured, cited, assessed and ready to publish — privately, locally, and under the instructor's own name.
+Great teaching has always run on preparation that nobody sees: the reading, the structure, the examples, the checks. AcadEng sits beside the instructor as that hidden layer of craft. It turns a syllabus into a course that is already structured, cited, assessed and ready to publish — privately, locally, and under the instructor's own name.
 
 **Positioning line**
 
@@ -22,13 +22,13 @@ Great teaching has always run on preparation that nobody sees: the reading, the 
 
 **Name meaning**
 
-*Acadexa* joins **academy** with the idea of an **index / nexus** — a place where academic knowledge is gathered, structured and made ready to teach. The name should always be written **Acadexa** (capital A, lowercase rest), never "AcadeXa" or "Acadexa™" in running text.
+*AcadEng* joins **Acad**emia with **Eng**ineering — academic knowledge gathered, structured and made ready to teach. The name should always be written **AcadEng** (capital A, capital E, lowercase rest), never "Acadeng" or "AcadEng™" in running text.
 
 ---
 
 ## 2. Logo system
 
-The Acadexa mark is a sculpted teal **A** enclosing an open book with a flame — scholarship, teaching and the spark of understanding in one form.
+The AcadEng mark is a sculpted teal **A** enclosing an open book with a flame — scholarship, teaching and the spark of understanding in one form.
 
 | File | Use |
 |---|---|
@@ -142,7 +142,7 @@ All values are also available as CSS variables in `tokens.css` and as JSON in `t
 
 | Role | Family | Weight | Notes |
 |---|---|---|---|
-| Wordmark / display | **Avenir Next** (macOS) → fallback **Manrope / Inter** | 600–700 | Geometric humanist sans matching the custom Acadexa wordmark; tracking −0.02em |
+| Wordmark / display | **Avenir Next** (macOS) → fallback **Manrope / Inter** | 600–700 | Geometric humanist sans matching the custom AcadEng wordmark; tracking −0.02em |
 | UI & body | **SF Pro Text** / `-apple-system` / **Inter** | 400–600 | Clean native-desktop legibility at 12–16px |
 | Editorial accent | **New York** → `Iowan Old Style` / Georgia | 500–600 | Optional: long-form page titles, pull quotes, course-hub editorial moments |
 
@@ -192,7 +192,7 @@ All values are also available as CSS variables in `tokens.css` and as JSON in `t
 
 ## 7. Usage in product surfaces
 
-- **App shell / splash:** app icon tile (`assets/app-icon-1024.png`) + wordmark `Acadexa` + tagline.
-- **Course hubs & published pages:** instructor name and photo remain primary; Acadexa appears as a quiet footer mark: *Built with Acadexa*.
-- **Generated materials:** instructor identity is the author; Acadexa is not watermarked onto student PDFs unless the instructor opts in.
-- **Favicon / browser tab:** `assets/favicon.svg` + page title `Acadexa — Local-first academic studio`.
+- **App shell / splash:** app icon tile (`assets/app-icon-1024.png`) + wordmark `AcadEng` + tagline.
+- **Course hubs & published pages:** instructor name and photo remain primary; AcadEng appears as a quiet footer mark: *Built with AcadEng*.
+- **Generated materials:** instructor identity is the author; AcadEng is not watermarked onto student PDFs unless the instructor opts in.
+- **Favicon / browser tab:** `assets/favicon.svg` + page title `AcadEng — Local-first academic studio`.

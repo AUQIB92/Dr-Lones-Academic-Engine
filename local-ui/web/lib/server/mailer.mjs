@@ -41,7 +41,7 @@ export async function sendInviteEmail({ to, token, workspaceName, inviterName, a
   const text = [
     `Hi,`,
     ``,
-    `${inviterName || 'A colleague'} invited you to join “${workspaceName}” on Acadexa.`,
+    `${inviterName || 'A colleague'} invited you to join “${workspaceName}” on AcadEng.`,
     ``,
     `Accept your invite:`,
     link,
@@ -51,5 +51,5 @@ export async function sendInviteEmail({ to, token, workspaceName, inviterName, a
     ``,
     `This invite expires in 7 days. If you did not expect it, ignore this message.`,
   ].join('\n');
-  return sendMail({ to, subject: `You’re invited to ${workspaceName} — Acadexa`, text });
+  return sendMail({ to, subject: `You’re invited to ${workspaceName} — AcadEng`, text });
 }

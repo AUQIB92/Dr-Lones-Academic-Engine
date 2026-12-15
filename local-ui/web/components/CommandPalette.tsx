@@ -104,7 +104,7 @@ export function CommandPalette({
         </ul>
         <div className="flex items-center gap-3 border-t border-stone-900/[0.07] px-4 py-2.5 text-[11px] text-slate-400 dark:border-white/[0.07]">
           <span>↑↓ navigate</span><span>↵ run</span><span>esc close</span>
-          <span className="ml-auto font-mono">Acadexa</span>
+          <span className="ml-auto font-mono">AcadEng</span>
         </div>
       </div>
     </div>

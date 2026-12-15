@@ -232,7 +232,7 @@ export default function WorkspaceConsole({ onGenerate, onLicenseChanged }: { onG
   return (
     <section className="animate-fade-up">
       <header className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-[12px] bg-[#F6F5F1] shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_8px_18px_-12px_rgba(8,42,53,0.55)] ring-1 ring-[#0D3C4B]/10"><img src="/brand/logo-mark.png" alt="Acadexa" className="h-8 w-8 object-contain" /></div>
+        <div className="grid h-10 w-10 place-items-center rounded-[12px] bg-[#F6F5F1] shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_8px_18px_-12px_rgba(8,42,53,0.55)] ring-1 ring-[#0D3C4B]/10"><img src="/brand/logo-mark.png" alt="AcadEng" className="h-8 w-8 object-contain" /></div>
         <div className="leading-tight">
           <h1 className="font-serif text-xl font-semibold">Workspace &amp; Billing</h1>
           <p className="text-[13px] text-slate-500">Local workspace · {me.user.name} · no account or login needed · data stays on this device</p>

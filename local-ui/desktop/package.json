@@ -1,8 +1,8 @@
 {
-  "name": "dr-lones-academic-engine-desktop",
+  "name": "acadeng-desktop",
   "version": "1.0.0",
   "private": true,
-  "description": "Desktop shell (Electron) for Acadexa \u2014 The Intelligence Behind Great Teaching. A local-first academic studio for instructors. No Docker, no terminal: double-click and teach.",
+  "description": "Desktop shell (Electron) for AcadEng \u2014 The Intelligence Behind Great Teaching. A local-first academic studio for instructors. No Docker, no terminal: double-click and teach.",
   "author": "Dr. Lone",
   "main": "main.cjs",
   "type": "commonjs",
@@ -23,7 +23,7 @@
   },
   "build": {
     "appId": "edu.drlone.academic-engine",
-    "productName": "Acadexa",
+    "productName": "AcadEng",
     "copyright": "Copyright \u00a9 Dr. Lone",
     "directories": {
       "output": "dist",
@@ -70,7 +70,7 @@
       "hardenedRuntime": false
     },
     "dmg": {
-      "title": "Acadexa",
+      "title": "AcadEng",
       "contents": [
         {
           "x": 130,
@@ -94,7 +94,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Acadexa"
+      "shortcutName": "AcadEng"
     },
     "linux": {
       "target": [

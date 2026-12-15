@@ -8,7 +8,7 @@
  * Uses DATABASE_URL when set; otherwise the local SQLite DB
  * (web/prisma/studio.db). For the packaged desktop app point DATABASE_URL at
  * the app database, e.g.:
- *   DATABASE_URL="file:$HOME/Library/Application Support/Acadexa/studio-data/studio.db" \
+ *   DATABASE_URL="file:$HOME/Library/Application Support/AcadEng/studio-data/studio.db" \
  *     npm --prefix web run discount:create -- CODE
  */
 import fs from 'node:fs';

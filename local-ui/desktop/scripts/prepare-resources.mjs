@@ -185,7 +185,7 @@ copy(path.join(webDir, 'public'), path.join(resourcesDir, 'web', 'public'));
 // nearest package.json in the packaged layout must say so)
 copy(path.join(localUiDir, 'server'), path.join(resourcesDir, 'server'));
 fs.writeFileSync(path.join(resourcesDir, 'server', 'package.json'),
-  JSON.stringify({ name: 'acadexa-daemon', private: true, type: 'module' }, null, 2));
+  JSON.stringify({ name: 'acadeng-daemon', private: true, type: 'module' }, null, 2));
 
 // prisma: schema, CLI, engines, seed DB
 const prismaOut = path.join(resourcesDir, 'prisma');

@@ -390,7 +390,7 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
       // Loopback-only by default. LOCAL_UI_ALLOW_NETWORK=1 (compose sidecar
       // on an isolated container network) relaxes this; token auth still applies.
       if (process.env.LOCAL_UI_ALLOW_NETWORK !== '1' && !isLoopbackAddress(req.socket.remoteAddress)) {
-        return sendJson(res, 403, { error: 'Acadexa accepts loopback connections only (127.0.0.1).' });
+        return sendJson(res, 403, { error: 'AcadEng accepts loopback connections only (127.0.0.1).' });
       }
       if (url.pathname.startsWith('/api/')) {
         // EventSource cannot send headers — SSE may carry the token in the query.

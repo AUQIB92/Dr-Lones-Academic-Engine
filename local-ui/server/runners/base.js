@@ -16,7 +16,7 @@ export function managedToolBinDir(extraEnv = process.env) {
 }
 
 export function augmentedPath(extraEnv = process.env) {
-  // Managed bin FIRST: a binary Acadexa itself downloaded must win over a
+  // Managed bin FIRST: a binary AcadEng itself downloaded must win over a
   // stale system shim (same order desktop/main.cjs uses for its tool check).
   const dirs = [managedToolBinDir(extraEnv)];
   const existingPath = extraEnv.PATH !== undefined ? extraEnv.PATH : (process.env.PATH || '');

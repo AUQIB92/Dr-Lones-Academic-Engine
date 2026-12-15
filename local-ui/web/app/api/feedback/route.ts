@@ -87,7 +87,7 @@ export async function POST(req: Request) {
   const record = {
     receivedAt: new Date().toISOString(),
     version: BETA_VERSION,
-    source: 'acadexa-beta-homepage',
+    source: 'acadeng-beta-homepage',
     userAgent: req.headers.get('user-agent') || '',
     ...parsed,
   };

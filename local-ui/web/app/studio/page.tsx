@@ -443,7 +443,7 @@ export default function Home() {
       </main>
 
       <footer className="mx-auto max-w-[1600px] px-6 pb-7 pt-1 text-[11px] tracking-[0.005em] text-slate-400/90">
-        Acadexa · The Intelligence Behind Great Teaching. · 100% local · quality gate ≥80/100 before publishing · <kbd className="rounded-md bg-white/75 px-1.5 py-0.5 font-mono text-[10px] ring-1 ring-stone-900/10 dark:bg-white/10 dark:ring-white/10">⌘K</kbd> jumps anywhere
+        AcadEng · The Intelligence Behind Great Teaching. · 100% local · quality gate ≥80/100 before publishing · <kbd className="rounded-md bg-white/75 px-1.5 py-0.5 font-mono text-[10px] ring-1 ring-stone-900/10 dark:bg-white/10 dark:ring-white/10">⌘K</kbd> jumps anywhere
       </footer>
 
       <CommandPalette

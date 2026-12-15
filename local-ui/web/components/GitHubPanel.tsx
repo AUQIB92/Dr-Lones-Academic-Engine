@@ -130,7 +130,7 @@ export function GitHubPanel({ courseCode, onToast }: {
         <div className="flex items-start gap-3">
           <IconTile tone="ink"><Github className="h-5 w-5" /></IconTile>
           <div className="min-w-0">
-            <SectionTitle sub="Create your Courseware repository, build your CV-driven instructor homepage + unit-wise course hubs from your course data into docs/, commit & push it to main, and enable GitHub Pages (main → /docs) so the courseware goes live — the same setup as your Acadexa repo.">
+            <SectionTitle sub="Create your Courseware repository, build your CV-driven instructor homepage + unit-wise course hubs from your course data into docs/, commit & push it to main, and enable GitHub Pages (main → /docs) so the courseware goes live — the same setup as your AcadEng repo.">
               GitHub Pages · Course hub
             </SectionTitle>
           </div>

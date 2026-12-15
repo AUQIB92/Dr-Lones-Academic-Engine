@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Acadexa — The Intelligence Behind Great Teaching. Desktop shell (Electron).
+ * AcadEng — The Intelligence Behind Great Teaching. Desktop shell (Electron).
  *
  * Double-click → splash → studio. No terminal, no Docker, no browser URL.
  * The shell runs the existing local stack as child processes with Electron's
@@ -23,16 +23,16 @@ const {
   looksLikeWorkspace, scaffoldWorkspace, readSettings, writeSettings, isScaffoldPreamble,
 } = require('./lib/core.cjs');
 
-// Friendly app-data folder: ~/Library/Application Support/Acadexa/ (legacy data migrated on first boot)
-app.setName('Acadexa');
+// Friendly app-data folder: ~/Library/Application Support/AcadEng/ (legacy data migrated on first boot)
+app.setName('AcadEng');
 
-// Native macOS About panel (app menu → About Acadexa).
+// Native macOS About panel (app menu → About AcadEng).
 if (process.platform === 'darwin') {
   app.setAboutPanelOptions({
-    applicationName: 'Acadexa',
+    applicationName: 'AcadEng',
     applicationVersion: app.getVersion(),
     version: app.getVersion(),
-    copyright: '© Dr. Lone — Acadexa',
+    copyright: '© Dr. Lone — AcadEng',
     credits: 'The Intelligence Behind Great Teaching.\nA local-first academic studio for courses, lectures, assignments and publishing.\nEverything runs on this computer; textbooks and answer keys never leave it.',
   });
 }
@@ -60,12 +60,14 @@ function log(...args) {
 }
 
 function migrateLegacyUserData() {
-  // One-time migration from the pre-rebrand "Academic Engine" data folder so
-  // existing workspaces, databases and settings continue to work under Acadexa.
+  // One-time migration from the pre-rebrand "Acadexa" and "Academic Engine"
+  // data folders so existing workspaces, databases and settings continue to
+  // work under AcadEng.
   try {
     const appData = app.getPath('appData');
     const newDir = app.getPath('userData');
     const candidates = [
+      path.join(appData, 'Acadexa'),
       path.join(appData, 'Academic Engine'),
       ...(process.platform === 'linux' ? [path.join(appData, 'academic-engine')] : []),
     ];
@@ -223,13 +225,13 @@ function ensurePreambleSeed(workspace) {
 
 async function askUserForWorkspace() {
   const home = app.getPath('documents');
-  const suggested = path.join(home, 'Acadexa');
+  const suggested = path.join(home, 'AcadEng');
   const { response } = await dialog.showMessageBox({
     type: 'question',
     buttons: ['Create new workspace', 'Choose an existing folder…', 'Quit'],
     defaultId: 0,
     cancelId: 2,
-    title: 'Acadexa',
+    title: 'AcadEng',
     message: 'Where should your courses live?',
     detail: `Your syllabus, slides and textbooks stay in a folder on this computer — nothing is uploaded.\n\n“Create new workspace” makes ${suggested} with a ready-to-use course structure. Or choose a folder you already use.`,
   });
@@ -239,7 +241,7 @@ async function askUserForWorkspace() {
     return suggested;
   }
   const picked = await dialog.showOpenDialog({
-    title: 'Choose your Acadexa workspace folder',
+    title: 'Choose your AcadEng workspace folder',
     properties: ['openDirectory', 'createDirectory'],
     defaultPath: home,
   });
@@ -278,7 +280,7 @@ async function changeWorkspace(win) {
 }
 
 async function createWorkspace(win) {
-  const suggested = path.join(app.getPath('documents'), 'Acadexa');
+  const suggested = path.join(app.getPath('documents'), 'AcadEng');
   const picked = await dialog.showSaveDialog(win, {
     title: 'New workspace folder',
     defaultPath: suggested,
@@ -439,7 +441,7 @@ function createMainWindow(saved) {
     show: false,
     // macOS: vibrant, translucent window behind the web UI (under-window material).
     backgroundColor: isMac ? '#00000000' : (nativeTheme.shouldUseDarkColors ? '#020617' : '#f7f5f0'),
-    title: 'Acadexa — The Intelligence Behind Great Teaching.',
+    title: 'AcadEng — The Intelligence Behind Great Teaching.',
     icon: process.platform === 'darwin' ? undefined : path.join(DESKTOP_DIR, 'build', 'icon.png'),
     ...(isMac
       ? {
@@ -552,8 +554,8 @@ function buildMenu() {
           label: 'About…',
           click: () => dialog.showMessageBox(mainWindow, {
             type: 'info',
-            title: 'About Acadexa',
-            message: `Acadexa ${app.getVersion()}\nThe Intelligence Behind Great Teaching.\n\n100% local-first. Your courses, textbooks and answer keys never leave this computer.`,
+            title: 'About AcadEng',
+            message: `AcadEng ${app.getVersion()}\nThe Intelligence Behind Great Teaching.\n\n100% local-first. Your courses, textbooks and answer keys never leave this computer.`,
           }).catch(() => {}),
         }] : []),
       ],
@@ -634,7 +636,7 @@ app.whenReady().then(() => {
   boot().catch((err) => {
     log(`[fatal] ${err.stack || err.message}`);
     dialog.showErrorBox(
-      'Acadexa — startup problem',
+      'AcadEng — startup problem',
       `${err.message}\n\nThe log is at:\n${logFile()}`,
     ).finally(() => app.quit());
   });

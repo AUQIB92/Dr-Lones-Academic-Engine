@@ -10,7 +10,7 @@ import { JobLock } from '../server/jobs.js';
 test('augmentedPath: managed bin first, then existing PATH and platform tool dirs, deduped', () => {
   const env = { PATH: '/usr/bin:/opt/homebrew/bin' };
   const parts = augmentedPath(env).split(':');
-  assert.equal(parts[0], managedToolBinDir(env)); // Acadexa-managed binaries win (matches desktop/main.cjs)
+  assert.equal(parts[0], managedToolBinDir(env)); // AcadEng-managed binaries win (matches desktop/main.cjs)
   assert.ok(parts.includes('/usr/bin'));
   assert.ok(parts.includes('/opt/homebrew/bin'));
   assert.ok(parts.some((x) => x.endsWith('.local/bin')));

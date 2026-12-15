@@ -92,7 +92,7 @@ next.on('exit', (code) => { if (!shuttingDown) shutdown(code ?? 1); });
 
 try {
   await waitForDaemon();
-  console.log('\n  Acadexa — The Intelligence Behind Great Teaching.');
+  console.log('\n  AcadEng — The Intelligence Behind Great Teaching.');
   console.log(`  Open in your browser:  http://127.0.0.1:${uiPort}/studio/  (opens straight into your Local Studio — no login; license/billing in Settings → Workspace & Billing. Beta homepage: http://127.0.0.1:${uiPort}/)`);
   console.log('  (100% local · loopback only · Ctrl+C to stop)\n');
 } catch (err) {

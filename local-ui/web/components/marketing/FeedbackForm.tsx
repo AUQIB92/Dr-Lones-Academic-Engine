@@ -16,14 +16,14 @@ function detectPlatform(): Platform {
 }
 
 function mailtoHref(name: string, email: string, platform: string, category: string, rating: number | null, message: string) {
-  const subject = `Acadexa Beta ${BETA_VERSION} feedback — ${category}`;
+  const subject = `AcadEng Beta ${BETA_VERSION} feedback — ${category}`;
   const lines = [
     message,
     '',
     `— ${name || 'Beta user'}${email ? ` (${email})` : ''}`,
     `Platform: ${platform === 'mac' ? 'macOS' : platform === 'win' ? 'Windows' : 'unknown'}`,
     `Category: ${category}${rating ? ` · Rating: ${rating}/5` : ''}`,
-    `Acadexa Beta ${BETA_VERSION}`,
+    `AcadEng Beta ${BETA_VERSION}`,
   ];
   return `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
 }

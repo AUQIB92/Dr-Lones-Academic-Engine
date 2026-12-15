@@ -90,7 +90,7 @@ Student-facing course hub published with **GitHub Pages** (source: \`main\` → 
 - **Live site:** ${pagesUrl}
 - **Course hubs:** ${pagesUrl}courses/
 
-Built with **Acadexa** — The Intelligence Behind Great Teaching — from the course data folder: syllabus,
+Built with **AcadEng** — The Intelligence Behind Great Teaching — from the course data folder: syllabus,
 lecture schedule, slides, notes, assignments, labs and practice sets. Answer keys
 and private instructor files are never included.
 
@@ -242,7 +242,7 @@ export async function connectGitHub(repoRoot, { token, repo, createRepo = true }
       if (String(user.login).toLowerCase() !== parsed.owner.toLowerCase()) {
         throw new HttpError(400, `Repository ${parsed.owner}/${parsed.repo} was not found. Auto-create works only under your own username (${user.login}) — create the repo on GitHub first, or change the owner.`);
       }
-      await gh(cleanToken, 'POST', '/user/repos', { name: parsed.repo, private: false, auto_init: true, description: 'Courseware — course hub site built with Acadexa' });
+      await gh(cleanToken, 'POST', '/user/repos', { name: parsed.repo, private: false, auto_init: true, description: 'Courseware — course hub site built with AcadEng' });
       await seedCoursewareRepo(cleanToken, parsed.owner, parsed.repo, repoRoot);
       info = await gh(cleanToken, 'GET', `/repos/${parsed.owner}/${parsed.repo}`);
     } else throw e;

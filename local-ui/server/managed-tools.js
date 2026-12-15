@@ -138,7 +138,7 @@ function getBuffer(url, redirects = 0, signal = null) {
     let u;
     try { u = new URL(url); } catch { return reject(new Error(`Invalid download URL: ${url}`)); }
     const mod = u.protocol === 'http:' ? http : https;
-    const req = mod.get(u, { headers: { 'user-agent': 'Acadexa/1.0', accept: '*/*' } }, (res) => {
+    const req = mod.get(u, { headers: { 'user-agent': 'AcadEng/1.0', accept: '*/*' } }, (res) => {
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
         res.resume();
         return resolve(getBuffer(new URL(res.headers.location, u).href, redirects + 1, signal));
@@ -169,7 +169,7 @@ export function downloadToFile(url, dest, onLog = () => {}, redirects = 0, signa
     let u;
     try { u = new URL(url); } catch { return reject(new Error(`Invalid download URL: ${url}`)); }
     const mod = u.protocol === 'http:' ? http : https;
-    const req = mod.get(u, { headers: { 'user-agent': 'Acadexa/1.0', accept: '*/*' } }, (res) => {
+    const req = mod.get(u, { headers: { 'user-agent': 'AcadEng/1.0', accept: '*/*' } }, (res) => {
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
         res.resume();
         return resolve(downloadToFile(new URL(res.headers.location, u).href, dest, onLog, redirects + 1, signal));

@@ -1,8 +1,8 @@
 {
-  "name": "dr-lones-academic-engine-web",
+  "name": "acadeng-web",
   "version": "2.0.0",
   "private": true,
-  "description": "Next.js front end for Acadexa — The Intelligence Behind Great Teaching. Proxies /api/* to the loopback daemon in ../server with the session token injected server-side.",
+  "description": "Next.js front end for AcadEng — The Intelligence Behind Great Teaching. Proxies /api/* to the loopback daemon in ../server with the session token injected server-side.",
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 4310",
     "build": "next build",

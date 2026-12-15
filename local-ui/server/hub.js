@@ -9,7 +9,7 @@ import { HttpError } from './security.js';
 import { MATERIAL_TYPE_BY_KIND, courseMaterialFilename, syllabusFilename, safeFileToken } from './naming.js';
 
 /**
- * Built-in Acadexa Course Hub builder — writes a static GitHub Pages site into
+ * Built-in AcadEng Course Hub builder — writes a static GitHub Pages site into
  * <workspace>/docs/ using the SAME scholarly field-manual template as the
  * portfolio docs/ (navbar, hero, ribbon, rail items, tiles, footer) but with
  * the courseware palette (Oxford indigo + copper) from hub-template.css.
@@ -33,7 +33,7 @@ const CSS_HREF = '../../assets/courseware.css';
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230D3C4B'/%3E%3Ctext x='32' y='45' font-family='Avenir Next,Helvetica,Arial,sans-serif' font-size='34' font-weight='700' fill='%2369C4BB' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E";
 const THEME_COLOR = '#0D3C4B';
 const GLYPHS = ['&para;', '&dagger;', '&lowast;', '&sect;', '&loz;', '&part;'];
-const PROJECT = 'Acadexa';
+const PROJECT = 'AcadEng';
 
 let cachedCss = null;
 async function loadCoursewareCss() {

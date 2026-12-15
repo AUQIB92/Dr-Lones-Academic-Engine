@@ -1,4 +1,4 @@
-# Acadexa — The Intelligence Behind Great Teaching.
+# AcadEng — The Intelligence Behind Great Teaching.
 
 *Local-first academic studio (formerly Dr. Lone's Academic Engine).*
 
@@ -15,9 +15,9 @@ works locally with zero configuration.
 
 | Platform | Installer |
 |---|---|
-| macOS (Apple Silicon & Intel) | `Acadexa-1.0.0-arm64.dmg` → drag **Acadexa** to Applications |
-| Windows | `Acadexa Setup 1.0.0.exe` |
-| Linux | `Acadexa.AppImage` (or the `.deb`) |
+| macOS (Apple Silicon & Intel) | `AcadEng-1.0.0-arm64.dmg` → drag **AcadEng** to Applications |
+| Windows | `AcadEng Setup 1.0.0.exe` |
+| Linux | `AcadEng.AppImage` (or the `.deb`) |
 
 On first launch the app creates (or lets you pick) **where your courses live** —
 a workspace folder (Documents/AcademicEngine by default, scaffolded for you:
@@ -28,10 +28,10 @@ exam-practice/, videos/, instructor/, sources/, published/) whose entries are
 symlinks to the canonical folders — one source of truth, browsable per course. It then opens the studio in a native window: no
 browser, no `npm start`, no ports to remember. Everything runs 100% on your
 machine (loopback only); your database, uploads and secrets live in the OS
-app-data folder (macOS: `~/Library/Application Support/Acadexa/studio-data/`,
-Windows: `%APPDATA%\Acadexa\studio-data`, Linux: `~/.config/Acadexa/studio-data`).
-On first launch after the Acadexa rebrand, existing data from the old `Academic Engine`
-folder is migrated automatically.
+app-data folder (macOS: `~/Library/Application Support/AcadEng/studio-data/`,
+Windows: `%APPDATA%\AcadEng\studio-data`, Linux: `~/.config/AcadEng/studio-data`).
+On first launch after the AcadEng rebrand, existing data from the old `Acadexa` /
+`Academic Engine` folders is migrated automatically.
 
 **Same preamble as the terminal repo.** On launch the app seeds the repo's real
 `Preambles/header.tex` (+ `CUL.png`, `README.md`) and `Bibliography_base.bib` into
@@ -43,7 +43,7 @@ sidebar, draggable titlebar, native About panel, standard Edit/View/Window menus
 and keeps the app (and local servers) warm in the Dock when the window closes.
 
 > **First open on macOS:** builds are not notarized yet, so Gatekeeper may warn.
-> Right-click **Acadexa** → **Open** once (or run `xattr -dr com.apple.quarantine "/Applications/Acadexa.app"`).
+> Right-click **AcadEng** → **Open** once (or run `xattr -dr com.apple.quarantine "/Applications/AcadEng.app"`).
 > Windows SmartScreen: **More info → Run anyway**. Signing/notarization is a release step, not a runtime requirement.
 
 Shortcuts instructors love: `Ctrl/⌘ K` command palette (jump anywhere, do
@@ -73,8 +73,8 @@ local SQLite database (`web/prisma/studio.db`). Later runs take seconds.
 Then open:
 
 ```
-Acadexa Studio:            http://127.0.0.1:4310/studio/   → opens straight into your Studio (no login)
-Acadexa Beta homepage:     http://127.0.0.1:4310/          → marketing page: app downloads + beta feedback
+AcadEng Studio:            http://127.0.0.1:4310/studio/   → opens straight into your Studio (no login)
+AcadEng Beta homepage:     http://127.0.0.1:4310/          → marketing page: app downloads + beta feedback
 ```
 
 There is no separate SaaS console and no login wall: `/studio` opens directly into
@@ -248,7 +248,7 @@ npm --prefix web run discount:deactivate -- FACULTY-UNLIMITED
 ```
 
 For the packaged desktop app, point `DATABASE_URL` at the app database:
-`DATABASE_URL="file:$HOME/Library/Application Support/Acadexa/studio-data/studio.db" npm --prefix web run discount:create -- CODE`.
+`DATABASE_URL="file:$HOME/Library/Application Support/AcadEng/studio-data/studio.db" npm --prefix web run discount:create -- CODE`.
 Existing local databases are upgraded in place on first API request (additive
 columns + `DiscountCode` table), so user data is preserved.
 
@@ -313,8 +313,8 @@ local-ui/
 ├── .env.example             # every knob, local-first defaults
 ├── server/                  # execution-plane daemon (runners, jobs, publish, compile)
 │   └── runners/             # claude.js · codex.js · opencode.js · prompts.js
-├── brand/                   # Acadexa Brand Kit (guidelines, tokens, SVG/PNG assets, showcase)
-├── web/                     # Next.js 16 Acadexa studio (control + execution UI, one page)
+├── brand/                   # AcadEng Brand Kit (guidelines, tokens, SVG/PNG assets, showcase)
+├── web/                     # Next.js 16 AcadEng studio (control + execution UI, one page)
 │   ├── app/
 │   │   ├── page.tsx         # Local Studio Engine — opens directly (no login); Workspace & Billing tab is the only console
 │   │   ├── login/ signup/   # legacy URLs — both redirect to /

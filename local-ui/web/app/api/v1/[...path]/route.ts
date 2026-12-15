@@ -671,7 +671,7 @@ async function handle(req: NextRequest, segments: string[]) {
     // The daemon calls back POST /jobs/:id/callback with the outcome.
     const daemonUrl = process.env.EXECUTION_DAEMON_URL;
     const secret = process.env.EXECUTION_SECRET || '';
-    let dispatch: any = { plane: 'local-execution', workflow: String(workflow), note: 'Queued. Start the Acadexa daemon with EXECUTION_DAEMON_URL configured on this tier to auto-dispatch.' };
+    let dispatch: any = { plane: 'local-execution', workflow: String(workflow), note: 'Queued. Start the AcadEng daemon with EXECUTION_DAEMON_URL configured on this tier to auto-dispatch.' };
     if (daemonUrl && secret) {
       const courseRow = courseId ? await db.course.findUnique({ where: { id: String(courseId) } }) : null;
       // Callback must be reachable FROM the daemon: on the host both tiers

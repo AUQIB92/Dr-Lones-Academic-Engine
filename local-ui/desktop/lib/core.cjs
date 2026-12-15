@@ -36,7 +36,7 @@ async function pickPort(preferred) {
   return { port, preferred: false };
 }
 
-/** A folder looks like an Acadexa workspace when it has the spine. */
+/** A folder looks like an AcadEng workspace when it has the spine. */
 function looksLikeWorkspace(dir) {
   if (!dir) return false;
   try {
@@ -71,7 +71,7 @@ function isScaffoldPreamble(text) {
   return !t.trim() || t.includes(SCAFFOLD_PREAMBLE_MARKER);
 }
 
-const MINIMAL_HEADER = `% Acadexa — shared Beamer preamble (auto-created for new workspaces)
+const MINIMAL_HEADER = `% AcadEng — shared Beamer preamble (auto-created for new workspaces)
 \\usepackage{iftex}
 \\ifPDFTeX \\usepackage[utf8]{inputenc} \\fi
 \\usepackage{amsmath, amssymb, amsthm, booktabs, graphicx}
@@ -89,9 +89,9 @@ const MINIMAL_HEADER = `% Acadexa — shared Beamer preamble (auto-created for n
 \\newcommand{\\muted}[1]{{\\color{gray}#1}}
 `;
 
-const WORKSPACE_README = `# My Acadexa workspace
+const WORKSPACE_README = `# My AcadEng workspace
 
-Created by Acadexa — The Intelligence Behind Great Teaching. Open this folder in the
+Created by AcadEng — The Intelligence Behind Great Teaching. Open this folder in the
 app any time — your syllabus, slides, notes, assignments and sources live here,
 entirely on this machine.
 

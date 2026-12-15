@@ -1,8 +1,8 @@
 {
-  "name": "dr-lones-academic-engine-local-ui",
+  "name": "acadeng-local-ui",
   "version": "2.0.0",
   "private": true,
-  "description": "100% local-first Next.js Studio UI (web/) + loopback Node daemon (server/) for Dr. Lone's Academic Engine. One command: npm start, then open http://127.0.0.1:4310/",
+  "description": "100% local-first Next.js Studio UI (web/) + loopback Node daemon (server/) for AcadEng. One command: npm start, then open http://127.0.0.1:4310/",
   "type": "module",
   "engines": {
     "node": ">=18"

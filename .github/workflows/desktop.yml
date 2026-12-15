@@ -43,6 +43,6 @@ jobs:
         run: npm run ${{ matrix.pack }}
       - uses: actions/upload-artifact@v4
         with:
-          name: acadexa-${{ matrix.os }}
+          name: acadeng-${{ matrix.os }}
           path: ${{ matrix.artifact }}
           if-no-files-found: error

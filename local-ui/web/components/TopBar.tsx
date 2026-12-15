@@ -40,10 +40,10 @@ export function TopBar({
       <div className="ae-titlebar-inner mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-7">
         {/* Brand */}
         <div className="flex items-center gap-3">
-          <img src="/brand/logo-mark.png" alt="Acadexa" className="h-9 w-9 shrink-0 object-contain drop-shadow-[0_5px_10px_rgba(8,42,53,0.18)]" />
+          <img src="/brand/logo-mark.png" alt="AcadEng" className="h-9 w-9 shrink-0 object-contain drop-shadow-[0_5px_10px_rgba(8,42,53,0.18)]" />
           <div className="leading-tight">
             <div className="font-display text-[1.12rem] font-semibold tracking-[-0.02em] text-[#0D3C4B] dark:text-[#F6F5F1]">
-              Acadexa
+              AcadEng
             </div>
             <div className="hidden text-[9.5px] font-semibold tracking-[0.02em] text-[#177686] dark:text-[#A6D8D4] sm:block">The Intelligence Behind Great Teaching.</div>
           </div>

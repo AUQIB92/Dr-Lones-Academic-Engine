@@ -139,7 +139,7 @@ export function TerminalWorkbench({
   }, [running]);
 
   const printHelp = useCallback(() => {
-    push('info', 'Acadexa terminal — every skill in .claude/skills, run locally.');
+    push('info', 'AcadEng terminal — every skill in .claude/skills, run locally.');
     push('info', '');
     const quick = skills.filter((s) => s.workflow !== 'skill-command');
     for (const s of quick.slice(0, 10)) push('info', `  /${s.name.padEnd(26)} ${(s.argumentHint || s.description).slice(0, 70)}`);

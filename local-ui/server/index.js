@@ -20,7 +20,7 @@ if (process.env.LOCAL_UI_TOKEN_FILE) {
 }
 
 if (!process.env.LOCAL_UI_QUIET) {
-  console.log('Acadexa — The Intelligence Behind Great Teaching. (Local API daemon)');
+  console.log('AcadEng — The Intelligence Behind Great Teaching. (Local API daemon)');
   console.log(`  Repository : ${repoRoot}`);
   console.log(`  Bound      : 127.0.0.1 only (never exposed to the network)`);
   console.log(`  Token URL  : ${url}`);
@@ -31,7 +31,7 @@ if (!process.env.LOCAL_UI_QUIET) {
 
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, () => {
-    console.log('\nShutting down Acadexa…');
+    console.log('\nShutting down AcadEng…');
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 3000).unref();
   });

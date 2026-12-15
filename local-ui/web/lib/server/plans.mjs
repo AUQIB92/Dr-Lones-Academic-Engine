@@ -79,7 +79,7 @@ export function quotaError(planId, kind, usage) {
     }
     case 'workspace':
       return usage.workspaces < plan.maxWorkspacesPerUser ? null
-        : `One workspace per account. Your Acadexa local workspace is already set up.`;
+        : `One workspace per account. Your AcadEng local workspace is already set up.`;
     default:
       return null;
   }

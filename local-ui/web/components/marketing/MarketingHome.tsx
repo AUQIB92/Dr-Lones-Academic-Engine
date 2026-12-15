@@ -7,19 +7,19 @@ import FeedbackForm from './FeedbackForm';
 import { AppleIcon, WindowsIcon } from './PlatformIcons';
 
 const FLOW = [
-  { n: '01', title: 'Syllabus in', body: 'Upload the syllabus you already teach (PDF or Word). Acadexa keeps every unit and topic intact and drafts a lecture schedule — five sessions per unit.' },
+  { n: '01', title: 'Syllabus in', body: 'Upload the syllabus you already teach (PDF or Word). AcadEng keeps every unit and topic intact and drafts a lecture schedule — five sessions per unit.' },
   { n: '02', title: 'Structure', body: 'Units become a teachable sequence with lecture titles, readings and deliverables. Edit anything before a single file is built.' },
   { n: '03', title: 'Materials', body: 'Each lecture is researched, planned, then built as a set: slides, notes, assignment with a private key, lab manual, exam practice and an explainer video — scored against a quality gate of 80.' },
   { n: '04', title: 'Publish', body: 'Student files sync to a course hub on your GitHub Pages. Private solution keys stay in your workspace and are never copied to docs/.' },
 ];
 
 const FAQS = [
-  { q: 'What does “Beta” mean for Acadexa?', a: 'Beta 1.0 is the first public release of the desktop apps. The full workflow — syllabus to published course — is in place; edge cases are being refined with real courses. Your workspace is plain folders you own, so nothing built in beta is locked in.' },
+  { q: 'What does “Beta” mean for AcadEng?', a: 'Beta 1.0 is the first public release of the desktop apps. The full workflow — syllabus to published course — is in place; edge cases are being refined with real courses. Your workspace is plain folders you own, so nothing built in beta is locked in.' },
   { q: 'Do I need an account or an internet connection?', a: 'No account and no sign-up — the app opens straight into your local workspace. A connection is needed only for AI model calls through your own runner (Claude Code, OpenCode or Codex), the one-time toolchain setup, and publishing.' },
-  { q: 'Which operating systems are supported?', a: 'macOS on Apple Silicon (macOS 12+) and Windows 10/11 64-bit, with the same Studio on both. Builds are not yet code-signed: on macOS right-click Acadexa → Open on first launch; on Windows choose “More info → Run anyway” if SmartScreen appears.' },
+  { q: 'Which operating systems are supported?', a: 'macOS on Apple Silicon (macOS 12+) and Windows 10/11 64-bit, with the same Studio on both. Builds are not yet code-signed: on macOS right-click AcadEng → Open on first launch; on Windows choose “More info → Run anyway” if SmartScreen appears.' },
   { q: 'What is free in the Beta?', a: 'One active course, with the complete workflow and all six material types. Extra credits or a faculty discount code (Settings → Workspace & Billing, inside the app) unlock more active courses. No credit card.' },
   { q: 'What should I include in feedback?', a: 'What you tried (steps), what happened, what you expected, your platform and AI runner, and your course level/subject. Use the form on this page, or email with screenshots attached.' },
-  { q: 'Where do my files live?', a: 'In a workspace folder on your machine — by default ~/Documents/AcademicEngine. App settings live in ~/Library/Application Support/Acadexa (macOS) or %APPDATA%\\Acadexa (Windows). Textbooks, drafts and answer keys are never uploaded.' },
+  { q: 'Where do my files live?', a: 'In a workspace folder on your machine — by default ~/Documents/AcademicEngine. App settings live in ~/Library/Application Support/AcadEng (macOS) or %APPDATA%\\AcadEng (Windows). Textbooks, drafts and answer keys are never uploaded.' },
 ];
 
 function DownloadCard({ item, current, intel }: { item: PlatformDownload; current: boolean; intel?: PlatformDownload }) {
@@ -29,7 +29,7 @@ function DownloadCard({ item, current, intel }: { item: PlatformDownload; curren
       <div className="axm-dl-top">
         <div className="axm-dl-icon">{item.os === 'mac' ? <AppleIcon size={20} /> : <WindowsIcon size={18} />}</div>
         <div>
-          <h3 className="axm-dl-name">{item.os === 'mac' ? 'Acadexa for Mac' : 'Acadexa for Windows'}</h3>
+          <h3 className="axm-dl-name">{item.os === 'mac' ? 'AcadEng for Mac' : 'AcadEng for Windows'}</h3>
           <span className="axm-dl-match">For this computer</span>
         </div>
         <p className="axm-dl-meta">{item.file}<br />{item.size} · v{BETA_VERSION}</p>
@@ -74,10 +74,10 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
     <div className="axm">
       <header className="axm-header">
         <div className="axm-wrap axm-navshell">
-          <a className="axm-brand" href="#top" aria-label="Acadexa — home">
+          <a className="axm-brand" href="#top" aria-label="AcadEng — home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="axm-brand-mark" src="/brand/logo-mark.png" alt="" aria-hidden="true" />
-            <span className="axm-brand-text">Acadexa</span>
+            <span className="axm-brand-text">AcadEng</span>
           </a>
           <nav className="axm-navlinks" aria-label="Primary">
             <a href="#download">Download</a>
@@ -110,12 +110,12 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
           <div className="axm-wrap">
             <div className="axm-hero-grid">
               <div>
-                <p className="axm-hero-meta axm-rise">Acadexa {BETA_LABEL} — macOS &amp; Windows</p>
+                <p className="axm-hero-meta axm-rise">AcadEng {BETA_LABEL} — macOS &amp; Windows</p>
                 <h1 className="axm-h1 axm-rise" id="axm-hero-title" style={{ '--d': '70ms' } as React.CSSProperties}>
                   The Intelligence Behind <em>Great Teaching.</em>
                 </h1>
                 <p className="axm-lede axm-rise" style={{ '--d': '140ms' } as React.CSSProperties}>
-                  Acadexa is a desktop studio for university instructors. It turns a syllabus into slides, notes,
+                  AcadEng is a desktop studio for university instructors. It turns a syllabus into slides, notes,
                   assignments, labs, exam practice and a publishable course hub — on your own machine, under your own name.
                 </p>
                 <p className="axm-hero-facts axm-rise" style={{ '--d': '210ms' } as React.CSSProperties}>
@@ -126,7 +126,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                 </p>
               </div>
 
-              <aside className="axm-release axm-rise" style={{ '--d': '260ms' } as React.CSSProperties} aria-label="Download Acadexa Beta">
+              <aside className="axm-release axm-rise" style={{ '--d': '260ms' } as React.CSSProperties} aria-label="Download AcadEng Beta">
                 <div className="axm-release-head">
                   <span>{BETA_LABEL} — Release</span>
                   <span>Free plan</span>
@@ -141,8 +141,8 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                 </a>
                 <dl className="axm-specs">
                   <div><dt>Version</dt><dd>{BETA_VERSION} · {BETA_LABEL}</dd></div>
-                  <div><dt>macOS</dt><dd>195 MB · Apple Silicon</dd></div>
-                  <div><dt>Windows</dt><dd>174 MB · Win 10/11 64-bit</dd></div>
+                  <div><dt>macOS</dt><dd>203 MB · Apple Silicon</dd></div>
+                  <div><dt>Windows</dt><dd>193 MB · Win 10/11 64-bit</dd></div>
                   <div><dt>Account</dt><dd>None · 1 course free</dd></div>
                 </dl>
                 <a className="axm-textlink" href="#feedback">Send beta feedback</a>
@@ -155,7 +155,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                 <img
                   className="axm-shot"
                   src="/marketing/studio.jpg"
-                  alt="Screenshot of the Acadexa Studio app: CS301 Data Structures course on the Structure step, with the course sidebar and artifact preview panel"
+                  alt="Screenshot of the AcadEng Studio app: CS301 Data Structures course on the Structure step, with the course sidebar and artifact preview panel"
                   width={1680}
                   height={1050}
                   fetchPriority="high"
@@ -179,7 +179,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
               <DownloadCard item={downloads.win} current={os === 'win'} />
             </div>
             <p className="axm-dl-note">
-              Beta builds are not yet code-signed. On macOS, right-click Acadexa → Open on first launch.
+              Beta builds are not yet code-signed. On macOS, right-click AcadEng → Open on first launch.
               On Windows, choose <strong>More info → Run anyway</strong> if SmartScreen appears.
             </p>
           </div>
@@ -217,7 +217,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                 <li><Check /><span><strong>Course context</strong> — subject and level help prioritise fixes.</span></li>
               </ul>
               <p className="axm-fb-email">
-                Prefer email? Write to <a href={`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(`Acadexa Beta ${BETA_VERSION} feedback`)}`}>{FEEDBACK_EMAIL}</a> and
+                Prefer email? Write to <a href={`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(`AcadEng Beta ${BETA_VERSION} feedback`)}`}>{FEEDBACK_EMAIL}</a> and
                 attach screenshots there. Course files are never included in feedback.
               </p>
             </div>
@@ -246,7 +246,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
         <div className="axm-wrap axm-footer-top">
           <div className="axm-footer-brand">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="axm-foot-light" src="/brand/logo-horizontal-light.png" alt="Acadexa — The Intelligence Behind Great Teaching." />
+            <img className="axm-foot-light" src="/brand/logo-horizontal-light.png" alt="AcadEng — The Intelligence Behind Great Teaching." />
             <img className="axm-foot-dark" src="/brand/logo-horizontal-dark.png" alt="" aria-hidden="true" />
             <p>Local-first academic studio for university instructors. Built by Dr. Lone.</p>
           </div>
@@ -272,7 +272,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
           </div>
         </div>
         <div className="axm-wrap axm-footer-bottom">
-          <span>© 2026 Acadexa — The Intelligence Behind Great Teaching.</span>
+          <span>© 2026 AcadEng — The Intelligence Behind Great Teaching.</span>
           <a href="#top">Back to top <ArrowUp /></a>
         </div>
       </footer>

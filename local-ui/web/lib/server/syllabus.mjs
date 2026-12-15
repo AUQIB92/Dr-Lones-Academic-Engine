@@ -232,7 +232,7 @@ export function buildRepoSyllabusMarkdown({ code, title, level = '', units, week
     `# ${headingTitle}`,
     '',
     ...((level ? [`> Level: ${level}`, ''] : [])),
-    '> Imported from a syllabus upload in Acadexa Studio. Edit freely — the Studio generator reads this file.',
+    '> Imported from a syllabus upload in AcadEng Studio. Edit freely — the Studio generator reads this file.',
     '',
   ];
   let ti = 0;
