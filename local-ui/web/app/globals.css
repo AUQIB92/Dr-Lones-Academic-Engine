@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Avenir Next", "Manrope", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "New York", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-paper: #f6f5f1;
+  --color-ink: #0d3c4b;
+  --color-gilt: #c98b2e;
+  /* Acadexa brand tokens */
+  --ax-teal-900: #082a35;
+  --ax-teal-800: #0d3c4b;
+  --ax-teal-700: #125362;
+  --ax-teal-600: #177686;
+  --ax-teal-500: #1e929a;
+  --ax-teal-300: #69c4bb;
+  --ax-teal-200: #a6d8d4;
+  --ax-gold-400: #eaab39;
+  --ax-gold-600: #c98b2e;
+  --ax-paper-100: #f6f5f1;
+  --animate-fade-up: fade-up 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.28s ease-out both;
+  --animate-scale-in: scale-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-shimmer: shimmer 1.8s linear infinite;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.975) translateY(4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes shimmer {
+  from { background-position: -400px 0; }
+  to { background-position: 400px 0; }
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --ae-canvas: #f6f5f1;
+    --ae-hairline: rgb(28 33 46 / 0.08);
+  }
+  html.dark { color-scheme: dark; --ae-canvas: #06212b; }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-kerning: normal;
+  }
+  body {
+    @apply text-slate-800 dark:text-slate-100;
+    min-height: 100vh;
+    letter-spacing: -0.003em;
+    background-color: var(--ae-canvas);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+      radial-gradient(1200px 580px at 6% -12%, rgb(105 196 187 / 0.16), transparent 62%),
+      radial-gradient(1080px 620px at 104% -6%, rgb(30 146 154 / 0.10), transparent 60%),
+      radial-gradient(900px 520px at 50% 116%, rgb(234 171 57 / 0.07), transparent 62%);
+    background-attachment: fixed;
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+  html.dark body {
+    background-color: var(--ae-canvas);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.025 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+      radial-gradient(1150px 580px at 8% -12%, rgb(206 156 84 / 0.10), transparent 60%),
+      radial-gradient(1050px 620px at 102% -4%, rgb(92 114 184 / 0.14), transparent 62%),
+      radial-gradient(900px 520px at 50% 118%, rgb(198 148 80 / 0.05), transparent 60%);
+  }
+  ::selection { background: rgb(105 196 187 / 0.42); color: #082a35; }
+  :focus-visible { outline: 2px solid rgb(30 146 154 / 0.9); outline-offset: 2px; }
+
+  h1, h2, h3, h4 { font-kerning: normal; }
+
+  /* Desktop shell (hiddenInset titlebar on macOS): clear the traffic lights. */
+  .is-desktop .ae-titlebar-inner { padding-left: 6.5rem !important; }
+
+  /* macOS craft: vibrant translucent window (under-window material behind these
+     translucent surfaces), draggable titlebar, frosted sidebar. */
+  html.is-desktop body { background-color: rgb(246 245 241 / 0.86); }
+  html.dark.is-desktop body { background-color: rgb(6 33 43 / 0.9); }
+  .is-desktop header {
+    -webkit-app-region: drag;
+    background-color: rgb(252 251 248 / 0.68) !important;
+    -webkit-backdrop-filter: blur(30px) saturate(1.8);
+    backdrop-filter: blur(30px) saturate(1.8);
+  }
+  html.dark .is-desktop header { background-color: rgb(8 42 53 / 0.66) !important; }
+  .is-desktop header button,
+  .is-desktop header a,
+  .is-desktop header input,
+  .is-desktop header select,
+  .is-desktop header textarea,
+  .is-desktop header label,
+  .is-desktop header [role="button"] { -webkit-app-region: no-drag; }
+  .is-desktop .ae-sidebar {
+    background-color: rgb(255 253 249 / 0.68);
+    -webkit-backdrop-filter: blur(30px) saturate(1.7);
+    backdrop-filter: blur(30px) saturate(1.7);
+  }
+  html.dark .is-desktop .ae-sidebar { background-color: rgb(8 42 53 / 0.58); }
+
+  * { scrollbar-width: thin; scrollbar-color: rgb(133 139 150 / 0.36) transparent; }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb { background: rgb(133 139 150 / 0.34); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+  *::-webkit-scrollbar-thumb:hover { background: rgb(100 108 122 / 0.55); background-clip: content-box; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+}
+
+@utility skeleton {
+  background: linear-gradient(90deg, rgb(148 163 184 / 0.10) 25%, rgb(148 163 184 / 0.22) 37%, rgb(148 163 184 / 0.10) 63%);
+  background-size: 800px 100%;
+  animation: var(--animate-shimmer);
+}
+@utility live-dot {
+  animation: pulse-dot 1.8s ease-in-out infinite;
+}

@@ -1,0 +1,46 @@
+/**
+ * Discount-code logic (pure, unit-tested).
+ *
+ * A redeemed code of kind `unlimited_courses` sets
+ * Subscription.unlimitedCourses = true, which removes the per-workspace
+ * course limit (instructors can create as many courses as they need).
+ * Codes come from the DiscountCode table or UNLIMITED_COURSE_CODES env var.
+ */
+export const UNLIMITED_COURSES = 'unlimited_courses';
+
+export function normalizeDiscountCode(raw) {
+  return String(raw ?? '').trim().toUpperCase().replace(/\s+/g, '-').replace(/-+/g, '-').slice(0, 64);
+}
+
+/** Parse UNLIMITED_COURSE_CODES ("CODE1,CODE2;code3") into normalized codes. */
+export function parseEnvDiscountCodes(raw) {
+  return [...new Set(String(raw ?? '').split(/[\s,;]+/).map(normalizeDiscountCode).filter(Boolean))];
+}
+
+export function isEnvDiscountCode(code, envValue) {
+  const norm = normalizeDiscountCode(code);
+  if (!norm) return false;
+  return parseEnvDiscountCodes(envValue).includes(norm);
+}
+
+/**
+ * Validate redeeming `row` (a DiscountCode record) for a subscription.
+ * Returns null when allowed, or { status, message } describing the problem.
+ * Redeeming the same code twice is allowed (idempotent, handled by caller).
+ */
+export function discountRedemptionIssue(row, subscription, { now = new Date() } = {}) {
+  if (!row || row.active === false) return { status: 400, message: 'That discount code is not valid or is no longer active.' };
+  if (row.kind && row.kind !== UNLIMITED_COURSES) return { status: 400, message: 'That discount code cannot be applied to courses.' };
+  if (row.expiresAt && new Date(row.expiresAt).getTime() < new Date(now).getTime()) {
+    return { status: 400, message: 'This discount code has expired.' };
+  }
+  const activeCode = normalizeDiscountCode(subscription?.discountCode || '');
+  if (subscription?.unlimitedCourses && activeCode && activeCode !== row.code) {
+    return { status: 409, message: 'Unlimited course creation is already active with another discount code.' };
+  }
+  if (activeCode === row.code && subscription?.unlimitedCourses) return null;
+  if (row.maxRedemptions != null && Number(row.redemptions || 0) >= Number(row.maxRedemptions)) {
+    return { status: 409, message: 'This discount code has reached its redemption limit.' };
+  }
+  return null;
+}

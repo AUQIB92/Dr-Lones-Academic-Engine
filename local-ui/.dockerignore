@@ -1,0 +1,11 @@
+# Daemon build context (local-ui root): only server/ is COPYed in its
+# Dockerfile — keep the web app's local files out of the context.
+web/node_modules
+web/.next
+web/.data
+web/prisma/studio.db
+backups
+node_modules
+.env
+*.log
+.opencode-auth

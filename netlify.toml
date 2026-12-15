@@ -1,0 +1,13 @@
+# Netlify deploy for the Acadexa Beta homepage + Studio (Next.js app).
+# The desktop installers themselves are built by .github/workflows/desktop.yml;
+# point the download env vars at those release assets after a desktop build.
+[build]
+  base = "local-ui/web"
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

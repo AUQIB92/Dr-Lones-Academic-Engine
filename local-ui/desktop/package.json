@@ -1,0 +1,109 @@
+{
+  "name": "dr-lones-academic-engine-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Desktop shell (Electron) for Acadexa \u2014 The Intelligence Behind Great Teaching. A local-first academic studio for instructors. No Docker, no terminal: double-click and teach.",
+  "author": "Dr. Lone",
+  "main": "main.cjs",
+  "type": "commonjs",
+  "scripts": {
+    "start": "electron .",
+    "prepare": "node scripts/prepare-resources.mjs",
+    "icons": "bash scripts/make-icons.sh",
+    "pack:mac": "npm run prepare && electron-builder --mac dmg --publish never",
+    "pack:mac:arm64": "node scripts/prepare-resources.mjs --target darwin-arm64 && electron-builder --mac dmg --arm64 --publish never",
+    "pack:mac:x64": "node scripts/prepare-resources.mjs --target darwin-x64 && electron-builder --mac dmg --x64 --publish never",
+    "pack:win": "node scripts/prepare-resources.mjs --target win32-x64 && electron-builder --win nsis --x64 --publish never",
+    "pack:linux": "npm run prepare && electron-builder --linux AppImage deb --publish never",
+    "pack:dir": "npm run prepare && electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "edu.drlone.academic-engine",
+    "productName": "Acadexa",
+    "copyright": "Copyright \u00a9 Dr. Lone",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "splash.html",
+      "lib/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/web",
+        "to": "web"
+      },
+      {
+        "from": "resources/server",
+        "to": "server"
+      },
+      {
+        "from": "resources/prisma",
+        "to": "prisma"
+      },
+      {
+        "from": "resources/skills-seed",
+        "to": "skills-seed"
+      },
+      {
+        "from": "resources/preamble-seed",
+        "to": "preamble-seed"
+      }
+    ],
+    "asar": true,
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.icns",
+      "identity": null,
+      "hardenedRuntime": false
+    },
+    "dmg": {
+      "title": "Acadexa",
+      "contents": [
+        {
+          "x": 130,
+          "y": 220
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Acadexa"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "category": "Education",
+      "synopsis": "Local-first studio for courses, lectures, assignments and publishing."
+    }
+  }
+}

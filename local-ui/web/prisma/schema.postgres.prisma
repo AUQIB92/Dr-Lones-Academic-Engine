@@ -1,0 +1,237 @@
+// SaaS control-plane schema — local default (SQLite).
+// Production: copy prisma/schema.postgres.prisma over this file (identical
+// models, provider = "postgresql"), set DATABASE_URL, `prisma db push`
+// (or migrate deploy). The Docker image does this automatically.
+generator client {
+  provider = "prisma-client-js"
+  // Cross-platform desktop bundles: macOS/Linux builds also ship the Windows
+  // query engine so a Windows installer can be produced from any CI/OS runner.
+  binaryTargets = ["native", "windows"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String
+  passwordHash String
+  tokenVersion Int          @default(0)
+  createdAt    DateTime     @default(now())
+  memberships  Membership[]
+  invitesSent  Invite[]
+  coursesByMe  Course[]
+  auditEvents  AuditEvent[]
+  apiKeys      ApiKey[]
+  uploads      SourceFile[]
+  jobRuns      JobRun[]
+  enrollments  Enrollment[]
+  aiConnections AiConnection[]
+}
+
+model Workspace {
+  id        String        @id @default(cuid())
+  slug      String        @unique
+  name      String
+  createdAt DateTime      @default(now())
+  members   Membership[]
+  invites   Invite[]
+  courses   Course[]
+  sources   SourceFile[]
+  apiKeys   ApiKey[]
+  jobs      JobRun[]
+  audit     AuditEvent[]
+  subscription Subscription?
+}
+
+model Membership {
+  id          String    @id @default(cuid())
+  userId      String
+  workspaceId String
+  role        String    @default("faculty") // owner | admin | faculty | researcher | viewer
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+}
+
+model Invite {
+  id          String    @id @default(cuid())
+  workspaceId String
+  email       String
+  role        String    @default("faculty")
+  tokenHash   String
+  createdById String
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, email])
+}
+
+model Course {
+  id          String    @id @default(cuid())
+  workspaceId String
+  code        String
+  title       String
+  level       String    @default("B.Tech")
+  description String    @default("")
+  status      String    @default("draft") // draft | published | archived
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  items       CurriculumItem[]
+  sources     SourceFile[]
+  enrollments Enrollment[]
+  jobs        JobRun[]
+
+  @@unique([workspaceId, code])
+  @@index([workspaceId, status])
+}
+
+model CurriculumItem {
+  id        String   @id @default(cuid())
+  courseId  String
+  title     String
+  kind      String   @default("lecture") // lecture | lab | assignment | video | exam
+  week      Int      @default(1)
+  position  Int      @default(0)
+  content   String   @default("")
+  status    String   @default("draft") // draft | ready
+  createdAt DateTime @default(now())
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, position])
+}
+
+model SourceFile {
+  id          String    @id @default(cuid())
+  workspaceId String
+  courseId    String
+  filename    String
+  mime        String    @default("application/octet-stream")
+  sizeBytes   Int       @default(0)
+  storageKey  String
+  storageKind String    @default("local") // local | s3
+  uploadedById String
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  course      Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  uploadedBy  User      @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+
+  @@index([courseId])
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  courseId  String
+  userId    String
+  role      String   @default("student") // student | faculty
+  createdAt DateTime @default(now())
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, userId])
+}
+
+model Subscription {
+  id                   String    @id @default(cuid())
+  workspaceId          String    @unique
+  plan                 String    @default("free") // single plan: free (1 course included)
+  paidCourses          Int       @default(0) // $10 course credits bought; course limit = 1 + paidCourses
+  status               String    @default("trialing") // trialing | active | past_due | canceled
+  unlimitedCourses     Boolean   @default(false) // discount code redeemed: as many courses as needed
+  discountCode         String    @default("") // normalized code redeemed for this workspace
+  discountRedeemedAt   DateTime?
+  providerCustomerId   String    @default("")
+  providerSubscriptionId String  @default("")
+  currentPeriodEnd     DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  workspace            Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+// Specific discount codes issued by the platform owner. Redeeming an active
+// `unlimited_courses` code sets Subscription.unlimitedCourses = true.
+// Codes can also be supplied via the UNLIMITED_COURSE_CODES env var.
+model DiscountCode {
+  id             String    @id @default(cuid())
+  code           String    @unique // normalized uppercase
+  label          String    @default("")
+  kind           String    @default("unlimited_courses")
+  active         Boolean   @default(true)
+  maxRedemptions Int?
+  redemptions    Int       @default(0)
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+// LLM provider API keys, per instructor (user) profile. Ciphertext only —
+// the raw key is encrypted with the app auth secret and never returned by the API.
+model AiConnection {
+  id                  String   @id @default(cuid())
+  userId              String
+  provider            String   // openai | anthropic | google | groq | openrouter
+  label               String   @default("")
+  apiKeyCiphertext    String
+  keyHint             String   @default("") // last-4 hint only
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+}
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  workspaceId String
+  name        String
+  keyHash     String    @unique
+  prefix      String
+  createdById String
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+}
+
+model JobRun {
+  id          String    @id @default(cuid())
+  workspaceId String
+  courseId    String?
+  workflow    String
+  runner      String    @default("claude-code")
+  status      String    @default("queued") // queued | dispatched | running | done | failed
+  dispatchMeta String   @default("{}")
+  createdById String
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  course      Course?   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+model AuditEvent {
+  id          String    @id @default(cuid())
+  workspaceId String
+  actorId     String?
+  action      String
+  target      String    @default("")
+  meta        String    @default("{}")
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor       User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+}

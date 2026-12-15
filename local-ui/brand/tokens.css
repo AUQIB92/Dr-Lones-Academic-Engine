@@ -1,0 +1,66 @@
+/* Acadexa brand tokens — import once at the top of your stylesheet. */
+:root {
+  /* Brand — deep teal, sea glass, flame gold, warm paper */
+  --ax-teal-950: #06212B;
+  --ax-teal-900: #082A35;
+  --ax-teal-800: #0D3C4B;
+  --ax-teal-700: #125362;
+  --ax-teal-600: #177686;
+  --ax-teal-500: #1E929A;
+  --ax-teal-400: #54AFAF;
+  --ax-teal-300: #69C4BB;
+  --ax-teal-200: #A6D8D4;
+  --ax-teal-100: #D9ECE9;
+
+  --ax-gold-600: #C98B2E;
+  --ax-gold-500: #DFAF53;
+  --ax-gold-400: #EAAB39;
+  --ax-gold-100: #FBF1D9;
+
+  --ax-paper-50: #FCFBF8;
+  --ax-paper-100: #F6F5F1;
+  --ax-paper-200: #EBE8DE;
+  --ax-paper-300: #D8D4C8;
+
+  --ax-ink-900: #1B2B30;
+  --ax-ink-700: #33484F;
+  --ax-ink-600: #4E6268;
+  --ax-ink-500: #64777C;
+
+  --ax-success: #2E8B6E;
+  --ax-warning: #C98B2E;
+  --ax-danger: #B64B3E;
+  --ax-info: #1E929A;
+
+  /* Semantic roles */
+  --ax-bg: var(--ax-paper-100);
+  --ax-bg-elevated: var(--ax-paper-50);
+  --ax-surface: #FFFFFF;
+  --ax-text: var(--ax-teal-800);
+  --ax-text-muted: var(--ax-ink-600);
+  --ax-text-on-dark: var(--ax-paper-100);
+  --ax-accent: var(--ax-teal-500);
+  --ax-accent-warm: var(--ax-gold-400);
+  --ax-border: rgba(13, 60, 75, 0.10);
+  --ax-border-strong: rgba(13, 60, 75, 0.18);
+
+  /* Type */
+  --ax-font-display: "Avenir Next", "Manrope", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --ax-font-body: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  --ax-font-editorial: "New York", "Iowan Old Style", Georgia, serif;
+
+  /* Shape & depth */
+  --ax-radius-sm: 8px;
+  --ax-radius-md: 12px;
+  --ax-radius-lg: 18px;
+  --ax-radius-xl: 24px;
+  --ax-radius-pill: 999px;
+  --ax-shadow-card: 0 1px 2px rgba(8, 42, 53, 0.04), 0 16px 36px -24px rgba(8, 42, 53, 0.28);
+  --ax-shadow-lifted: 0 12px 30px -16px rgba(8, 42, 53, 0.35);
+  --ax-focus-ring: 0 0 0 3px rgba(30, 146, 154, 0.28);
+
+  /* Motion */
+  --ax-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ax-duration-fast: 150ms;
+  --ax-duration-base: 240ms;
+}

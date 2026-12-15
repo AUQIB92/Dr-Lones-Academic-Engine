@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Acadexa — Brand Kit</title>
+<link rel="stylesheet" href="tokens.css" />
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--ax-paper-100); color: var(--ax-teal-800); font-family: var(--ax-font-body); font-size: 15px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+  img { max-width: 100%; display: block; }
+  a { color: var(--ax-teal-600); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+  .eyebrow { font-family: var(--ax-font-display); font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ax-teal-500); }
+  h1, h2, h3 { font-family: var(--ax-font-display); margin: 0; letter-spacing: -.02em; }
+  h1 { font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.02; font-weight: 600; }
+  h2 { font-size: 1.75rem; font-weight: 600; }
+  h3 { font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; }
+  p { margin: 0; }
+  .muted { color: var(--ax-ink-600); }
+  header.hero { position: relative; overflow: hidden; background: var(--ax-teal-900); color: var(--ax-paper-100); padding: 72px 0 82px; }
+  header.hero::before { content: ""; position: absolute; right: -160px; top: -200px; width: 620px; height: 620px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(105,196,187,.22), rgba(105,196,187,0) 68%); }
+  header.hero::after { content: ""; position: absolute; left: -180px; bottom: -260px; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(circle at 60% 35%, rgba(234,171,57,.10), rgba(234,171,57,0) 68%); }
+  .hero .wrap { position: relative; display: grid; gap: 34px; }
+  .hero-lock { width: 760px; max-width: 100%; }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(246,245,241,.07); color: var(--ax-teal-200); border: 1px solid rgba(166,216,212,.18); }
+  .hero-tag { font-family: var(--ax-font-display); font-size: clamp(1.35rem, 2.4vw, 2rem); font-weight: 500; color: var(--ax-paper-100); letter-spacing: .005em; }
+  section { padding: 52px 0; border-bottom: 1px solid var(--ax-border); }
+  section:last-of-type { border-bottom: 0; }
+  .sec-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 22px; }
+  .card { background: var(--ax-paper-50); border: 1px solid var(--ax-border); border-radius: var(--ax-radius-xl); padding: 26px; box-shadow: var(--ax-shadow-card); }
+  .card.plain { background: transparent; box-shadow: none; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .logo-stage { min-height: 240px; display: flex; align-items: center; justify-content: center; border-radius: var(--ax-radius-lg); padding: 22px; }
+  .stage-paper { background: radial-gradient(120% 120% at 25% 10%, #FCFBF8, #F1EEE4); border: 1px solid var(--ax-border); }
+  .stage-dark { background: radial-gradient(120% 120% at 25% 10%, #10495A, #082A35 60%, #06212B); border: 1px solid rgba(166,216,212,.12); }
+  .swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .swatch { border-radius: var(--ax-radius-lg); overflow: hidden; border: 1px solid var(--ax-border); background: var(--ax-paper-50); }
+  .swatch .chip { height: 88px; }
+  .swatch .meta { padding: 11px 13px 13px; }
+  .swatch .name { font-family: var(--ax-font-display); font-size: 12.5px; font-weight: 700; }
+  .swatch .hex { font-size: 11.5px; color: var(--ax-ink-500); font-variant-numeric: tabular-nums; }
+  .swatch .use { font-size: 11.5px; color: var(--ax-ink-600); margin-top: 4px; line-height: 1.45; }
+  .type-display { font-family: var(--ax-font-display); font-size: 56px; font-weight: 600; letter-spacing: -.025em; line-height: 1; }
+  .type-body { font-size: 15px; line-height: 1.7; }
+  .type-editorial { font-family: var(--ax-font-editorial); font-size: 28px; font-weight: 500; letter-spacing: -.01em; }
+  .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; background: rgba(13,60,75,.06); padding: 2px 6px; border-radius: 6px; color: var(--ax-teal-700); }
+  .do-dont { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .rule-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+  .rule-list li { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; flex: 0 0 18px; font-size: 11px; font-weight: 700; margin-top: 2px; }
+  .dot.ok { background: rgba(46,139,110,.13); color: #226C55; }
+  .dot.no { background: rgba(182,75,62,.12); color: #9A3B31; }
+  .asset-list { columns: 2; column-gap: 28px; font-size: 13px; color: var(--ax-ink-600); margin: 0; padding-left: 18px; }
+  .asset-list li { margin-bottom: 5px; break-inside: avoid; }
+  .icon-row { display: flex; align-items: end; gap: 20px; flex-wrap: wrap; }
+  .icon-row figure { margin: 0; text-align: center; }
+  .icon-row figcaption { margin-top: 7px; font-size: 11px; color: var(--ax-ink-500); }
+  .quote { font-family: var(--ax-font-editorial); font-size: 23px; line-height: 1.4; color: var(--ax-teal-800); }
+  footer { padding: 36px 0 54px; color: var(--ax-ink-500); font-size: 12px; }
+  @media (max-width: 900px) {
+    .grid-2, .grid-3, .grid-4, .do-dont { grid-template-columns: 1fr 1fr; }
+    .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .asset-list { columns: 1; }
+  }
+  @media (max-width: 600px) {
+    .grid-2, .grid-3, .grid-4, .do-dont { grid-template-columns: 1fr; }
+    .wrap { padding: 0 18px; }
+  }
+</style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <img class="hero-lock" src="assets/logo-horizontal-dark.png" alt="Acadexa — The Intelligence Behind Great Teaching." />
+      <div style="max-width:640px">
+        <div class="eyebrow" style="color:var(--ax-teal-300)">Brand Kit · v1.0</div>
+        <div class="hero-tag" style="margin-top:10px">The Intelligence Behind Great Teaching.</div>
+        <p style="margin-top:12px;color:var(--ax-teal-200);max-width:540px">The local-first academic studio that turns one syllabus into a complete, quality-gated course — quietly, on the instructor&rsquo;s own machine.</p>
+      </div>
+      <div class="hero-meta">
+        <span class="pill">Acadexa</span>
+        <span class="pill">Local-first academic studio</span>
+        <span class="pill">Deep Teal · Sea Glass · Flame Gold · Warm Paper</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <div class="sec-head"><div><div class="eyebrow">01 · Identity</div><h2>Brand at a glance</h2></div></div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="eyebrow">Name</div>
+          <div class="type-display" style="font-size:40px;margin-top:10px">Acadexa</div>
+          <p class="muted" style="margin-top:10px;font-size:13.5px">Academy + index/nexus: where academic knowledge is gathered, structured and made ready to teach. Always written with a capital A.</p>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Tagline</div>
+          <div class="quote" style="margin-top:12px">The Intelligence Behind Great Teaching.</div>
+          <p class="muted" style="margin-top:10px;font-size:13px">Sentence case, final period, never tracked out or all-caps.</p>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Story</div>
+          <p class="muted" style="margin-top:12px;font-size:13.5px">Acadexa is the hidden layer of craft behind a great course: syllabus, slides, notes, assessments, labs, quality gate and course hub — built locally under the instructor&rsquo;s own name.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <div><div class="eyebrow">02 · Logo system</div><h2>Mark, wordmark &amp; lockups</h2></div>
+        <span class="muted" style="font-size:12.5px">Source artwork: <span class="code">Logo.png</span> · transparent exports in <span class="code">assets/</span></span>
+      </div>
+      <div class="grid-2" style="margin-bottom:18px">
+        <div class="logo-stage stage-paper"><img src="assets/logo-stacked.png" alt="Acadexa stacked logo" style="width:240px" /></div>
+        <div class="logo-stage stage-dark"><img src="assets/logo-stacked-tagline-dark.png" alt="Acadexa dark lockup" style="width:290px;border-radius:22px" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="logo-stage stage-paper"><img src="assets/logo-horizontal-light.png" alt="Acadexa horizontal light lockup" style="width:460px" /></div>
+        <div class="logo-stage stage-paper"><img src="assets/logo-mark.png" alt="Acadexa mark" style="height:170px" /></div>
+      </div>
+      <div class="grid-3" style="margin-top:18px">
+        <div class="card">
+          <div class="eyebrow">App icon</div>
+          <div class="icon-row" style="margin-top:14px">
+            <figure><img src="assets/app-icon-1024.png" width="128" height="128" alt="" /><figcaption>1024</figcaption></figure>
+            <figure><img src="assets/app-icon-256.png" width="64" height="64" alt="" /><figcaption>256</figcaption></figure>
+            <figure><img src="assets/app-icon-128.png" width="40" height="40" alt="" /><figcaption>128</figcaption></figure>
+          </div>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Favicon</div>
+          <div class="icon-row" style="margin-top:14px">
+            <figure><img src="assets/favicon-64.png" width="64" height="64" alt="" /><figcaption>64</figcaption></figure>
+            <figure><img src="assets/favicon-32.png" width="32" height="32" alt="" /><figcaption>32</figcaption></figure>
+            <figure><img src="assets/favicon-16.png" width="16" height="16" alt="" /><figcaption>16</figcaption></figure>
+          </div>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Social card</div>
+          <img src="assets/og-image.png" alt="Acadexa social card" style="margin-top:12px;border-radius:12px;border:1px solid var(--ax-border)" />
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head"><div><div class="eyebrow">03 · Color</div><h2>Palette</h2></div><span class="muted" style="font-size:12.5px">CSS variables in <span class="code">tokens.css</span> · JSON in <span class="code">tokens.json</span></span></div>
+      <div class="swatches">
+        <div class="swatch"><div class="chip" style="background:#0D3C4B"></div><div class="meta"><div class="name">Deep Teal 800</div><div class="hex">#0D3C4B</div><div class="use">Primary ink · headings · wordmark</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#125362"></div><div class="meta"><div class="name">Teal 700</div><div class="hex">#125362</div><div class="use">Strong text · secondary headings</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#177686"></div><div class="meta"><div class="name">Teal 600</div><div class="hex">#177686</div><div class="use">Links &amp; interactive text on paper</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#1E929A"></div><div class="meta"><div class="name">Acadexa Teal 500</div><div class="hex">#1E929A</div><div class="use">Primary accent · active controls</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#54AFAF"></div><div class="meta"><div class="name">Sea Glass 400</div><div class="hex">#54AFAF</div><div class="use">Supporting accent</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#69C4BB"></div><div class="meta"><div class="name">Aqua 300</div><div class="hex">#69C4BB</div><div class="use">Highlights · charts · dark accents</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#EAAB39"></div><div class="meta"><div class="name">Flame Gold 400</div><div class="hex">#EAAB39</div><div class="use">Warm accent · flame motif · focus</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#DFAF53"></div><div class="meta"><div class="name">Gold 500</div><div class="hex">#DFAF53</div><div class="use">Rules · dividers · small ornaments</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#F6F5F1"></div><div class="meta"><div class="name">Warm Paper 100</div><div class="hex">#F6F5F1</div><div class="use">Default canvas</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#FCFBF8"></div><div class="meta"><div class="name">Paper 50</div><div class="hex">#FCFBF8</div><div class="use">Elevated cards · highlights</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#EBE8DE"></div><div class="meta"><div class="name">Paper 200</div><div class="hex">#EBE8DE</div><div class="use">Secondary surface · disabled</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#082A35"></div><div class="meta"><div class="name">Deep Teal 900</div><div class="hex">#082A35</div><div class="use">Dark hero · dark-mode canvas</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#4E6268"></div><div class="meta"><div class="name">Ink 600</div><div class="hex">#4E6268</div><div class="use">Muted body · captions</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#A6D8D4"></div><div class="meta"><div class="name">Mist 200</div><div class="hex">#A6D8D4</div><div class="use">Text/borders on dark surfaces</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#C98B2E"></div><div class="meta"><div class="name">Gold 600</div><div class="hex">#C98B2E</div><div class="use">Warm accent text on paper</div></div></div>
+        <div class="swatch"><div class="chip" style="background:#2E8B6E"></div><div class="meta"><div class="name">Success</div><div class="hex">#2E8B6E</div><div class="use">Positive status · quality pass</div></div></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head"><div><div class="eyebrow">04 · Typography</div><h2>Voice on the page</h2></div></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="eyebrow">Display · Avenir Next / Manrope</div>
+          <div class="type-display" style="margin-top:12px">Great teaching<br/>starts here.</div>
+          <p class="muted" style="margin-top:14px;font-size:12.5px">Avenir Next 600 · tracking −0.02em · deep teal on warm paper.</p>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Body · SF Pro Text / Inter</div>
+          <p class="type-body" style="margin-top:12px">Acadexa is the quiet intelligence behind a great course. Every syllabus becomes structured lectures, notes, assignments, labs and assessment — checked against a quality gate and published under the instructor&rsquo;s own name.</p>
+          <div class="type-editorial" style="margin-top:16px;color:var(--ax-teal-700)">&ldquo;The structure is already inside your syllabus.&rdquo;</div>
+          <p class="muted" style="margin-top:5px;font-size:12px">Editorial accent · New York / Iowan Old Style</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head"><div><div class="eyebrow">05 · Usage</div><h2>Principles</h2></div></div>
+      <div class="do-dont">
+        <div class="card">
+          <h3 style="color:var(--ax-teal-600)">Do</h3>
+          <ul class="rule-list" style="margin-top:14px">
+            <li><span class="dot ok">✓</span> Use the supplied transparent artwork unaltered.</li>
+            <li><span class="dot ok">✓</span> Keep 0.5× mark height clear space around lockups.</li>
+            <li><span class="dot ok">✓</span> Pair Warm Paper with Deep Teal for calm, scholarly contrast.</li>
+            <li><span class="dot ok">✓</span> Use the dark lockup or a paper plate on dark surfaces.</li>
+            <li><span class="dot ok">✓</span> Keep the tagline with its final period.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--ax-danger)">Don&rsquo;t</h3>
+          <ul class="rule-list" style="margin-top:14px">
+            <li><span class="dot no">×</span> Recolor, outline, stretch, rotate or re-type the wordmark.</li>
+            <li><span class="dot no">×</span> Add extra shadows, bevels or effects beyond the supplied icon art.</li>
+            <li><span class="dot no">×</span> Place the dark-teal mark directly on a busy or deep background.</li>
+            <li><span class="dot no">×</span> Use the full stacked logo at favicon size.</li>
+            <li><span class="dot no">×</span> Use gold or aqua for small body copy on paper.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <div class="eyebrow">Asset map</div>
+        <ul class="asset-list" style="margin-top:12px">
+          <li><span class="code">Logo.png</span> — original supplied master</li>
+          <li><span class="code">assets/logo-stacked.png</span> — transparent mark + wordmark</li>
+          <li><span class="code">assets/logo-mark.png</span> · <span class="code">logo-wordmark.png</span> · <span class="code">logo-wordmark-light.png</span></li>
+          <li><span class="code">assets/logo-horizontal-light.png</span> · <span class="code">logo-horizontal-dark.png</span></li>
+          <li><span class="code">assets/logo-stacked-tagline-light.png</span> · <span class="code">logo-stacked-tagline-dark.png</span></li>
+          <li><span class="code">assets/app-icon-1024/512/256/128.png</span></li>
+          <li><span class="code">assets/favicon.svg</span> + PNG sizes 16–512</li>
+          <li><span class="code">assets/og-image.png</span> — 1200 × 630 social card</li>
+          <li><span class="code">tokens.css</span> · <span class="code">tokens.json</span> · <span class="code">README.md</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="wrap">Acadexa Brand Kit · The Intelligence Behind Great Teaching. · Source mark © Dr. Auqib Hamid Lone</div></footer>
+</body>
+</html>

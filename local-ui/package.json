@@ -1,0 +1,25 @@
+{
+  "name": "dr-lones-academic-engine-local-ui",
+  "version": "2.0.0",
+  "private": true,
+  "description": "100% local-first Next.js Studio UI (web/) + loopback Node daemon (server/) for Dr. Lone's Academic Engine. One command: npm start, then open http://127.0.0.1:4310/",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node start.js",
+    "test": "node --test tests/",
+    "verify": "node --check server/index.js && node --check server/app.js && node --check start.js && node --test tests/",
+    "desktop": "npm --prefix desktop start",
+    "desktop:install": "npm --prefix desktop install --no-audit --no-fund",
+    "desktop:prepare": "node desktop/scripts/prepare-resources.mjs",
+    "pack:mac": "npm --prefix desktop run pack:mac",
+    "pack:mac:x64": "npm --prefix desktop run pack:mac:x64",
+    "pack:win": "npm --prefix desktop run pack:win",
+    "pack:linux": "npm --prefix desktop run pack:linux",
+    "web:dev": "npm --prefix web run dev",
+    "web:build": "npm --prefix web run build",
+    "web:start": "npm --prefix web run start"
+  }
+}

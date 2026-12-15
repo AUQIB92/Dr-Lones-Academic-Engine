@@ -1,0 +1,48 @@
+name: Desktop builds
+
+# Native installers per OS — Prisma engines are platform-specific, so the
+# resources are prepared on each runner OS (macOS DMG, Windows NSIS,
+# Linux AppImage + deb). Trigger manually or on version tags.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['desktop-v*']
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            pack: pack:mac:arm64
+            artifact: 'desktop/dist/*.dmg'
+          - os: macos-15-intel
+            pack: pack:mac:x64
+            artifact: 'desktop/dist/*.dmg'
+          - os: windows-latest
+            pack: pack:win
+            artifact: 'desktop/dist/*.exe'
+          - os: ubuntu-latest
+            pack: pack:linux
+            artifact: 'desktop/dist/*.AppImage'
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install web dependencies
+        working-directory: local-ui/web
+        run: npm install --no-audit --no-fund
+      - name: Install desktop dependencies
+        working-directory: local-ui/desktop
+        run: npm install --no-audit --no-fund
+      - name: Build installer
+        working-directory: local-ui
+        run: npm run ${{ matrix.pack }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acadexa-${{ matrix.os }}
+          path: ${{ matrix.artifact }}
+          if-no-files-found: error

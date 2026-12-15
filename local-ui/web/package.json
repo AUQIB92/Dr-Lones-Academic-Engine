@@ -1,0 +1,40 @@
+{
+  "name": "dr-lones-academic-engine-web",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Next.js front end for Acadexa — The Intelligence Behind Great Teaching. Proxies /api/* to the loopback daemon in ../server with the session token injected server-side.",
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1 -p 4310",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1 -p 4310",
+    "postinstall": "prisma generate",
+    "db:push": "prisma db push",
+    "db:seed": "node scripts/seed.mjs",
+    "verify:saas": "node scripts/verify-saas.mjs",
+    "verify:e2e": "node scripts/verify-e2e.mjs",
+    "load:smoke": "node scripts/load-smoke.mjs",
+    "discount:list": "node scripts/discount-codes.mjs list",
+    "discount:create": "node scripts/discount-codes.mjs create",
+    "discount:deactivate": "node scripts/discount-codes.mjs deactivate"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "lucide-react": "^0.469.0",
+    "mammoth": "^1.9.0",
+    "next": "^16.5.1",
+    "nodemailer": "^7.0.13",
+    "pdf-parse": "^1.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "postcss": "^8.4.49",
+    "prisma": "^6.19.3",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.0"
+  }
+}

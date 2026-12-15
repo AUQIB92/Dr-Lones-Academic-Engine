@@ -1,0 +1,151 @@
+# Self-hosted SaaS control plane (local-first deployment).
+#
+#   docker compose up --build        # from local-ui/
+#   open http://127.0.0.1:4310/   (Local Studio Engine; sign up in Workspace & Billing)
+#
+# Faculty execution (claude/codex generation against a local repo) stays on
+# the workstation Local Studio (`npm start` in local-ui/) by design — this
+# compose stack is the multi-user control plane: auth, workspaces, courses,
+# sources, plans, audit. Textbooks/keys are never required to leave the
+# faculty machine; sources uploaded here go to the S3/local volume below.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 1G }
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=100"]
+    environment:
+      POSTGRES_USER: engine
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-engine-dev-password}
+      POSTGRES_DB: academic_engine
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U engine -d academic_engine"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 1G }
+    depends_on:
+      db:
+        condition: service_healthy
+      daemon:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://engine:${POSTGRES_PASSWORD:-engine-dev-password}@db:5432/academic_engine
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in your environment (openssl rand -hex 32)}
+      STUDIO_DATA_DIR: /data
+      # Optional: uncomment to store sources in MinIO (profile `storage`)
+      # S3_BUCKET: academic-sources
+      # S3_ENDPOINT: http://minio:9000
+      # S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-engine}
+      # S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-engine-dev-password}
+      # Optional live billing:
+      # STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      # STRIPE_PRICE_COURSE: ${STRIPE_PRICE_COURSE:-}   # $10 one-time price per extra course
+      # BILLING_WEBHOOK_SECRET: ${BILLING_WEBHOOK_SECRET:-}
+      # Execution dispatch to the daemon sidecar (generation jobs):
+      EXECUTION_DAEMON_URL: ${EXECUTION_DAEMON_URL:-http://daemon:4311}
+      EXECUTION_SECRET: ${EXECUTION_SECRET:-}
+      # Repo root for the syllabus-import bridge (writes syllabi/<CODE>.md):
+      REPO_ROOT: /repo
+      # Invite email (optional; unset = local outbox files):
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-}
+      # Daemon→web callback address on the compose network (the browser
+      # origin 127.0.0.1:4310 is unreachable from inside the daemon container):
+      SAAS_CALLBACK_URL: ${SAAS_CALLBACK_URL:-http://web:4310}
+      LOCAL_UI_TOKEN_FILE: /shared/daemon.json
+      DAEMON_HOST: daemon
+    volumes:
+      - appdata:/data
+      - daemonstate:/shared:ro
+      - ..:/repo
+    ports:
+      - "127.0.0.1:4310:4310"
+
+  # Execution-plane sidecar: serves Studio APIs (courses/artifacts/jobs)
+  # against the mounted repo; shares its token with web via daemonstate.
+  # Linux builds of opencode/claude/codex are baked into the image; auth via
+  # the OpenCode DB snapshot mount below and/or provider API-key env vars.
+  # (Workstation subscription logins still work best via `npm start`.)
+  daemon:
+    build:
+      context: .
+      dockerfile: daemon.Dockerfile
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    environment:
+      EXECUTION_SECRET: ${EXECUTION_SECRET:-}
+      # Provider keys for in-container CLIs (optional; set in .env or shell):
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes:
+      - ..:/repo
+      - daemonstate:/shared
+      # OpenCode auth snapshot: a consistent copy of the host's opencode DB
+      # (refresh: python3 sqlite3 backup of ~/.local/share/opencode/opencode.db
+      # into ./.opencode-auth/opencode.db — see README). Writable for WAL.
+      - ./.opencode-auth:/root/.local/share/opencode
+      - ${HOME}/.config/opencode:/root/.config/opencode:ro
+    ports:
+      - "127.0.0.1:4311:4311"
+
+  # Optional S3-compatible storage (MinIO) — `docker compose --profile storage up`
+  minio:
+    image: bitnamilegacy/minio:latest
+    profiles: ["storage"]
+    user: "0:0" # dev profile only: lets uid-1001 image write the tmpfs volume
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-engine}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-engine-dev-password}
+    volumes:
+      # tmpfs: the Bitnami image runs as uid 1001 and cannot write a fresh
+      # named volume; dev-profile storage is ephemeral by design. Point
+      # S3_ENDPOINT at managed S3/R2/Spaces for durable objects.
+      - type: tmpfs
+        target: /data
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+
+  # Local SMTP catcher for invite delivery testing (profile `mail`).
+  # Mailpit UI/API: http://127.0.0.1:8025 — set SMTP_URL=smtp://mailpit:1025
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["mail"]
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  pgdata:
+  appdata:
+  daemonstate:
+  miniodata:

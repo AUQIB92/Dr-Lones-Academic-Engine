@@ -1,0 +1,281 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { ArrowUp, Check, Menu, X } from 'lucide-react';
+import type { PlatformDownload } from '@/lib/marketing';
+import { BETA_LABEL, BETA_VERSION, FEEDBACK_EMAIL } from '@/lib/marketing';
+import FeedbackForm from './FeedbackForm';
+import { AppleIcon, WindowsIcon } from './PlatformIcons';
+
+const FLOW = [
+  { n: '01', title: 'Syllabus in', body: 'Upload the syllabus you already teach (PDF or Word). Acadexa keeps every unit and topic intact and drafts a lecture schedule — five sessions per unit.' },
+  { n: '02', title: 'Structure', body: 'Units become a teachable sequence with lecture titles, readings and deliverables. Edit anything before a single file is built.' },
+  { n: '03', title: 'Materials', body: 'Each lecture is researched, planned, then built as a set: slides, notes, assignment with a private key, lab manual, exam practice and an explainer video — scored against a quality gate of 80.' },
+  { n: '04', title: 'Publish', body: 'Student files sync to a course hub on your GitHub Pages. Private solution keys stay in your workspace and are never copied to docs/.' },
+];
+
+const FAQS = [
+  { q: 'What does “Beta” mean for Acadexa?', a: 'Beta 1.0 is the first public release of the desktop apps. The full workflow — syllabus to published course — is in place; edge cases are being refined with real courses. Your workspace is plain folders you own, so nothing built in beta is locked in.' },
+  { q: 'Do I need an account or an internet connection?', a: 'No account and no sign-up — the app opens straight into your local workspace. A connection is needed only for AI model calls through your own runner (Claude Code, OpenCode or Codex), the one-time toolchain setup, and publishing.' },
+  { q: 'Which operating systems are supported?', a: 'macOS on Apple Silicon (macOS 12+) and Windows 10/11 64-bit, with the same Studio on both. Builds are not yet code-signed: on macOS right-click Acadexa → Open on first launch; on Windows choose “More info → Run anyway” if SmartScreen appears.' },
+  { q: 'What is free in the Beta?', a: 'One active course, with the complete workflow and all six material types. Extra credits or a faculty discount code (Settings → Workspace & Billing, inside the app) unlock more active courses. No credit card.' },
+  { q: 'What should I include in feedback?', a: 'What you tried (steps), what happened, what you expected, your platform and AI runner, and your course level/subject. Use the form on this page, or email with screenshots attached.' },
+  { q: 'Where do my files live?', a: 'In a workspace folder on your machine — by default ~/Documents/AcademicEngine. App settings live in ~/Library/Application Support/Acadexa (macOS) or %APPDATA%\\Acadexa (Windows). Textbooks, drafts and answer keys are never uploaded.' },
+];
+
+function DownloadCard({ item, current, intel }: { item: PlatformDownload; current: boolean; intel?: PlatformDownload }) {
+  const sameOrigin = item.url.startsWith('/');
+  return (
+    <article className={`axm-dl-card${current ? ' is-current' : ''}`}>
+      <div className="axm-dl-top">
+        <div className="axm-dl-icon">{item.os === 'mac' ? <AppleIcon size={20} /> : <WindowsIcon size={18} />}</div>
+        <div>
+          <h3 className="axm-dl-name">{item.os === 'mac' ? 'Acadexa for Mac' : 'Acadexa for Windows'}</h3>
+          <span className="axm-dl-match">For this computer</span>
+        </div>
+        <p className="axm-dl-meta">{item.file}<br />{item.size} · v{BETA_VERSION}</p>
+      </div>
+      <p className="axm-dl-req">{item.requirement}</p>
+      <a className="axm-btn axm-btn-primary axm-btn-block" href={item.url} {...(sameOrigin ? { download: item.file } : {})}>
+        {item.os === 'mac' ? <AppleIcon /> : <WindowsIcon />}
+        {item.cta}
+      </a>
+      <details className="axm-dl-hash">
+        <summary>Verify SHA-256 checksum</summary>
+        <code>{item.sha256}</code>
+      </details>
+      {intel && (
+        <p style={{ margin: '14px 0 0', fontSize: 13 }}>
+          <a className="axm-textlink" href={intel.url} {...(intel.url.startsWith('/') ? { download: intel.file } : {})}>
+            Intel Mac (.dmg · {intel.size})
+          </a>
+        </p>
+      )}
+    </article>
+  );
+}
+
+export default function MarketingHome({ downloads }: { downloads: Record<'mac' | 'win' | 'macX64', PlatformDownload> }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [os, setOs] = useState<'mac' | 'win' | null>(null);
+
+  useEffect(() => {
+    const uaData = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData;
+    const plat = `${uaData?.platform || ''} ${navigator.platform || ''} ${navigator.userAgent || ''}`;
+    if (/mac/i.test(plat)) setOs('mac');
+    else if (/win/i.test(plat)) setOs('win');
+  }, []);
+
+  useEffect(() => { document.body.style.overflow = menuOpen ? 'hidden' : ''; }, [menuOpen]);
+
+  const primary = os === 'win' ? downloads.win : downloads.mac;
+  const secondary = os === 'win' ? downloads.mac : downloads.win;
+
+  return (
+    <div className="axm">
+      <header className="axm-header">
+        <div className="axm-wrap axm-navshell">
+          <a className="axm-brand" href="#top" aria-label="Acadexa — home">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="axm-brand-mark" src="/brand/logo-mark.png" alt="" aria-hidden="true" />
+            <span className="axm-brand-text">Acadexa</span>
+          </a>
+          <nav className="axm-navlinks" aria-label="Primary">
+            <a href="#download">Download</a>
+            <a href="#workflow">How it works</a>
+            <a href="#feedback">Feedback</a>
+            <a href="#faq">FAQ</a>
+          </nav>
+          <div className="axm-navactions">
+            <a className="axm-btn axm-btn-primary" href="#download" style={{ padding: '9px 16px', fontSize: 13 }}>Download Beta</a>
+            <button className="axm-menu-btn" type="button" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
+              {menuOpen ? <X /> : <Menu />}
+            </button>
+          </div>
+        </div>
+        <div className="axm-mobilemenu" hidden={!menuOpen}>
+          <div className="axm-wrap">
+            <nav aria-label="Mobile">
+              <a href="#download" onClick={() => setMenuOpen(false)}>Download</a>
+              <a href="#workflow" onClick={() => setMenuOpen(false)}>How it works</a>
+              <a href="#feedback" onClick={() => setMenuOpen(false)}>Feedback</a>
+              <a href="#faq" onClick={() => setMenuOpen(false)}>FAQ</a>
+              <a className="axm-btn axm-btn-primary axm-btn-block" href="#download" onClick={() => setMenuOpen(false)}>Download Beta</a>
+            </nav>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section className="axm-hero" id="top" aria-labelledby="axm-hero-title">
+          <div className="axm-wrap">
+            <div className="axm-hero-grid">
+              <div>
+                <p className="axm-hero-meta axm-rise">Acadexa {BETA_LABEL} — macOS &amp; Windows</p>
+                <h1 className="axm-h1 axm-rise" id="axm-hero-title" style={{ '--d': '70ms' } as React.CSSProperties}>
+                  The Intelligence Behind <em>Great Teaching.</em>
+                </h1>
+                <p className="axm-lede axm-rise" style={{ '--d': '140ms' } as React.CSSProperties}>
+                  Acadexa is a desktop studio for university instructors. It turns a syllabus into slides, notes,
+                  assignments, labs, exam practice and a publishable course hub — on your own machine, under your own name.
+                </p>
+                <p className="axm-hero-facts axm-rise" style={{ '--d': '210ms' } as React.CSSProperties}>
+                  <span><Check />Free plan: 1 active course</span>
+                  <span><Check />No account</span>
+                  <span><Check />Files stay on your machine</span>
+                  <span>v{BETA_VERSION}</span>
+                </p>
+              </div>
+
+              <aside className="axm-release axm-rise" style={{ '--d': '260ms' } as React.CSSProperties} aria-label="Download Acadexa Beta">
+                <div className="axm-release-head">
+                  <span>{BETA_LABEL} — Release</span>
+                  <span>Free plan</span>
+                </div>
+                <a className="axm-btn axm-btn-primary axm-btn-block" href={primary.url} {...(primary.url.startsWith('/') ? { download: primary.file } : {})}>
+                  {primary.os === 'mac' ? <AppleIcon /> : <WindowsIcon />}
+                  {primary.cta}
+                </a>
+                <a className="axm-btn axm-btn-secondary axm-btn-block" href={secondary.url} {...(secondary.url.startsWith('/') ? { download: secondary.file } : {})}>
+                  {secondary.os === 'mac' ? <AppleIcon /> : <WindowsIcon />}
+                  {secondary.cta}
+                </a>
+                <dl className="axm-specs">
+                  <div><dt>Version</dt><dd>{BETA_VERSION} · {BETA_LABEL}</dd></div>
+                  <div><dt>macOS</dt><dd>195 MB · Apple Silicon</dd></div>
+                  <div><dt>Windows</dt><dd>174 MB · Win 10/11 64-bit</dd></div>
+                  <div><dt>Account</dt><dd>None · 1 course free</dd></div>
+                </dl>
+                <a className="axm-textlink" href="#feedback">Send beta feedback</a>
+              </aside>
+            </div>
+            <div className="axm-stage axm-rise" style={{ '--d': '360ms' } as React.CSSProperties}>
+              <figure className="axm-shotframe">
+                {/* Real screenshot of the Studio app (captured from the running app, CS301 workspace). */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  className="axm-shot"
+                  src="/marketing/studio.jpg"
+                  alt="Screenshot of the Acadexa Studio app: CS301 Data Structures course on the Structure step, with the course sidebar and artifact preview panel"
+                  width={1680}
+                  height={1050}
+                  fetchPriority="high"
+                />
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        <section className="axm-section" id="download" aria-labelledby="axm-download-title">
+          <div className="axm-wrap">
+            <div className="axm-sec-head">
+              <h2 className="axm-sec-title" id="axm-download-title">Download the Beta</h2>
+              <p className="axm-sec-sub">
+                Choose a workspace folder on first launch and build your first course. One active course is free;
+                unlock more inside the app with credits or a discount code.
+              </p>
+            </div>
+            <div className="axm-dl-grid2">
+              <DownloadCard item={downloads.mac} current={os === 'mac'} intel={downloads.macX64} />
+              <DownloadCard item={downloads.win} current={os === 'win'} />
+            </div>
+            <p className="axm-dl-note">
+              Beta builds are not yet code-signed. On macOS, right-click Acadexa → Open on first launch.
+              On Windows, choose <strong>More info → Run anyway</strong> if SmartScreen appears.
+            </p>
+          </div>
+        </section>
+
+        <section className="axm-section" id="workflow" aria-labelledby="axm-flow-title">
+          <div className="axm-wrap">
+            <div className="axm-sec-head">
+              <h2 className="axm-sec-title" id="axm-flow-title">How it works</h2>
+              <p className="axm-sec-sub">Four steps, guided inside the app. Everything is saved to your workspace as you go.</p>
+            </div>
+            <div>
+              {FLOW.map((s) => (
+                <div className="axm-flow-row" key={s.n}>
+                  <span className="axm-flow-num">{s.n}</span>
+                  <h3>{s.title}</h3>
+                  <p>{s.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="axm-section axm-feedback-sec" id="feedback" aria-labelledby="axm-fb-title">
+          <div className="axm-wrap axm-fb-grid">
+            <div>
+              <h2 className="axm-sec-title" id="axm-fb-title">Beta feedback</h2>
+              <p className="axm-sec-sub" style={{ marginTop: 12 }}>
+                Bugs, ideas, questions about your first course — all of it is read and triaged against {BETA_LABEL}.
+              </p>
+              <ul className="axm-fb-points">
+                <li><Check /><span><strong>Steps to reproduce</strong> — what you clicked, in order.</span></li>
+                <li><Check /><span><strong>Expected vs. actual</strong> — one sentence each is enough.</span></li>
+                <li><Check /><span><strong>Setup</strong> — macOS or Windows, and your AI runner (Claude Code, OpenCode, Codex).</span></li>
+                <li><Check /><span><strong>Course context</strong> — subject and level help prioritise fixes.</span></li>
+              </ul>
+              <p className="axm-fb-email">
+                Prefer email? Write to <a href={`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(`Acadexa Beta ${BETA_VERSION} feedback`)}`}>{FEEDBACK_EMAIL}</a> and
+                attach screenshots there. Course files are never included in feedback.
+              </p>
+            </div>
+            <FeedbackForm />
+          </div>
+        </section>
+
+        <section className="axm-section" id="faq" aria-labelledby="axm-faq-title">
+          <div className="axm-wrap">
+            <div className="axm-sec-head">
+              <h2 className="axm-sec-title" id="axm-faq-title">Beta FAQ</h2>
+            </div>
+            <div>
+              {FAQS.map((f, i) => (
+                <details className="axm-faq-item" key={f.q} open={i === 0}>
+                  <summary>{f.q}<span className="axm-faq-icon" aria-hidden="true" /></summary>
+                  <div className="axm-faq-answer">{f.a}</div>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="axm-footer">
+        <div className="axm-wrap axm-footer-top">
+          <div className="axm-footer-brand">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="axm-foot-light" src="/brand/logo-horizontal-light.png" alt="Acadexa — The Intelligence Behind Great Teaching." />
+            <img className="axm-foot-dark" src="/brand/logo-horizontal-dark.png" alt="" aria-hidden="true" />
+            <p>Local-first academic studio for university instructors. Built by Dr. Lone.</p>
+          </div>
+          <div className="axm-footer-links">
+            <div>
+              <h4>Beta</h4>
+              <a href="#download">Download for macOS</a>
+              <a href="#download">Download for Windows</a>
+              <a href="#feedback">Send feedback</a>
+            </div>
+            <div>
+              <h4>Product</h4>
+              <a href="#workflow">How it works</a>
+              <a href="#faq">FAQ</a>
+              <a href="/studio">Open the Studio</a>
+            </div>
+            <div>
+              <h4>Notes</h4>
+              <span>Beta {BETA_VERSION}</span>
+              <span>Free: 1 active course</span>
+              <span>No account required</span>
+            </div>
+          </div>
+        </div>
+        <div className="axm-wrap axm-footer-bottom">
+          <span>© 2026 Acadexa — The Intelligence Behind Great Teaching.</span>
+          <a href="#top">Back to top <ArrowUp /></a>
+        </div>
+      </footer>
+    </div>
+  );
+}

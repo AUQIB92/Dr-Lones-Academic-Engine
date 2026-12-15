@@ -1,0 +1,14 @@
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  reactStrictMode: true,
+  // Prisma's generated client must stay a real external package at runtime.
+  // Without this, Turbopack emits a hashed alias (@prisma/client-<hash>) as
+  // an absolute symlink into the build machine's .next/standalone dir —
+  // which dangles on any other machine and 500s every /api/v1 route.
+  serverExternalPackages: ['@prisma/client'],
+  // The daemon in ../server owns all repository/execution access; this app
+  // is the SaaS control plane + polished shell proxying /api/* to it.
+  // Standalone output only when NEXT_STANDALONE=1 (Docker image).
+  ...(process.env.NEXT_STANDALONE === '1' ? { output: 'standalone' } : {}),
+};
+export default nextConfig;
