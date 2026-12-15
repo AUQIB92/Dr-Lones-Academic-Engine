@@ -182,3 +182,6 @@ Videos/marketing/my-voice/
 *.mp4
 *.mov
 docs/videos/*.mp4
+
+# Local Netlify folder
+.netlify

@@ -4,7 +4,7 @@
 [build]
   base = "local-ui/web"
   command = "npm run build"
-  publish = ".next"
+  publish = "local-ui/web/.next"
 
 [build.environment]
   NODE_VERSION = "22"
