@@ -213,6 +213,10 @@
 }
 .axm-dl-note { margin-top: 18px; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); max-width: 720px; }
 .axm-dl-note strong { color: var(--ink); }
+.axm-dl-count {
+  margin-top: 10px; font-family: var(--mono); font-size: 12px; color: var(--muted);
+}
+.axm-dl-count strong { color: var(--teal); font-size: 14px; }
 
 /* Workflow — numbered rows */
 .axm-flow-row {

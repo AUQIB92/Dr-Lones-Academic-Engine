@@ -57,6 +57,34 @@ function DownloadCard({ item, current, intel }: { item: PlatformDownload; curren
 export default function MarketingHome({ downloads }: { downloads: Record<'mac' | 'win' | 'macX64', PlatformDownload> }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [os, setOs] = useState<'mac' | 'win' | null>(null);
+  const [dlCount, setDlCount] = useState<number | null>(null);
+
+  // Live download counter from GitHub Release stats (beta.1 Acadexa + beta.2 AcadEng).
+  useEffect(() => {
+    let cancelled = false;
+    const tags = ['v1.0.0-beta.2', 'v1.0.0-beta.1'];
+    Promise.all(
+      tags.map((tag) =>
+        fetch(`https://api.github.com/repos/AUQIB92/Dr-Lones-Academic-Engine/releases/tags/${tag}`, {
+          headers: { Accept: 'application/vnd.github+json' },
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
+      ),
+    ).then((results) => {
+      if (cancelled) return;
+      let total = 0;
+      let any = false;
+      for (const rel of results) {
+        if (rel && Array.isArray(rel.assets)) {
+          any = true;
+          for (const a of rel.assets) total += Number(a.download_count || 0);
+        }
+      }
+      if (any) setDlCount(total);
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const uaData = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData;
@@ -181,6 +209,13 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
             <p className="axm-dl-note">
               Beta builds are not yet code-signed. On macOS, right-click AcadEng → Open on first launch.
               On Windows, choose <strong>More info → Run anyway</strong> if SmartScreen appears.
+            </p>
+            <p className="axm-dl-count" aria-live="polite">
+              {dlCount !== null ? (
+                <><strong>{dlCount.toLocaleString()}</strong> downloads so far — thank you for trying the Beta.</>
+              ) : (
+                'Downloads are counted on GitHub Releases.'
+              )}
             </p>
           </div>
         </section>
