@@ -58,31 +58,60 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
   const [menuOpen, setMenuOpen] = useState(false);
   const [os, setOs] = useState<'mac' | 'win' | null>(null);
   const [dlCount, setDlCount] = useState<number | null>(null);
+  const [dlCountries, setDlCountries] = useState<string | null>(null);
 
-  // Live download counter from GitHub Release stats (beta.1 Acadexa + beta.2 AcadEng).
+  // Live download counter: tracked stats (with countries) first, GitHub totals as fallback.
   useEffect(() => {
     let cancelled = false;
-    const tags = ['v1.0.0-beta.2', 'v1.0.0-beta.1'];
-    Promise.all(
-      tags.map((tag) =>
-        fetch(`https://api.github.com/repos/AUQIB92/Dr-Lones-Academic-Engine/releases/tags/${tag}`, {
-          headers: { Accept: 'application/vnd.github+json' },
-        })
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
-      ),
-    ).then((results) => {
-      if (cancelled) return;
-      let total = 0;
-      let any = false;
-      for (const rel of results) {
-        if (rel && Array.isArray(rel.assets)) {
-          any = true;
-          for (const a of rel.assets) total += Number(a.download_count || 0);
-        }
+    const countryName = (code: string) => {
+      try {
+        return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code;
+      } catch {
+        return code;
       }
-      if (any) setDlCount(total);
-    });
+    };
+    fetch('/api/download-stats')
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((stats) => {
+        if (cancelled || !stats) return;
+        const byCountry = (stats.byCountry || {}) as Record<string, number>;
+        const total = Number(stats.total || 0);
+        if (total > 0) {
+          setDlCount(total);
+          const entries = Object.entries(byCountry)
+            .filter(([code]) => code && code !== 'XX')
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 3)
+            .map(([code, n]) => `${countryName(code)} ×${n}`);
+          const unknown = Number(byCountry.XX || 0);
+          if (unknown > 0 && entries.length === 0) entries.push(`${unknown} unknown location${unknown > 1 ? 's' : ''}`);
+          setDlCountries(entries.length ? entries.join(', ') : null);
+          return;
+        }
+        // No tracked downloads yet — fall back to GitHub Release totals.
+        const tags = ['v1.0.0-beta.2', 'v1.0.0-beta.1'];
+        Promise.all(
+          tags.map((tag) =>
+            fetch(`https://api.github.com/repos/AUQIB92/Dr-Lones-Academic-Engine/releases/tags/${tag}`, {
+              headers: { Accept: 'application/vnd.github+json' },
+            })
+              .then((r) => (r.ok ? r.json() : null))
+              .catch(() => null),
+          ),
+        ).then((results) => {
+          if (cancelled) return;
+          let ghTotal = 0;
+          let any = false;
+          for (const rel of results) {
+            if (rel && Array.isArray(rel.assets)) {
+              any = true;
+              for (const a of rel.assets) ghTotal += Number(a.download_count || 0);
+            }
+          }
+          if (any) setDlCount(ghTotal);
+        });
+      });
     return () => { cancelled = true; };
   }, []);
 
@@ -212,7 +241,10 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
             </p>
             <p className="axm-dl-count" aria-live="polite">
               {dlCount !== null ? (
-                <><strong>{dlCount.toLocaleString()}</strong> downloads so far — thank you for trying the Beta.</>
+                <>
+                  <strong>{dlCount.toLocaleString()}</strong> downloads so far
+                  {dlCountries ? <> from {dlCountries}</> : null} — thank you for trying the Beta.
+                </>
               ) : (
                 'Downloads are counted on GitHub Releases.'
               )}

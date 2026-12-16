@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DOWNLOADS } from '@/lib/marketing';
+import { recordDownload, countryFromHeaders } from '@/lib/server/download-stats';
 
 /**
  * Beta installer delivery for the marketing homepage.
@@ -40,6 +41,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ os: string }> }
     return Response.json({ error: 'Unknown platform. Use /downloads/mac, /downloads/mac-x64 or /downloads/win.' }, { status: 404 });
   }
   const item = os === 'mac-x64' ? DOWNLOADS.macX64 : DOWNLOADS[os];
+
+  // Count this download (best-effort — never block delivery on tracking).
+  try {
+    const statOs = os === 'mac-x64' ? 'macX64' : os;
+    await recordDownload(statOs, countryFromHeaders(req.headers));
+  } catch { /* tracking is best-effort */ }
 
   const external = os === 'mac-x64' ? process.env.DOWNLOAD_MAC_X64_URL : os === 'mac' ? process.env.DOWNLOAD_MAC_URL : process.env.DOWNLOAD_WIN_URL;
   if (external) return Response.redirect(external, 302);

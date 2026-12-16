@@ -18,6 +18,7 @@
     "discount:deactivate": "node scripts/discount-codes.mjs deactivate"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.13",
     "@prisma/client": "^6.19.3",
     "lucide-react": "^0.469.0",
     "mammoth": "^1.9.0",
