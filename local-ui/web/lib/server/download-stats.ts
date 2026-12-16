@@ -88,6 +88,7 @@ export async function recordDownload(os: 'mac' | 'macX64' | 'win', country: stri
 /** Extract ISO country code from Netlify/edge geo headers, if present. */
 export function countryFromHeaders(headers: Headers): string {
   const candidates = [
+    headers.get('x-country'), // Netlify serverless functions: 2-letter code
     headers.get('x-nf-geo-country'),
     headers.get('cf-ipcountry'),
     headers.get('x-vercel-ip-country'),
@@ -95,13 +96,20 @@ export function countryFromHeaders(headers: Headers): string {
   for (const c of candidates) {
     if (c && /^[A-Za-z]{2}$/.test(c.trim())) return c.trim().toUpperCase();
   }
+  // x-nf-geo is base64-encoded JSON: { country: { code: 'IN', name: 'India' }, ... }
   const geo = headers.get('x-nf-geo');
   if (geo) {
+    const attempts = [geo];
     try {
-      const parsed = JSON.parse(geo) as { country?: { code?: string } | string; country_code?: string };
-      const code = typeof parsed.country === 'string' ? parsed.country : parsed.country?.code || parsed.country_code;
-      if (code && /^[A-Za-z]{2}$/.test(code)) return code.toUpperCase();
+      attempts.push(Buffer.from(geo, 'base64').toString('utf8'));
     } catch { /* ignore */ }
+    for (const raw of attempts) {
+      try {
+        const parsed = JSON.parse(raw) as { country?: { code?: string } | string; country_code?: string };
+        const code = typeof parsed.country === 'string' ? parsed.country : parsed.country?.code || parsed.country_code;
+        if (code && /^[A-Za-z]{2}$/.test(code)) return code.toUpperCase();
+      } catch { /* try next */ }
+    }
   }
   return 'XX';
 }
