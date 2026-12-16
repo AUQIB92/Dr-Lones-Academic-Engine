@@ -26,9 +26,22 @@ let memoryStats: DownloadStats = emptyStats();
 
 type BlobsModule = typeof import('@netlify/blobs');
 
+/** Race a promise against a deadline so a stalled Blobs call can never hang a download. */
+async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('blobs timeout')), ms);
+  });
+  try {
+    return await Promise.race([p, timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function loadBlobs(): Promise<BlobsModule | null> {
   try {
-    return await import('@netlify/blobs');
+    return await withTimeout(import('@netlify/blobs'), 1500);
   } catch {
     return null;
   }
@@ -39,7 +52,7 @@ export async function getDownloadStats(): Promise<DownloadStats> {
   if (blobs) {
     try {
       const store = blobs.getStore(STORE_NAME);
-      const raw = await store.get(KEY, { type: 'json' });
+      const raw = await withTimeout(store.get(KEY, { type: 'json' }), 900);
       if (raw && typeof raw === 'object') return { ...emptyStats(), ...(raw as DownloadStats) };
     } catch { /* fall through to memory */ }
   }
@@ -59,7 +72,7 @@ export async function recordDownload(os: 'mac' | 'macX64' | 'win', country: stri
         byCountry: { ...current.byCountry, [cc]: (current.byCountry[cc] || 0) + 1 },
         updatedAt: new Date().toISOString(),
       };
-      await store.setJSON(KEY, next);
+      await withTimeout(store.setJSON(KEY, next), 900);
       memoryStats = next;
       return;
     } catch { /* fall through to memory */ }
