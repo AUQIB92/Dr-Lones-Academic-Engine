@@ -1,9 +1,12 @@
+import { getStore } from '@netlify/blobs';
+
 /**
  * Download counters for the Beta homepage (per-OS totals + visitor country).
  *
  * Persisted in Netlify Blobs when deployed on Netlify; falls back to a
  * process-local in-memory counter during local `next start` (best-effort).
- * Recording must NEVER block or fail a download — callers wrap in try/catch.
+ * Recording must NEVER block or fail a download — callers wrap in try/catch,
+ * and every Blobs call is raced against a deadline.
  */
 export interface DownloadStats {
   total: number;
@@ -24,8 +27,6 @@ const emptyStats = (): DownloadStats => ({
 
 let memoryStats: DownloadStats = emptyStats();
 
-type BlobsModule = typeof import('@netlify/blobs');
-
 /** Race a promise against a deadline so a stalled Blobs call can never hang a download. */
 async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -39,43 +40,44 @@ async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   }
 }
 
-async function loadBlobs(): Promise<BlobsModule | null> {
+async function readStored(): Promise<DownloadStats | null> {
   try {
-    return await withTimeout(import('@netlify/blobs'), 1500);
+    const store = getStore(STORE_NAME);
+    const raw = await withTimeout(store.get(KEY, { type: 'json' }), 2500);
+    if (raw && typeof raw === 'object') return { ...emptyStats(), ...(raw as DownloadStats) };
+    return emptyStats();
   } catch {
     return null;
   }
 }
 
 export async function getDownloadStats(): Promise<DownloadStats> {
-  const blobs = await loadBlobs();
-  if (blobs) {
-    try {
-      const store = blobs.getStore(STORE_NAME);
-      const raw = await withTimeout(store.get(KEY, { type: 'json' }), 900);
-      if (raw && typeof raw === 'object') return { ...emptyStats(), ...(raw as DownloadStats) };
-    } catch { /* fall through to memory */ }
+  const stored = await readStored();
+  if (stored) {
+    memoryStats = stored;
+    return stored;
   }
   return memoryStats;
 }
 
 export async function recordDownload(os: 'mac' | 'macX64' | 'win', country: string): Promise<void> {
   const cc = (country || 'XX').toUpperCase().slice(0, 2) || 'XX';
-  const blobs = await loadBlobs();
-  if (blobs) {
+  const stored = await readStored();
+  if (stored) {
+    const next: DownloadStats = {
+      total: stored.total + 1,
+      byOs: { ...stored.byOs, [os]: (stored.byOs[os] || 0) + 1 },
+      byCountry: { ...stored.byCountry, [cc]: (stored.byCountry[cc] || 0) + 1 },
+      updatedAt: new Date().toISOString(),
+    };
     try {
-      const store = blobs.getStore(STORE_NAME);
-      const current = await getDownloadStats();
-      const next: DownloadStats = {
-        total: current.total + 1,
-        byOs: { ...current.byOs, [os]: (current.byOs[os] || 0) + 1 },
-        byCountry: { ...current.byCountry, [cc]: (current.byCountry[cc] || 0) + 1 },
-        updatedAt: new Date().toISOString(),
-      };
-      await withTimeout(store.setJSON(KEY, next), 900);
+      await withTimeout(getStore(STORE_NAME).setJSON(KEY, next), 2500);
       memoryStats = next;
       return;
-    } catch { /* fall through to memory */ }
+    } catch {
+      memoryStats = next; // persisted write timed out; keep counting in memory
+      return;
+    }
   }
   memoryStats = {
     total: memoryStats.total + 1,
