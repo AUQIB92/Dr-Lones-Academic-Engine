@@ -5,8 +5,28 @@
  * Subscription.unlimitedCourses = true, which removes the per-workspace
  * course limit (instructors can create as many courses as they need).
  * Codes come from the DiscountCode table or UNLIMITED_COURSE_CODES env var.
+ *
+ * SINGLE-USE RULE (both desktop builds ship this same code): an env code is
+ * NOT a shared master key. On first redemption the caller persists it as a
+ * DiscountCode row capped at ONE redemption (see envCodeClaim), so the same
+ * string cannot unlock a second workspace/user in the same database. Issue
+ * a unique env code per recipient. (In a per-install local DB the claim is
+ * per install; in a shared/SaaS DB it is global.)
  */
 export const UNLIMITED_COURSES = 'unlimited_courses';
+export const ENV_CODE_MAX_REDEMPTIONS = 1;
+
+/** DiscountCode row that atomically claims an env code's single redemption. */
+export function envCodeClaim(code) {
+  return {
+    code: normalizeDiscountCode(code),
+    label: 'Unlimited courses (env code)',
+    kind: UNLIMITED_COURSES,
+    active: true,
+    maxRedemptions: ENV_CODE_MAX_REDEMPTIONS,
+    redemptions: 1,
+  };
+}
 
 export function normalizeDiscountCode(raw) {
   return String(raw ?? '').trim().toUpperCase().replace(/\s+/g, '-').replace(/-+/g, '-').slice(0, 64);

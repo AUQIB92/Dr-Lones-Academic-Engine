@@ -11,7 +11,7 @@ import { extractSyllabusText, parseSyllabus, assignSchedule, suggestCourseCode, 
 import { authenticate, requireWorkspace, requireCourseAccess, audit, usageFor, assertQuota, err, slugify } from '@/lib/server/tenancy';
 import { getPlan, PLANS, usageSummary, quotaError, COURSE_PRICE_USD, FREE_INCLUDED_COURSES, courseLimitFor } from '@/lib/server/plans.mjs';
 import { ensureSchema } from '@/lib/server/schema';
-import { normalizeDiscountCode, isEnvDiscountCode, discountRedemptionIssue, UNLIMITED_COURSES } from '@/lib/server/discount-codes.mjs';
+import { normalizeDiscountCode, isEnvDiscountCode, discountRedemptionIssue, envCodeClaim, UNLIMITED_COURSES } from '@/lib/server/discount-codes.mjs';
 import { putObject, getObject, deleteObject, makeStorageKey, storageKind } from '@/lib/server/storage';
 import { sendInviteEmail } from '@/lib/server/mailer.mjs';
 import { syncLicenseFromSubscription } from '@/lib/server/local-identity';
@@ -557,16 +557,35 @@ async function handle(req: NextRequest, segments: string[]) {
     }
 
     if (isEnvDiscountCode(code, process.env.UNLIMITED_COURSE_CODES)) {
+      // SINGLE-USE: an env code is claimed exactly once by persisting it as a
+      // maxRedemptions=1 DiscountCode row. The UNIQUE(code) constraint makes
+      // the claim atomic — a second user/workspace redeeming the same string
+      // hits the redemption limit instead of unlocking too. (This same route
+      // runs in the macOS and Windows desktop builds and the web Studio.)
       const currentCode = normalizeDiscountCode(sub.discountCode || '');
       if (sub.unlimitedCourses && currentCode && currentCode !== code) {
         throw err(409, 'Unlimited course creation is already active with another discount code.');
       }
       const already = Boolean(sub.unlimitedCourses) && currentCode === code;
       if (!already) {
-        await db.subscription.update({
-          where: { workspaceId: workspace.id },
-          data: { unlimitedCourses: true, discountCode: code, discountRedeemedAt: new Date() },
-        });
+        try {
+          await db.$transaction([
+            db.discountCode.create({ data: envCodeClaim(code) }),
+            db.subscription.update({
+              where: { workspaceId: workspace.id },
+              data: { unlimitedCourses: true, discountCode: code, discountRedeemedAt: new Date() },
+            }),
+          ]);
+        } catch (e: any) {
+          if (e?.code === 'P2002') {
+            // Code row already exists: claimed by another workspace (or a
+            // pre-existing DB code) — enforce its redemption limit.
+            const claimed = await db.discountCode.findUnique({ where: { code } });
+            const issue = claimed ? discountRedemptionIssue(claimed, sub, { now: new Date() }) : null;
+            throw err(issue?.status ?? 409, issue?.message ?? 'This discount code has already been redeemed.');
+          }
+          throw e;
+        }
         await audit(workspace.id, user.id, 'billing.discount_redeemed', code, { kind: UNLIMITED_COURSES, source: 'env' });
       }
       writeLocalLicense({ unlimitedCourses: true, discountCode: code, redeemedAt: new Date().toISOString() }, localWorkspaceRoot());

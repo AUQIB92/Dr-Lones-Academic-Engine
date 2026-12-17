@@ -40,6 +40,10 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build installer
         working-directory: local-ui
+        env:
+          # Discount codes are single-use, issued per recipient at runtime —
+          # never bake a shared UNLIMITED_COURSE_CODES into Mac/Windows builds.
+          UNLIMITED_COURSE_CODES: ''
         run: npm run ${{ matrix.pack }}
       - uses: actions/upload-artifact@v4
         with:

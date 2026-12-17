@@ -531,7 +531,7 @@ export default function WorkspaceConsole({ onGenerate, onLicenseChanged }: { onG
               <form onSubmit={redeemDiscount} className="flex flex-wrap items-end gap-2">
                 <div className="min-w-56 flex-1">
                   <Field label="Discount code">
-                    <input value={discountInput} onChange={(e) => setDiscountInput(e.target.value.toUpperCase())} placeholder="e.g. FACULTY-UNLIMITED" className={cn(fieldCls, 'font-mono uppercase !text-[13px]')} spellCheck={false} autoComplete="off" />
+                    <input value={discountInput} onChange={(e) => setDiscountInput(e.target.value.toUpperCase())} placeholder="e.g. FACULTY-CODE-7K2Q" className={cn(fieldCls, 'font-mono uppercase !text-[13px]')} spellCheck={false} autoComplete="off" />
                   </Field>
                 </div>
                 <button type="submit" disabled={redeeming || !discountInput.trim()} className={btnPrimary}>

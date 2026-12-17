@@ -239,12 +239,14 @@ Issue codes in either of two ways:
 
 ```bash
 # Tracked codes in the database (case-insensitive, optional redemption cap/expiry)
-npm --prefix web run discount:create -- FACULTY-UNLIMITED --label "Faculty — unlimited courses" --max 50 --days 365
+npm --prefix web run discount:create -- FACULTY-CODE-7K2Q --label "Faculty — unlimited courses" --max 1 --days 365
 npm --prefix web run discount:list
-npm --prefix web run discount:deactivate -- FACULTY-UNLIMITED
+npm --prefix web run discount:deactivate -- FACULTY-CODE-7K2Q
 
-# Or simple env codes (no redemption cap) in .env:
-# UNLIMITED_COURSE_CODES=FACULTY-UNLIMITED,GCET-UNLIMITED
+# Or env codes in .env — SINGLE-USE: the first redemption claims the code
+# in the database (maxRedemptions=1), so the same string cannot unlock
+# every user. Issue one unique code per recipient:
+# UNLIMITED_COURSE_CODES=FACULTY-CODE-7K2Q,GCET-CODE-3M9X
 ```
 
 For the packaged desktop app, point `DATABASE_URL` at the app database:

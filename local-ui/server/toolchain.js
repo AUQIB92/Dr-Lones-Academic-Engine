@@ -1,8 +1,7 @@
 import { spawn } from 'node:child_process';
-import path from 'node:path';
 import crypto from 'node:crypto';
-import { augmentedPath, findOnPath, findPython } from './runners/base.js';
-import { installRunner, installTectonic, runnerInstallPreview, tectonicInstallPreview } from './managed-tools.js';
+import { augmentedPath, findOnPath } from './runners/base.js';
+import { installRunner, installTectonic, installManim, manimInstallPreview, runnerInstallPreview, tectonicInstallPreview } from './managed-tools.js';
 import { HttpError } from './security.js';
 
 /**
@@ -20,7 +19,7 @@ const TOOL_META = {
   python3: { label: 'Python 3', note: 'Needed for scripts and Manim explainer videos.' },
   latexmk: { label: 'latexmk', note: 'Ships with TeX Live — installing XeLaTeX covers it.' },
   ffmpeg: { label: 'FFmpeg', note: 'Optional — only needed for video rendering.' },
-  manim: { label: 'Manim', note: 'Optional — only for Manim explainer videos.' },
+  manim: { label: 'Manim', note: 'Optional — only for Manim explainer videos. Installed into the app-managed .venv (system Python untouched).' },
   blender: { label: 'Blender', note: 'Optional — only for Blender explainer videos.' },
 };
 
@@ -107,9 +106,12 @@ function resolveSpec(id) {
       if (isWin) return manual('Download Blender from blender.org/download.');
       return manual('Install Blender from blender.org/download or your package manager.');
     case 'manim': {
-      const found = findPython();
-      if (found) return { installable: true, cmd: found.file, args: [...found.args, '-m', 'pip', 'install', '--user', 'manim'], preview: `${path.basename(found.file)} -m pip install --user manim` };
-      return manual('Install Python 3 first, then install Manim with: pip install --user manim');
+      // Managed .venv install (same smooth one-click flow as the runners):
+      // create/reuse <toolchain>/venv, pip-install Manim inside it, verify.
+      // Never `pip install --user` into the system Python.
+      const info = manimInstallPreview();
+      if (!info.installable) return manual(info.reason);
+      return { installable: true, cmd: null, args: [], preview: info.preview, run: (onLog, signal) => installManim({ onLog, signal }) };
     }
     default:
       return manual('No automatic installer for this tool.');

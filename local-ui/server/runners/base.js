@@ -15,10 +15,23 @@ export function managedToolBinDir(extraEnv = process.env) {
   return path.join(dataDir, 'toolchain', 'bin');
 }
 
+/** App-managed Python venv (Doctor installs pip dependencies here, never --user/system). */
+export function managedVenvDir(extraEnv = process.env) {
+  const dataDir = extraEnv.STUDIO_DATA_DIR || process.env.STUDIO_DATA_DIR
+    || process.env.LOCAL_UI_TOOLS_DIR || path.join(os.homedir(), '.academic-engine');
+  return path.join(dataDir, 'toolchain', 'venv');
+}
+
+export function managedVenvBinDir(extraEnv = process.env) {
+  return path.join(managedVenvDir(extraEnv), process.platform === 'win32' ? 'Scripts' : 'bin');
+}
+
 export function augmentedPath(extraEnv = process.env) {
   // Managed bin FIRST: a binary AcadEng itself downloaded must win over a
   // stale system shim (same order desktop/main.cjs uses for its tool check).
-  const dirs = [managedToolBinDir(extraEnv)];
+  // Managed bin first, then the managed .venv bin: tools AcadEng installed
+  // itself (runners, tectonic, venv manim/python) win over stale system shims.
+  const dirs = [managedToolBinDir(extraEnv), managedVenvBinDir(extraEnv)];
   const existingPath = extraEnv.PATH !== undefined ? extraEnv.PATH : (process.env.PATH || '');
   dirs.push(...String(existingPath || '').split(path.delimiter).filter(Boolean));
   if (process.platform === 'win32') {

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hashPassword, verifyPassword, signToken, verifyToken, generateApiKey, hashApiKey } from '../web/lib/server/auth-core.mjs';
 import { getPlan, quotaError, usageSummary, COURSE_PRICE_USD, FREE_INCLUDED_COURSES, courseLimitFor } from '../web/lib/server/plans.mjs';
-import { normalizeDiscountCode, parseEnvDiscountCodes, isEnvDiscountCode, discountRedemptionIssue, UNLIMITED_COURSES } from '../web/lib/server/discount-codes.mjs';
+import { normalizeDiscountCode, parseEnvDiscountCodes, isEnvDiscountCode, discountRedemptionIssue, envCodeClaim, ENV_CODE_MAX_REDEMPTIONS, UNLIMITED_COURSES } from '../web/lib/server/discount-codes.mjs';
 import { canonicalRequest, signS3Request } from '../web/lib/server/s3sign.mjs';
 import { encryptSecret, decryptSecret, keyHint } from '../web/lib/server/secret-box.mjs';
 import { LLM_PROVIDERS, providerMetaList, testProviderKey, generateWithProvider } from '../web/lib/server/llm-providers.mjs';
@@ -94,6 +94,19 @@ test('discount codes: normalize, env codes, redemption validation', () => {
   assert.match(discountRedemptionIssue({ ...row, redemptions: 2 }, null)?.message || '', /redemption limit/);
   assert.equal(discountRedemptionIssue(row, { unlimitedCourses: true, discountCode: 'FACULTY-UNLIMITED' }), null); // idempotent
   assert.equal(discountRedemptionIssue(row, { unlimitedCourses: true, discountCode: 'OTHER' })?.status, 409);
+
+  // env codes are SINGLE-USE: first redemption claims the code as a
+  // maxRedemptions=1 row, so every other user/workspace is rejected.
+  assert.equal(ENV_CODE_MAX_REDEMPTIONS, 1);
+  const claim = envCodeClaim('faculty-one-time');
+  assert.equal(claim.code, 'FACULTY-ONE-TIME');
+  assert.equal(claim.kind, UNLIMITED_COURSES);
+  assert.equal(claim.maxRedemptions, 1);
+  assert.equal(claim.redemptions, 1);
+  assert.equal(discountRedemptionIssue(claim, { unlimitedCourses: true, discountCode: 'FACULTY-ONE-TIME' }), null); // redeemer: idempotent
+  const secondUser = discountRedemptionIssue(claim, { unlimitedCourses: false, discountCode: '' });
+  assert.equal(secondUser?.status, 409);
+  assert.match(secondUser?.message || '', /redemption limit/);
 });
 
 test('secret-box: AES-GCM round-trip, tamper/wrong-secret rejected, hint is last-4 only', () => {
