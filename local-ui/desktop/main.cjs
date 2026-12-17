@@ -610,7 +610,11 @@ async function boot() {
   log(`[workspace] ${workspace}`);
 
   stage('tools');
-  const toolPath = [path.join(dataDir(), 'toolchain', 'bin'), process.env.PATH].filter(Boolean).join(path.delimiter);
+  const toolPath = [
+    path.join(dataDir(), 'toolchain', 'bin'),
+    path.join(dataDir(), 'toolchain', 'venv', process.platform === 'win32' ? 'Scripts' : 'bin'),
+    process.env.PATH,
+  ].filter(Boolean).join(path.delimiter);
   const tools = ['xelatex', 'claude', 'codex', 'opencode']
     .map((t) => {
       const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', [t], { encoding: 'utf8', env: { ...process.env, PATH: toolPath } });

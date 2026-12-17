@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { augmentedPath, findOnPath, pythonCandidatesFor } from './runners/base.js';
+import { venvPythonPath } from './managed-tools.js';
 
 const CLI_IDS = new Set(['claude', 'codex', 'opencode']);
 const IN_CONTAINER = process.env.LOCAL_UI_IN_CONTAINER === '1';
@@ -14,7 +15,7 @@ export const BINARIES = [
   { id: 'xelatex', label: 'XeLaTeX', versionArgs: ['--version'], remediation: 'Install TeX Live (macOS: `brew install --cask mactex`) — needed for the compile step.' },
   { id: 'latexmk', label: 'latexmk', versionArgs: ['--version'], remediation: 'Ships with TeX Live; reinstall TeX Live if missing.' },
   { id: 'python3', label: 'Python 3', versionArgs: ['--version'], remediation: 'Install Python 3.10+: https://www.python.org/downloads/' },
-  { id: 'manim', label: 'Manim', versionArgs: ['--version'], remediation: 'Optional — only for Manim explainer videos: pip install manim' },
+  { id: 'manim', label: 'Manim', versionArgs: ['--version'], remediation: 'Optional — only for Manim explainer videos. Use Doctor → Manim → Install (creates the app-managed .venv and installs Manim there), or manually: python3 -m pip install manim' },
   { id: 'blender', label: 'Blender', versionArgs: ['--version'], remediation: 'Optional — only for Blender explainer videos: https://www.blender.org/download/' },
   { id: 'ffmpeg', label: 'FFmpeg', versionArgs: ['--version'], remediation: 'Optional but recommended for video rendering: brew install ffmpeg' },
   { id: 'git', label: 'Git', versionArgs: ['--version'], remediation: 'Install Git: https://git-scm.com/downloads' },
@@ -26,7 +27,7 @@ export const BINARIES = [
  * (wrong arch, Gatekeeper kill, broken .cmd) reports as NOT installed —
  * never false-green.
  */
-function probe(file, args, { viaCmd = false, viaPowerShell = false } = {}) {
+function probe(file, args, { viaCmd = false, viaPowerShell = false, timeoutMs = 8000 } = {}) {
   return new Promise((resolve) => {
     const [cmd, cmdArgs] = viaCmd
       ? [process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', file, ...args]]
@@ -34,7 +35,7 @@ function probe(file, args, { viaCmd = false, viaPowerShell = false } = {}) {
         ? ['powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file, ...args]]
         : [file, args];
     try {
-      execFile(cmd, cmdArgs, { timeout: 8000, windowsHide: true, env: { ...process.env, PATH: augmentedPath() } }, (err, stdout, stderr) => {
+      execFile(cmd, cmdArgs, { timeout: timeoutMs, windowsHide: true, env: { ...process.env, PATH: augmentedPath() } }, (err, stdout, stderr) => {
         const out = `${stdout || ''}${stderr || ''}`.trim().split(/\r?\n/)[0]?.trim() || null;
         resolve({ ok: !err && Boolean(out), version: out });
       });
@@ -104,8 +105,14 @@ async function checkBinary(spec) {
     return missing();
   }
 
-  // Manim: the `manim` script, or `python -m manim` when pip --user scripts dir is off-PATH.
+  // Manim: app-managed .venv first (the supported install path), then the
+  // `manim` script on PATH, then `python -m manim` on any system Python.
   if (spec.id === 'manim') {
+    const venvPy = venvPythonPath();
+    if (existsFile(venvPy)) {
+      const r = await probe(venvPy, ['-m', 'manim', '--version'], { timeoutMs: 30000 });
+      if (r.ok) return found(`${r.version} (app venv)`);
+    }
     const file = findOnPath('manim');
     if (file) {
       const r = await probeResolved(file, spec.versionArgs);

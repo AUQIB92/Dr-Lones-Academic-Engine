@@ -6,8 +6,8 @@ import zlib from 'node:zlib';
 import https from 'node:https';
 import http from 'node:http';
 import crypto from 'node:crypto';
-import { execFile } from 'node:child_process';
-import { augmentedPath } from './runners/base.js';
+import { execFile, spawn } from 'node:child_process';
+import { augmentedPath, findPython } from './runners/base.js';
 
 /**
  * Self-contained runner installer for the desktop app.
@@ -528,6 +528,145 @@ export async function installRunner(id, { onLog = () => {}, signal = null } = {}
     id, label: spec.label, url, kind: spec.kind, binRe: spec.binRe,
     integrity, onLog, signal,
   });
+}
+
+/* ----------------------- Managed Python venv (.venv) ----------------------- */
+
+/**
+ * Python dependencies (Manim) install into ONE app-managed venv at
+ * <toolchain>/venv — never `pip install --user` into the system Python
+ * (which breaks on externally-managed Homebrew/python.org installs, lands
+ * scripts off-PATH, and differs per machine). Same flow on macOS/Windows:
+ * create venv with the first found Python 3 → pip install inside it →
+ * strict --version proof before reporting success.
+ */
+export function managedVenvDir() {
+  return path.join(managedToolsRoot(), 'venv');
+}
+
+export function venvBinDir(venvDir = managedVenvDir()) {
+  return path.join(venvDir, isWin() ? 'Scripts' : 'bin');
+}
+
+export function venvPythonPath(venvDir = managedVenvDir()) {
+  return path.join(venvBinDir(venvDir), isWin() ? 'python.exe' : 'python');
+}
+
+export function manimInstallPreview() {
+  if (!findPython()) {
+    return { installable: false, reason: 'Install Python 3 first (Doctor → Python 3 → Install), then install Manim.' };
+  }
+  return {
+    installable: true,
+    preview: `Create the app-managed Python venv (.venv) and install Manim into ${managedVenvDir()} — your system Python stays untouched`,
+  };
+}
+
+/** Run a command streaming trimmed output lines to onLog; reject on non-zero exit. */
+function runLogged(file, args, { onLog = () => {}, signal = null } = {}) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new Error('Install cancelled.'));
+    const child = spawn(file, args, { windowsHide: true, env: { ...process.env, PATH: augmentedPath() } });
+    const tail = [];
+    const onAbort = () => { try { child.kill('SIGTERM'); } catch { /* gone */ } };
+    signal?.addEventListener?.('abort', onAbort, { once: true });
+    const finish = (fn, v) => { signal?.removeEventListener?.('abort', onAbort); fn(v); };
+    const seen = (chunk) => {
+      for (const line of String(chunk).replace(/\r\n?/g, '\n').split('\n')) {
+        const l = line.trim();
+        if (!l) continue;
+        tail.push(l.slice(0, 300));
+        if (tail.length > 12) tail.shift();
+        onLog(l.slice(0, 600));
+      }
+    };
+    child.stdout?.on('data', seen);
+    child.stderr?.on('data', seen);
+    child.on('error', (e) => finish(reject, e));
+    child.on('close', (code) => {
+      if (signal?.aborted) return finish(reject, new Error('Install cancelled.'));
+      if (code === 0) return finish(resolve);
+      finish(reject, new Error(tail.slice(-3).join(' | ') || `exited with code ${code}`));
+    });
+  });
+}
+
+function probeManimBin(manimBin) {
+  return new Promise((resolve) => {
+    try {
+      execFile(manimBin, ['--version'], { timeout: 60000, windowsHide: true, env: { ...process.env, PATH: augmentedPath() } }, (err, stdout, stderr) => {
+        const out = `${stdout || ''}${stderr || ''}`.trim().split(/\r?\n/)[0]?.trim() || null;
+        resolve({ ok: !err && Boolean(out), version: out, error: err ? (err.killed ? 'timed out running --version' : err.message) : 'produced no --version output' });
+      });
+    } catch (e) {
+      resolve({ ok: false, version: null, error: `${e.code || 'spawn'}: ${e.message}` });
+    }
+  });
+}
+
+function probeVenvManim(venvPy) {
+  return new Promise((resolve) => {
+    try {
+      execFile(venvPy, ['-m', 'manim', '--version'], { timeout: 30000, windowsHide: true, env: { ...process.env, PATH: augmentedPath() } }, (err, stdout, stderr) => {
+        const out = `${stdout || ''}${stderr || ''}`.trim().split(/\r?\n/)[0]?.trim() || null;
+        resolve({ ok: !err && Boolean(out), version: out, error: err ? err.message : 'produced no --version output' });
+      });
+    } catch (e) {
+      resolve({ ok: false, version: null, error: `${e.code || 'spawn'}: ${e.message}` });
+    }
+  });
+}
+
+/**
+ * Create/reuse the app venv and install Manim into it, then prove
+ * `manim --version` runs before reporting success. Throws on any failure
+ * so Doctor can never show a false-green Manim.
+ */
+export async function installManim({ onLog = () => {}, signal = null } = {}) {
+  const py = findPython();
+  if (!py) throw new Error('Python 3 was not found. Install it from Doctor → Python 3 → Install, then install Manim again.');
+  const venvDir = managedVenvDir();
+  const venvPy = venvPythonPath(venvDir);
+
+  if (!fs.existsSync(venvPy)) {
+    onLog(`No app venv yet — creating ${venvDir} with ${path.basename(py.file)}…`);
+    await fsp.mkdir(managedToolsRoot(), { recursive: true });
+    try {
+      await runLogged(py.file, [...py.args, '-m', 'venv', venvDir], { onLog, signal });
+    } catch (e) {
+      throw new Error(`Could not create the app virtual environment (${e.message}). On Debian/Ubuntu install python3-venv first (sudo apt install python3-venv), or reinstall Python 3, then retry Doctor → Manim → Install.`);
+    }
+    if (!fs.existsSync(venvPy)) throw new Error(`Virtual environment creation finished but ${venvPy} is missing — please retry Doctor → Manim → Install.`);
+  } else {
+    onLog(`Using existing app venv at ${venvDir}…`);
+  }
+
+  try {
+    onLog('Updating pip inside the venv…');
+    await runLogged(venvPy, ['-m', 'pip', 'install', '--upgrade', 'pip', '--disable-pip-version-check'], { onLog, signal });
+  } catch {
+    onLog('  pip upgrade skipped (continuing with the bundled pip).');
+  }
+
+  onLog('Installing Manim into the app venv (first time can take a few minutes)…');
+  // importlib-metadata is explicit: Manim imports it on Python < 3.10 but
+  // does not always pull it in, which left a freshly installed manim that
+  // crashed on --version (seen with CLT Python 3.9 on macOS).
+  await runLogged(venvPy, ['-m', 'pip', 'install', '--disable-pip-version-check', 'manim', 'importlib-metadata'], { onLog, signal });
+
+  const manimBin = path.join(venvBinDir(venvDir), isWin() ? 'manim.exe' : 'manim');
+  // Manim's first import can take well over the generic 15s probe timeout on
+  // a cold machine — verify with a generous, manim-specific probe.
+  let ver = fs.existsSync(manimBin) ? await probeManimBin(manimBin) : await probeVenvManim(venvPy);
+  if (!ver.ok) {
+    const alt = await probeVenvManim(venvPy);
+    if (alt.ok) ver = alt;
+  }
+  if (!ver.ok) {
+    throw new Error(`Manim was installed into ${venvDir} but cannot be run (${ver.error}). Retry Doctor → Manim → Install, or run manually: "${venvPy}" -m pip install manim`);
+  }
+  onLog(`✓ Manim ${ver.version} ready in the app venv (${venvDir})`);
+  return { ok: true, path: manimBin, version: ver.version, venv: venvDir };
 }
 
 /**

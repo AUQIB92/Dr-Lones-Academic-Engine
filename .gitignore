@@ -47,6 +47,15 @@ _cv.txt
 **/*-solutions.pdf
 Assignments/CS401/*-solutions.*
 
+# CS301 lab exam bank/slips — a live lab exam allotted at random; the paper
+# itself must not leak via the public repo (same posture as Minors/**).
+# The instructor key (*-solutions.tex) and reference_*.c above are already
+# covered by the solutions / coding-reference rules.
+Labs/CS301/lab-exam-simple-coding/cs301-lab-exam-bank.*
+Labs/CS301/lab-exam-simple-coding/cs301-lab-exam-slips.*
+Labs/CS301/lab-exam-simple-coding/labexam-questions.tex
+Labs/CS301/lab-exam-simple-coding/samples/
+
 # Minor exam papers — internal institutional sessional exams. Unlike
 # Assignments/CompetitiveExam (whose student-facing questions ARE public
 # study material and only the solution keys are gitignored), a Minor paper

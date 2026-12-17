@@ -99,7 +99,10 @@ if (!skipBuild) {
   }
   run('npm', ['run', 'build'], {
     cwd: webDir,
-    env: { ...process.env, NEXT_STANDALONE: '1' },
+    // Never let a build machine's UNLIMITED_COURSE_CODES leak into a shipped
+    // Mac/Windows build: discount codes are single-use and issued per
+    // recipient at runtime, never baked into the installer.
+    env: { ...process.env, NEXT_STANDALONE: '1', UNLIMITED_COURSE_CODES: '' },
   });
 }
 
@@ -191,6 +194,11 @@ fs.writeFileSync(path.join(resourcesDir, 'server', 'package.json'),
 const prismaOut = path.join(resourcesDir, 'prisma');
 fs.mkdirSync(prismaOut, { recursive: true });
 copy(path.join(webDir, 'prisma', 'schema.prisma'), path.join(prismaOut, 'schema.prisma'));
+// The seed DB intentionally contains NO DiscountCode rows: a code baked
+// into the seed would ship in every Mac/Windows install. Codes are issued
+// per recipient and claimed single-use at first redemption (see
+// web/lib/server/discount-codes.mjs).
+//
 // NOTE: electron-builder strips node_modules from extraResources, so the
 // Prisma CLI cannot ship inside the app. Instead we ship a pre-initialised
 // seed DB (generated here from the exact schema being packaged) plus the

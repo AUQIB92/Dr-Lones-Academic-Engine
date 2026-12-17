@@ -5,9 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
-import { extractZipToFile, extractTarGzToFile, runnerInstallPreview, managedBinDir, assertIntegrity, probeBinaryVersion, tectonicInstallPreview } from '../server/managed-tools.js';
+import { extractZipToFile, extractTarGzToFile, runnerInstallPreview, managedBinDir, managedVenvDir, venvBinDir, venvPythonPath, manimInstallPreview, assertIntegrity, probeBinaryVersion, tectonicInstallPreview } from '../server/managed-tools.js';
 import { getToolPlans, installPlanFor } from '../server/toolchain.js';
-import { augmentedPath, managedToolBinDir } from '../server/runners/base.js';
+import { augmentedPath, managedToolBinDir, managedVenvBinDir } from '../server/runners/base.js';
 
 function storedZip(name, data) {
   const nameBuf = Buffer.from(name);
@@ -229,6 +229,34 @@ test('augmentedPath puts the managed tools bin first and respects STUDIO_DATA_DI
     assert.equal(managedBinDir(), path.join(tmp, 'toolchain', 'bin'));
     const entries = augmentedPath({ PATH: '', STUDIO_DATA_DIR: tmp }).split(path.delimiter);
     assert.equal(entries[0], path.join(tmp, 'toolchain', 'bin'));
+    // App .venv bin rides on PATH right behind managed bin (manim/python resolve).
+    assert.equal(entries[1], managedVenvBinDir({ STUDIO_DATA_DIR: tmp }));
+  } finally {
+    if (prev === undefined) delete process.env.STUDIO_DATA_DIR; else process.env.STUDIO_DATA_DIR = prev;
+  }
+});
+
+test('managed .venv paths and manim install plan (no pip --user into system Python)', () => {
+  const prev = process.env.STUDIO_DATA_DIR;
+  const tmp = path.join(os.tmpdir(), 'ae-venv-test');
+  process.env.STUDIO_DATA_DIR = tmp;
+  try {
+    const venv = path.join(tmp, 'toolchain', 'venv');
+    assert.equal(managedVenvDir(), venv);
+    const scripts = process.platform === 'win32' ? 'Scripts' : 'bin';
+    assert.equal(venvBinDir(venv), path.join(venv, scripts));
+    assert.equal(venvPythonPath(venv), path.join(venv, scripts, process.platform === 'win32' ? 'python.exe' : 'python'));
+
+    // Doctor plan for manim is a managed venv install, never a spawned
+    // system-pip command: _run present, no --user anywhere in the preview.
+    const plan = installPlanFor('manim');
+    assert.ok(plan, 'manim plan exists');
+    assert.equal(typeof plan._run, 'function', 'manim must install via the managed venv runner');
+    assert.equal(plan._command, null);
+    assert.doesNotMatch(plan.preview || '', /--user/);
+    assert.match(plan.preview || '', /venv|\.venv/);
+    const preview = manimInstallPreview();
+    if (preview.installable) assert.match(preview.preview, /venv/);
   } finally {
     if (prev === undefined) delete process.env.STUDIO_DATA_DIR; else process.env.STUDIO_DATA_DIR = prev;
   }
