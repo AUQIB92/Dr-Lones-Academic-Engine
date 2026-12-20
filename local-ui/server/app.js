@@ -36,6 +36,7 @@ import { collectQtiPackage } from './qti-export.js';
 import { collectPptx } from './pptx-export.js';
 import { collectDocx } from './docx-export.js';
 import { collectEpub } from './epub-export.js';
+import { collectGradebook, gradebookCsv } from './gradebook.js';
 
 // This daemon is API-only. The Next.js web app (local-ui/web) is the user-facing
 // server on 127.0.0.1:4310 and proxies /api/* here with the session token
@@ -308,6 +309,20 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
         });
         res.end(buffer);
         return;
+      }
+      if (method === 'GET' && seg[3] === 'gradebook') {
+        const book = await collectGradebook(repoRoot, code);
+        if (url.searchParams.get('format') === 'csv') {
+          const csv = Buffer.from(gradebookCsv(book), 'utf8');
+          res.writeHead(200, {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Content-Disposition': `attachment; filename="${book.code}-gradebook.csv"`,
+            'Content-Length': csv.length,
+          });
+          res.end(csv);
+          return;
+        }
+        return sendJson(res, 200, book);
       }
       if (method === 'GET' && seg[3] === 'docx') {
         const lecture = url.searchParams.get('lecture') || '';

@@ -4,10 +4,17 @@ import type { CourseDetail, PublishPlan, QualityData } from '@/lib/api';
 import { api } from '@/lib/api';
 import { QualityView } from '@/components/QualityView';
 import { JobProgress, useJobRunner } from './JobProgress';
-import { Archive, Award, FileUp, ListChecks } from 'lucide-react';
+import { Archive, Award, ClipboardList, FileUp, ListChecks } from 'lucide-react';
 import { btnGhost, btnPrimary, fieldCls } from '@/components/ui';
 
 interface AccreditationStatus { code: string; hasMatrix: boolean; hasAttainmentData: boolean; programReports: string[] }
+interface GradebookAssignment { lecture: string; students: number; classPercent: { n: number; mean: number | null; median: number | null } }
+interface GradebookBook {
+  code: string;
+  assignments: GradebookAssignment[];
+  questions: Array<{ question: string; n: number; mean: number | null; median: number | null; min: number | null; max: number | null }>;
+  students: Array<{ student_id: string }>;
+}
 
 /** Step 4 — the existing quality gate, citation grounding and safe student publish. */
 export function PublishStep({
@@ -34,6 +41,13 @@ export function PublishStep({
       .catch(() => setAccr(null));
   }, [courseCode]);
   useEffect(() => { loadAccr(); }, [loadAccr]);
+  const [book, setBook] = useState<GradebookBook | null>(null);
+  useEffect(() => {
+    if (!courseCode) return;
+    api<GradebookBook>(`/api/courses/${encodeURIComponent(courseCode)}/gradebook`)
+      .then(setBook)
+      .catch(() => setBook(null));
+  }, [courseCode]);
   const job = useJobRunner({ runnerId, courseCode, model, variant, onFinished: () => { onRefresh(); loadAccr(); } });
   const [queue, setQueue] = useState<{ i: number; total: number; current: string } | null>(null);
   const missing = (detail?.lectures || []).filter((l) => !(l.artifacts?.slides?.length));
@@ -183,6 +197,40 @@ export function PublishStep({
           title={missing.length === 0 ? 'No lectures are missing slides' : `Build ${missing.length} lecture(s) sequentially`}>
           <ListChecks className="h-4 w-4" /> {queue ? `Building ${queue.i}/${queue.total}…` : `Build ${missing.length} missing pack${missing.length === 1 ? '' : 's'}`}
         </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/70 px-4 py-3.5 ring-1 ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
+        <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-sky-50 text-sky-700 ring-1 ring-sky-600/15 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-400/20">
+          <ClipboardList className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-semibold text-slate-900 dark:text-white">Gradebook — approved scores only</p>
+          {book && book.assignments.length > 0 ? (
+            <p className="text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
+              {book.assignments.map((a) => (
+                <span key={a.lecture} className="mr-3 inline-block">
+                  <strong>{a.lecture}</strong>: {a.students} students, class avg {a.classPercent.mean ?? '—'}%
+                </span>
+              ))}
+              {(() => {
+                const qs = book.questions.filter((q) => q.mean !== null && q.max);
+                if (!qs.length) return null;
+                const hardest = qs.reduce((lo, q) => (Number(q.mean) / Number(q.max) < Number(lo.mean) / Number(lo.max) ? q : lo), qs[0]);
+                return <span className="mt-0.5 block">Lowest-scoring question: <strong>{hardest.question}</strong> (mean {hardest.mean} of observed max {hardest.max}) — worth re-teaching before the next assessment.</span>;
+              })()}
+              <span className="mt-0.5 block text-slate-500 dark:text-slate-500">Computed locally from instructor-approved ledgers only — drafts never count. Student IDs stay on this machine.</span>
+            </p>
+          ) : (
+            <p className="text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
+              No approved grade ledgers yet. Grade submissions via <strong>Research → Grade &amp; attainment</strong>, approve scores explicitly, and class statistics + a CSV gradebook appear here.
+            </p>
+          )}
+        </div>
+        {book && book.assignments.length > 0 && (
+          <a href={`/api/courses/${encodeURIComponent(courseCode)}/gradebook?format=csv`} download={`${courseCode}-gradebook.csv`} className={btnGhost}
+            title="Download per-student gradebook CSV (totals, percent, per-question marks)">
+            <ClipboardList className="h-4 w-4" /> Gradebook CSV
+          </a>
+        )}
       </div>
       <JobProgress job={job} />
       <QualityView
