@@ -184,7 +184,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
         <section className="axm-hero" id="top" aria-labelledby="axm-hero-title">
           <div className="axm-wrap">
             <div className="axm-hero-grid">
-              <div>
+              <div className="axm-hero-text">
                 <p className="axm-hero-meta axm-rise">AcadEng {BETA_LABEL} — macOS &amp; Windows</p>
                 <h1 className="axm-h1 axm-rise" id="axm-hero-title" style={{ '--d': '70ms' } as React.CSSProperties}>
                   The Intelligence Behind <em>Great Teaching.</em>
@@ -199,6 +199,30 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                   <span><Check />Files stay on your machine</span>
                   <span>v{BETA_VERSION}</span>
                 </p>
+              </div>
+
+              <aside className="axm-release axm-rise" style={{ '--d': '260ms' } as React.CSSProperties} aria-label="Download AcadEng Beta">
+                <div className="axm-release-head">
+                  <span>{BETA_LABEL} — Release</span>
+                  <span>Free plan</span>
+                </div>
+                <a className="axm-btn axm-btn-primary axm-btn-block" href={primary.url} {...(primary.url.startsWith('/') ? { download: primary.file } : {})}>
+                  {primary.os === 'mac' ? <AppleIcon /> : primary.os === 'linux' ? <LinuxIcon /> : <WindowsIcon />}
+                  {primary.cta}
+                </a>
+                <a className="axm-btn axm-btn-secondary axm-btn-block" href={secondary.url} {...(secondary.url.startsWith('/') ? { download: secondary.file } : {})}>
+                  {secondary.os === 'mac' ? <AppleIcon /> : secondary.os === 'linux' ? <LinuxIcon /> : <WindowsIcon />}
+                  {secondary.cta}
+                </a>
+                <dl className="axm-specs">
+                  <div><dt>Version</dt><dd>{BETA_VERSION} · {BETA_LABEL}</dd></div>
+                  <div><dt>macOS</dt><dd>{downloads.mac.size} · Apple Silicon</dd></div>
+                  <div><dt>Windows</dt><dd>{downloads.win.size} · Win 10/11 64-bit</dd></div>
+                  <div><dt>Linux</dt><dd>{downloads.linux.size} · AppImage + .deb</dd></div>
+                  <div><dt>Account</dt><dd>None · 1 course free</dd></div>
+                </dl>
+                <a className="axm-textlink" href="#feedback">Send beta feedback</a>
+              </aside>
                 {dlCount !== null ? (
                   <div className="axm-statcard" aria-live="polite">
                     <div className="axm-statcard-main">
@@ -234,30 +258,6 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                 ) : (
                   <p className="axm-dl-count">Downloads are counted on GitHub Releases.</p>
                 )}
-              </div>
-
-              <aside className="axm-release axm-rise" style={{ '--d': '260ms' } as React.CSSProperties} aria-label="Download AcadEng Beta">
-                <div className="axm-release-head">
-                  <span>{BETA_LABEL} — Release</span>
-                  <span>Free plan</span>
-                </div>
-                <a className="axm-btn axm-btn-primary axm-btn-block" href={primary.url} {...(primary.url.startsWith('/') ? { download: primary.file } : {})}>
-                  {primary.os === 'mac' ? <AppleIcon /> : primary.os === 'linux' ? <LinuxIcon /> : <WindowsIcon />}
-                  {primary.cta}
-                </a>
-                <a className="axm-btn axm-btn-secondary axm-btn-block" href={secondary.url} {...(secondary.url.startsWith('/') ? { download: secondary.file } : {})}>
-                  {secondary.os === 'mac' ? <AppleIcon /> : secondary.os === 'linux' ? <LinuxIcon /> : <WindowsIcon />}
-                  {secondary.cta}
-                </a>
-                <dl className="axm-specs">
-                  <div><dt>Version</dt><dd>{BETA_VERSION} · {BETA_LABEL}</dd></div>
-                  <div><dt>macOS</dt><dd>{downloads.mac.size} · Apple Silicon</dd></div>
-                  <div><dt>Windows</dt><dd>{downloads.win.size} · Win 10/11 64-bit</dd></div>
-                  <div><dt>Linux</dt><dd>{downloads.linux.size} · AppImage + .deb</dd></div>
-                  <div><dt>Account</dt><dd>None · 1 course free</dd></div>
-                </dl>
-                <a className="axm-textlink" href="#feedback">Send beta feedback</a>
-              </aside>
             </div>
             <div className="axm-stage axm-rise" style={{ '--d': '360ms' } as React.CSSProperties}>
               <figure className="axm-shotframe">

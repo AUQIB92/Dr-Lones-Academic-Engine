@@ -258,10 +258,27 @@
   font-family: var(--display); font-size: 14px; font-weight: 600; color: var(--ink-2);
 }
 .axm-statcard-thanks a { color: var(--teal); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
-/* Hero placement (top-left column): compact variant. */
-.axm-hero .axm-statcard { margin-top: 30px; max-width: 640px; padding: 22px 24px 16px; grid-template-columns: 150px 1fr; gap: 10px 26px; }
+/* Parallel hero cards: the downloads card mirrors the release card (same
+   width, border, offset shadow), both reduced to fit side by side. */
+.axm-hero .axm-statcard {
+  margin-top: 10px; max-width: none; height: 100%; box-sizing: border-box;
+  padding: 22px; border-radius: 14px; box-shadow: 12px 12px 0 0 #2c5e2a;
+  display: flex; flex-direction: column; gap: 14px;
+}
 .axm-hero .axm-statcard-num { font-size: clamp(2.2rem, 4vw, 2.8rem); }
-.axm-hero .axm-statcard-countries li { grid-template-columns: 24px 108px 1fr 38px; }
+.axm-hero .axm-statcard-countries li { grid-template-columns: 24px 96px 1fr 36px; }
+.axm-hero .axm-statcard-thanks { margin-top: auto; }
+@media (min-width: 1101px) {
+  .axm-hero-grid { grid-template-columns: minmax(0, 1fr) 320px 320px; gap: 32px; align-items: stretch; }
+  .axm-hero .axm-h1 { font-size: clamp(2.3rem, 3vw, 2.9rem); }
+  .axm-hero .axm-release { height: 100%; box-sizing: border-box; padding: 18px; }
+  .axm-hero .axm-release .axm-btn { min-height: 46px; }
+  .axm-hero .axm-specs div { padding: 8px 0; }
+}
+@media (max-width: 1100px) {
+  .axm-hero-grid { grid-template-columns: 1fr 1fr; }
+  .axm-hero-text { grid-column: 1 / -1; }
+}
 @media (max-width: 640px) {
   .axm-statcard { grid-template-columns: 1fr; padding: 22px; }
   .axm-statcard-countries li { grid-template-columns: 26px 104px 1fr 40px; }
@@ -492,7 +509,7 @@
   .axm-btn-primary:hover { background: #8cc084; border-color: #8cc084; }
   .axm-btn-secondary { border-color: var(--line-2); color: var(--ink); }
   .axm-btn-secondary:hover { border-color: var(--ink); }
-  .axm-release { box-shadow: 12px 12px 0 0 #1d3f1c; }
+  .axm-release, .axm-hero .axm-statcard { box-shadow: 12px 12px 0 0 #1d3f1c; }
   .axm-stage::before { background: #1d3f1c; }
   .axm-fb-status.err { color: #f0a08e; border-color: #f0a08e; }
 }
