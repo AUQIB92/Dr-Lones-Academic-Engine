@@ -162,6 +162,23 @@ export function StructureStep({
   };
 
   const hasSchedule = Boolean(schedule?.exists && schedule.units.length);
+
+  const downloadIcs = () => {
+    const now = new Date();
+    const nextMon = new Date(now);
+    nextMon.setDate(now.getDate() + ((8 - now.getDay()) % 7 || 7));
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const start = window.prompt('First lecture date (YYYY-MM-DD):', iso(nextMon));
+    if (!start) return;
+    const days = window.prompt('Lecture weekdays — ISO numbers, Mon=1 … Sun=7 (e.g. 1,3,5 for Mon/Wed/Fri):', '1,3,5');
+    if (!days) return;
+    const time = window.prompt('Start time (HH:MM, 24-hour):', '09:00');
+    if (!time) return;
+    const mins = window.prompt('Duration in minutes:', '60');
+    if (!mins) return;
+    const url = `/api/courses/${encodeURIComponent(detail.code)}/schedule.ics?start=${encodeURIComponent(start.trim())}&days=${encodeURIComponent(days.trim())}&time=${encodeURIComponent(time.trim())}&mins=${encodeURIComponent(mins.trim())}`;
+    window.location.href = url;
+  };
   const totalBuilt = useMemo(() => (schedule?.units || []).reduce((s, u) => s + u.lectures.filter((l) => l.builtLectureId).length, 0), [schedule]);
 
   if (!detail.hasSyllabus) {
@@ -199,9 +216,15 @@ export function StructureStep({
               </p>
             </div>
             {hasSchedule && (
-              <button type="button" onClick={() => setEditing(false)} disabled={job.state.running} className={cn(btnGhost, 'text-xs')}>
-                Keep current schedule
-              </button>
+              <>
+                <button type="button" onClick={() => setEditing(false)} disabled={job.state.running} className={cn(btnGhost, 'text-xs')}>
+                  Keep current schedule
+                </button>
+                <button type="button" onClick={downloadIcs} className={cn(btnGhost, 'text-xs')}
+                  title="Download this schedule as a calendar (.ics) — pick your first date and lecture weekdays">
+                  Calendar (.ics)
+                </button>
+              </>
             )}
           </div>
 

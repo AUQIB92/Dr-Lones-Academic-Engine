@@ -38,6 +38,7 @@ import { collectDocx } from './docx-export.js';
 import { collectEpub } from './epub-export.js';
 import { collectDocxAll, collectPptxAll } from './multi-export.js';
 import { clearBuildQueue, readBuildQueue, writeBuildQueue } from './build-queue.js';
+import { collectScheduleIcs } from './schedule-ics.js';
 import { collectGradebook, gradebookCsv, importApprovedLedger } from './gradebook.js';
 
 // This daemon is API-only. The Next.js web app (local-ui/web) is the user-facing
@@ -301,6 +302,21 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
       if (method === 'POST' && seg[3] === 'clone') {
         const body = await readBody(req);
         return sendJson(res, 201, await cloneCourse(repoRoot, code, body));
+      }
+      if (method === 'GET' && seg[3] === 'schedule.ics') {
+        const { buffer, filename } = await collectScheduleIcs(repoRoot, code, {
+          start: url.searchParams.get('start') || undefined,
+          days: url.searchParams.get('days') || undefined,
+          time: url.searchParams.get('time') || undefined,
+          mins: url.searchParams.get('mins') || undefined,
+        });
+        res.writeHead(200, {
+          'Content-Type': 'text/calendar; charset=utf-8',
+          'Content-Disposition': `attachment; filename="${filename}"`,
+          'Content-Length': buffer.length,
+        });
+        res.end(buffer);
+        return;
       }
       if (seg[3] === 'build-queue') {
         if (method === 'GET') return sendJson(res, 200, { queue: await readBuildQueue(repoRoot, code) });
