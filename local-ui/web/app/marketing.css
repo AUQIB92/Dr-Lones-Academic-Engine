@@ -47,6 +47,8 @@
 .axm a { color: inherit; }
 .axm ::selection { background: var(--teal-bright); color: #fff; }
 .axm :focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+.axm-skip { position: absolute; left: 16px; top: -48px; z-index: 70; background: var(--teal-dark); color: #ffffff; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 13px; text-decoration: none; transition: top .15s ease; }
+.axm-skip:focus { top: 12px; }
 .axm-wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
 
 /* Buttons — flat ink, one accent. No gradients, no shadows. */

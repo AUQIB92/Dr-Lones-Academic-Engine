@@ -141,11 +141,12 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
       : '🌐';
   const maxCountry = Math.max(1, ...dlByCountry.map((c) => c.count));
   // Displayed total counts only downloads with a known country (the tracked
-  // total also includes a few unknown-location hits) — 20 = India 17 + US 3.
+  // total also includes a few unknown-location hits).
   const displayTotal = dlByCountry.length > 0 ? dlByCountry.reduce((a, c) => a + c.count, 0) : dlCount;
 
   return (
     <div className="axm">
+      <a className="axm-skip" href="#download">Skip to download</a>
       <header className="axm-header">
         <div className="axm-wrap axm-navshell">
           <a className="axm-brand" href="#top" aria-label="AcadEng — home">
