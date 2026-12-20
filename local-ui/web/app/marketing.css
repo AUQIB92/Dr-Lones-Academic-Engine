@@ -16,7 +16,7 @@
   --ink: #1a2810;
   --ink-2: #485440;
   --muted: #5f6b57;
-  --faint: #66745e;
+  --faint: #5a6752;
   --paper: #f7f6ee;
   --paper-2: #f0eee2;
   --tint: #f0eee2;
@@ -27,6 +27,7 @@
   --teal-bright: #3f7a31;
   --teal-dark: #1d3f1c;
   --brass: #d4a464;
+  --brass-ink: #94702c;
   --err: #b23b26;
   --ok: #3f7a31;
   --display: "Manrope", "Avenir Next", -apple-system, sans-serif;
@@ -332,7 +333,7 @@
   border: 1px solid transparent; background: transparent; color: var(--line-2);
 }
 .axm-stars button:hover { color: var(--ink); }
-.axm-stars button.on { color: var(--brass); }
+.axm-stars button.on { color: var(--brass-ink); }
 .axm-stars svg { width: 19px; height: 19px; }
 .axm-fb-status { margin-top: 16px; padding: 12px 14px; border-radius: 8px; font-size: 13px; line-height: 1.55; display: flex; gap: 9px; align-items: flex-start; border: 1px solid var(--line-2); }
 .axm-fb-status.ok { color: var(--ok); border-color: var(--ok); }
@@ -510,6 +511,7 @@
     --teal-bright: #8cc084;
     --teal-dark: #1d3f1c;
     --brass: #e6b87a;
+    --brass-ink: #e6b87a;
     --ok: #8cc084;
   }
   .axm ::selection { background: #8cc084; color: #0a1005; }
