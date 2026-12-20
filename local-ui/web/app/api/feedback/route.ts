@@ -1,24 +1,32 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
+import { getStore } from '@netlify/blobs';
 import { BETA_VERSION, FEEDBACK_EMAIL } from '@/lib/marketing';
 
 /**
  * Beta feedback intake for the marketing homepage (static route — wins over
  * the /api/[...path] daemon proxy).
  *
- * Storage:
- *  - Appends one JSON line to ACADEXA_FEEDBACK_FILE (default
- *    <cwd>/.beta-feedback/feedback.jsonl) when the filesystem is writable.
+ * Storage (first success wins; all are attempted):
+ *  - Netlify Blobs store `acadeng-feedback`, one item per submission
+ *    (key = timestamp-uuid). Owner retrieval:
+ *    `netlify blobs:list acadeng-feedback` then `netlify blobs:get
+ *    acadeng-feedback <key>` per item. This is the production path —
+ *    serverless filesystems are ephemeral/read-only.
  *  - Forwards to ACADEXA_FEEDBACK_WEBHOOK_URL when configured (Formspree,
  *    a GitHub-issues bridge, your own collector, …).
- * If neither works, returns 503 so the form can offer the direct
+ *  - Appends one JSON line to ACADEXA_FEEDBACK_FILE (default
+ *    <cwd>/.beta-feedback/feedback.jsonl) when the filesystem is writable
+ *    (local/self-hosted runs).
+ * If none works, returns 503 so the form can offer the direct
  * mailto: fallback instead of silently losing the message.
  */
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const CATEGORIES = ['Bug report', 'Idea', 'Question', 'Other'] as const;
-const PLATFORMS = ['mac', 'win', 'unknown'] as const;
+const PLATFORMS = ['mac', 'win', 'linux', 'unknown'] as const;
 
 type Feedback = {
   name: string;
@@ -46,6 +54,19 @@ function parseFeedback(body: unknown): Feedback | { error: string } {
   const ratingRaw = Number(b.rating);
   const rating = Number.isFinite(ratingRaw) && ratingRaw >= 1 && ratingRaw <= 5 ? Math.round(ratingRaw) : null;
   return { name: cleanString(b.name, 120), email, platform, category, rating, message };
+}
+
+async function storeInBlobs(record: Record<string, unknown>): Promise<boolean> {
+  try {
+    const key = `${Date.now()}-${crypto.randomUUID()}`;
+    await Promise.race([
+      getStore('acadeng-feedback').setJSON(key, record),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('blobs timeout')), 2500)),
+    ]);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function storeLocally(record: Record<string, unknown>): Promise<boolean> {
@@ -92,7 +113,7 @@ export async function POST(req: Request) {
     ...parsed,
   };
 
-  const stored = await storeLocally(record);
+  const stored = (await storeInBlobs(record)) || (await storeLocally(record));
   const forwarded = await forwardWebhook(record);
   if (!stored && !forwarded) {
     return Response.json(

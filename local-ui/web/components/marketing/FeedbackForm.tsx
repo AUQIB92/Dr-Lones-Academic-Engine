@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { CircleAlert, CircleCheck, Star } from 'lucide-react';
 import { BETA_VERSION, FEEDBACK_EMAIL } from '@/lib/marketing';
 
-type Platform = 'mac' | 'win' | 'unknown';
+type Platform = 'mac' | 'win' | 'linux' | 'unknown';
 type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'ok' } | { kind: 'err'; message: string };
 
 function detectPlatform(): Platform {
@@ -12,6 +12,7 @@ function detectPlatform(): Platform {
   const plat = `${uaData?.platform || ''} ${navigator.platform || ''} ${navigator.userAgent || ''}`;
   if (/mac/i.test(plat)) return 'mac';
   if (/win/i.test(plat)) return 'win';
+  if (/linux/i.test(plat)) return 'linux';
   return 'unknown';
 }
 
@@ -21,7 +22,7 @@ function mailtoHref(name: string, email: string, platform: string, category: str
     message,
     '',
     `— ${name || 'Beta user'}${email ? ` (${email})` : ''}`,
-    `Platform: ${platform === 'mac' ? 'macOS' : platform === 'win' ? 'Windows' : 'unknown'}`,
+    `Platform: ${platform === 'mac' ? 'macOS' : platform === 'win' ? 'Windows' : platform === 'linux' ? 'Linux' : 'unknown'}`,
     `Category: ${category}${rating ? ` · Rating: ${rating}/5` : ''}`,
     `AcadEng Beta ${BETA_VERSION}`,
   ];
@@ -79,6 +80,7 @@ export default function FeedbackForm() {
           <select id="fb-platform" name="platform" value={platform} onChange={(e) => setPlatform(e.target.value as Platform)}>
             <option value="mac">macOS</option>
             <option value="win">Windows</option>
+            <option value="linux">Linux</option>
             <option value="unknown">Not sure / both</option>
           </select>
         </div>
