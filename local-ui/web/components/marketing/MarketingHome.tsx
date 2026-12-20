@@ -273,19 +273,6 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                   fetchPriority="high"
                 />
               </figure>
-              <figure className="axm-shotframe" style={{ marginTop: 20 }}>
-                <video
-                  className="axm-shot"
-                  controls
-                  preload="none"
-                  poster="/marketing/studio.jpg"
-                  src="/marketing/acadeng-beta-launch.mp4"
-                  aria-label="AcadEng Beta launch film (96 seconds): syllabus in, complete course out"
-                />
-                <figcaption style={{ marginTop: 8, fontSize: 13 }}>
-                  Watch the 96-second launch film — syllabus in, complete course out.
-                </figcaption>
-              </figure>
             </div>
           </div>
         </section>
