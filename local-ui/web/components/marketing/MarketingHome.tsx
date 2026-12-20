@@ -133,8 +133,8 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
 
   useEffect(() => { document.body.style.overflow = menuOpen ? 'hidden' : ''; }, [menuOpen]);
 
-  const primary = os === 'win' ? downloads.win : os === 'linux' ? downloads.linux : downloads.mac;
-  const secondary = primary === downloads.mac ? downloads.win : downloads.mac;
+  const detectedOs = os ?? 'mac';
+  const platformButtons = [downloads.mac, downloads.win, downloads.linux];
   const flagEmoji = (code: string) =>
     /^[A-Za-z]{2}$/.test(code)
       ? code.toUpperCase().replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)))
@@ -187,7 +187,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
           <div className="axm-wrap">
             <div className="axm-hero-grid">
               <div className="axm-hero-text">
-                <p className="axm-hero-meta axm-rise">AcadEng {BETA_LABEL} — macOS &amp; Windows</p>
+                <p className="axm-hero-meta axm-rise">AcadEng {BETA_LABEL} — macOS, Windows &amp; Linux</p>
                 <h1 className="axm-h1 axm-rise" id="axm-hero-title" style={{ '--d': '70ms' } as React.CSSProperties}>
                   The Intelligence Behind <em>Great Teaching.</em>
                 </h1>
@@ -208,14 +208,12 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                   <span>{BETA_LABEL} — Release</span>
                   <span>Free plan</span>
                 </div>
-                <a className="axm-btn axm-btn-primary axm-btn-block" href={primary.url} {...(primary.url.startsWith('/') ? { download: primary.file } : {})}>
-                  {primary.os === 'mac' ? <AppleIcon /> : primary.os === 'linux' ? <LinuxIcon /> : <WindowsIcon />}
-                  {primary.cta}
-                </a>
-                <a className="axm-btn axm-btn-secondary axm-btn-block" href={secondary.url} {...(secondary.url.startsWith('/') ? { download: secondary.file } : {})}>
-                  {secondary.os === 'mac' ? <AppleIcon /> : secondary.os === 'linux' ? <LinuxIcon /> : <WindowsIcon />}
-                  {secondary.cta}
-                </a>
+                {platformButtons.map((item) => (
+                  <a key={item.os} className={`axm-btn axm-btn-block ${item.os === detectedOs ? 'axm-btn-primary' : 'axm-btn-secondary'}`} href={item.url} {...(item.url.startsWith('/') ? { download: item.file } : {})}>
+                    {item.os === 'mac' ? <AppleIcon /> : item.os === 'linux' ? <LinuxIcon /> : <WindowsIcon />}
+                    {item.cta}
+                  </a>
+                ))}
                 <dl className="axm-specs">
                   <div><dt>Version</dt><dd>{BETA_VERSION} · {BETA_LABEL}</dd></div>
                   <div><dt>macOS</dt><dd>{downloads.mac.size} · Apple Silicon</dd></div>
@@ -369,7 +367,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
               <ul className="axm-fb-points">
                 <li><Check /><span><strong>Steps to reproduce</strong> — what you clicked, in order.</span></li>
                 <li><Check /><span><strong>Expected vs. actual</strong> — one sentence each is enough.</span></li>
-                <li><Check /><span><strong>Setup</strong> — macOS or Windows, and your AI runner (Claude Code, OpenCode, Codex).</span></li>
+                <li><Check /><span><strong>Setup</strong> — macOS, Windows or Linux, and your AI runner (Claude Code, OpenCode, Codex).</span></li>
                 <li><Check /><span><strong>Course context</strong> — subject and level help prioritise fixes.</span></li>
               </ul>
               <p className="axm-fb-email">
