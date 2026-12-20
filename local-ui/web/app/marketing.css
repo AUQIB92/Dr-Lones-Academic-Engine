@@ -186,6 +186,7 @@
 .axm-sec-head { max-width: 680px; margin-bottom: 40px; }
 .axm-sec-title { font-family: var(--display); font-size: clamp(1.7rem, 3.4vw, 2.6rem); font-weight: 800; line-height: 1.08; letter-spacing: -.03em; }
 .axm-sec-sub { margin-top: 14px; font-size: 1rem; line-height: 1.65; color: var(--ink-2); }
+.axm-eyebrow { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--teal); margin-bottom: 10px; }
 
 /* Download */
 .axm-dl-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }

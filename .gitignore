@@ -196,6 +196,7 @@ docs/videos/*.mp4
 # Exception: the single 96s AcadEng beta launch promo served by the beta
 # homepage (local-ui/web/public/marketing/). Keep lecture videos out of git.
 !local-ui/web/public/marketing/acadeng-beta-launch.mp4
+!local-ui/web/public/marketing/acadeng-getting-started.mp4
 
 # Local Netlify folder
 .netlify

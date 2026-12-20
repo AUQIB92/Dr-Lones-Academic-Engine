@@ -137,6 +137,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
             <span className="axm-brand-text">AcadEng</span>
           </a>
           <nav className="axm-navlinks" aria-label="Primary">
+            <a href="#getting-started">Getting Started</a>
             <a href="#download">Download</a>
             <a href="#workflow">How it works</a>
             <a href="#feedback">Feedback</a>
@@ -152,6 +153,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
         <div className="axm-mobilemenu" hidden={!menuOpen}>
           <div className="axm-wrap">
             <nav aria-label="Mobile">
+              <a href="#getting-started" onClick={() => setMenuOpen(false)}>Getting Started</a>
               <a href="#download" onClick={() => setMenuOpen(false)}>Download</a>
               <a href="#workflow" onClick={() => setMenuOpen(false)}>How it works</a>
               <a href="#feedback" onClick={() => setMenuOpen(false)}>Feedback</a>
@@ -232,6 +234,48 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                 </figcaption>
               </figure>
             </div>
+          </div>
+        </section>
+
+        <section className="axm-section" id="getting-started" aria-labelledby="axm-gs-title">
+          <div className="axm-wrap">
+            <div className="axm-sec-head">
+              <p className="axm-eyebrow">Faculty guide · 4 min</p>
+              <h2 className="axm-sec-title" id="axm-gs-title">Getting Started with AcadEng</h2>
+              <p className="axm-sec-sub">
+                From download to your first published course website: install on Mac or Windows, connect your
+                AI assistant, import your syllabus, build a lecture pack, and publish student files — with your
+                own courseware site at the end. Captions included.
+              </p>
+            </div>
+            <figure className="axm-shotframe">
+              <video
+                className="axm-shot"
+                controls
+                preload="none"
+                poster="/marketing/getting-started-poster.jpg"
+                src="/marketing/acadeng-getting-started.mp4"
+                aria-label="Getting Started with AcadEng — faculty guide video (4 minutes 9 seconds), captioned"
+              >
+                <track kind="captions" src="/marketing/acadeng-getting-started.vtt" srcLang="en" label="English" default />
+              </video>
+            </figure>
+            <ol style={{ marginTop: 18, columns: 2, columnGap: 40, fontSize: 14, lineHeight: 2 }} aria-label="Video chapters">
+              <li>00:00 Your first course</li>
+              <li>00:17 Download AcadEng</li>
+              <li>00:26 Install on Mac</li>
+              <li>00:41 Install on Windows</li>
+              <li>00:50 Workspace and AI setup</li>
+              <li>01:17 Import your syllabus</li>
+              <li>01:37 Structure the course</li>
+              <li>01:54 Build a lecture pack</li>
+              <li>02:14 Preview slides and notes</li>
+              <li>02:33 Publish student files</li>
+              <li>02:54 Build your instructor website</li>
+              <li>03:14 My courseware website</li>
+              <li>03:29 CS502 student materials</li>
+              <li>03:48 CS401 calendar and sharing</li>
+            </ol>
           </div>
         </section>
 
