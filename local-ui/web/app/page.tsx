@@ -7,19 +7,19 @@ export const metadata: Metadata = {
   // Live deploy: https://acadeng.netlify.app (Netlify project "acadeng").
   // Override with NEXT_PUBLIC_SITE_URL if a custom domain is attached later.
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://acadeng.netlify.app'),
-  title: `AcadEng ${BETA_LABEL} — Download for macOS & Windows`,
+  title: `AcadEng ${BETA_LABEL} — Download for Mac, Windows & Linux`,
   description:
     'AcadEng Beta is open. Download the local-first academic studio for macOS or Windows, turn one syllabus into a complete, quality-gated course, and share beta feedback. No account required.',
   openGraph: {
     title: `AcadEng ${BETA_LABEL} — The Intelligence Behind Great Teaching.`,
-    description: 'One syllabus in. A complete, quality-gated course out. Download the Beta for macOS & Windows and help shape the next build.',
+    description: 'One syllabus in. A complete, quality-gated course out. Download the Beta for macOS, Windows & Linux and help shape the next build.',
     images: ['/brand/og-image.png'],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: `AcadEng ${BETA_LABEL} — The Intelligence Behind Great Teaching.`,
-    description: 'Download AcadEng Beta for macOS & Windows, and share feedback that shapes the next build.',
+    description: 'Download AcadEng Beta for macOS, Windows & Linux, and share feedback that shapes the next build.',
     images: ['/brand/og-image.png'],
   },
 };
