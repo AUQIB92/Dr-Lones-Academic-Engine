@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState, type DragEvent } from 'react';
-import { BookOpenCheck, Copy, FileText, FolderUp, Gauge, Plus, Trash2 } from 'lucide-react';
+import { Archive, BookOpenCheck, Copy, FileText, FolderUp, Gauge, Plus, Trash2 } from 'lucide-react';
 import type { CourseDetail, CourseSummary, LocalLicenseInfo } from '@/lib/api';
 import { Tag, fieldCls, btnPrimary, btnGhost, cn } from './ui';
 
@@ -81,6 +81,13 @@ export function Rail({
                 className="grid h-8 w-8 place-items-center rounded-[10px] text-slate-600 dark:text-slate-400 ring-1 ring-inset ring-stone-900/10 transition hover:bg-red-50 hover:text-red-600 hover:ring-red-600/20 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:hover:ring-stone-900/10 dark:ring-white/10 dark:hover:bg-red-950/40 dark:hover:text-red-300">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
+              {courseCode && (
+                <a href={`/api/courses/${encodeURIComponent(courseCode)}/backup`} download={`${courseCode}-backup.zip`}
+                  aria-label="Download course backup (.zip)" title={`Download ${courseCode} backup (.zip) — sources, PDFs & plans (textbook PDFs excluded)`}
+                  className="grid h-8 w-8 place-items-center rounded-[10px] text-slate-400 ring-1 ring-inset ring-stone-900/10 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-300 dark:ring-white/10 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300">
+                  <Archive className="h-3.5 w-3.5" />
+                </a>
+              )}
               <button type="button" onClick={onCloneCourse} disabled={!courseCode}
                 className={cn(btnGhost, 'shrink-0 px-2.5 py-1.5 text-xs disabled:opacity-30')} title={courseCode ? `Clone ${courseCode} for a new term — copies syllabus & built lectures` : 'No active course to clone'}>
                 <Copy className="h-3.5 w-3.5" /> Clone

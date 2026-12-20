@@ -30,6 +30,7 @@ import { cloneCourse } from './clone-course.js';
 import { collectStudentZip } from './student-zip.js';
 import { collectCommonCartridge } from './common-cartridge.js';
 import { collectMoodleQuiz } from './moodle-quiz.js';
+import { collectCourseBackup } from './course-backup.js';
 
 // This daemon is API-only. The Next.js web app (local-ui/web) is the user-facing
 // server on 127.0.0.1:4310 and proxies /api/* here with the session token
@@ -286,6 +287,16 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
       if (method === 'POST' && seg[3] === 'clone') {
         const body = await readBody(req);
         return sendJson(res, 201, await cloneCourse(repoRoot, code, body));
+      }
+      if (method === 'GET' && seg[3] === 'backup') {
+        const { buffer, filename } = await collectCourseBackup(repoRoot, code);
+        res.writeHead(200, {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': `attachment; filename="${filename}"`,
+          'Content-Length': buffer.length,
+        });
+        res.end(buffer);
+        return;
       }
       if (method === 'GET' && seg[3] === 'moodle-quiz') {
         const { buffer, filename } = await collectMoodleQuiz(repoRoot, code, { lecture: url.searchParams.get('lecture') || undefined });
