@@ -5,7 +5,7 @@ import { AudioLines, Check, CircleAlert, Download, KeyRound, LoaderCircle, Play,
 import { api, fmtBytes } from '@/lib/api';
 import { Card, btnGhost, btnPrimary, cn, fieldCls } from '../ui';
 
-type VoiceSettingsData = { backend: string; voice: string; speed: number; lang: string; weights: string };
+type VoiceSettingsData = { backend: string; voice: string; speed: number; lang: string; weights: string; llmMode?: string; llmModel?: string; llmEndpoint?: string };
 type VoiceStatus = {
   settings: VoiceSettingsData;
   engineHome: string;
@@ -17,7 +17,16 @@ type VoiceStatus = {
   };
   provisioning?: boolean;
   logTail?: string;
+  llm?: { mode: string; model: string; keys: { gemini: boolean; claude: boolean; deepseek: boolean } };
 };
+
+const LLM_MODES: { id: string; label: string; badge: string; desc: string }[] = [
+  { id: 'agent', label: 'Subscription agent', badge: 'No API key', desc: 'Your connected Claude Code / Codex / OpenCode runner authors the script and scenes itself (via its subscription). The engine only renders. Best if you already pay for a runner.' },
+  { id: 'gemini', label: 'Gemini API', badge: 'Paid · default', desc: 'Google Gemini does storyboard + critics for unattended builds. Uses the same key as Gemini TTS above.' },
+  { id: 'claude', label: 'Anthropic Claude API', badge: 'Paid', desc: 'Claude models for storyboard/critics via the official API.' },
+  { id: 'deepseek', label: 'DeepSeek API', badge: 'Paid · cheap', desc: 'DeepSeek Flash — low cost per render, multimodal critics included.' },
+  { id: 'local', label: 'Local LLM (Ollama etc.)', badge: 'Free · offline', desc: 'Any OpenAI-compatible local server. Quality depends on the model — a small model may fail scene critics; agent mode is usually better.' },
+];
 
 const BACKENDS: { id: string; label: string; badge: string; desc: string }[] = [
   { id: 'kokoro', label: 'Kokoro', badge: 'Recommended · local', desc: 'Offline, free, CPU-fast. Natural English voices (American + British), deterministic — the same narration every render.' },
@@ -60,6 +69,8 @@ export default function VoiceSettings({ onToast }: { onToast: (msg: string, err?
   const [provisioning, setProvisioning] = useState(false);
   const [savedAt, setSavedAt] = useState('');
   const [geminiKey, setGeminiKey] = useState('');
+  const [llmKey, setLlmKey] = useState('');
+  const [llmTestBusy, setLlmTestBusy] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const pollRef = useRef<number | null>(null);
@@ -150,7 +161,34 @@ export default function VoiceSettings({ onToast }: { onToast: (msg: string, err?
     }
   }
 
+  async function saveLlmKey() {
+    if (!llmKey.trim()) return;
+    try {
+      await api('/api/voice-settings', { method: 'PUT', body: JSON.stringify({ llmApiKey: llmKey.trim() }) });
+      setLlmKey('');
+      onToast('API key saved to the video engine (.env) — it never leaves this machine or appears in logs.');
+      void load();
+    } catch (e) {
+      onToast(`Could not save the key: ${e instanceof Error ? e.message : e}`, true);
+    }
+  }
+
+  async function testLlm() {
+    setLlmTestBusy(true);
+    try {
+      const r = await api<{ ok: boolean; status?: number; latencyMs?: number; error?: string; skipped?: string }>('/api/voice/llm-test', { method: 'POST', body: JSON.stringify({ apiKey: llmKey.trim() }) });
+      if (r.ok) onToast(`LLM connection OK${r.latencyMs ? ` (${r.latencyMs} ms)` : ''}${r.skipped ? ` — ${r.skipped}` : ''}`);
+      else onToast(`LLM test failed: ${r.error || `HTTP ${r.status}`}`, true);
+    } catch (e) {
+      onToast(`LLM test failed: ${e instanceof Error ? e.message : e}`, true);
+    } finally {
+      setLlmTestBusy(false);
+    }
+  }
+
   const checks = status?.checks;
+  const llmMode = settings.llmMode || 'agent';
+  const llmKeySaved = llmMode === 'gemini' ? status?.llm?.keys?.gemini : llmMode === 'claude' ? status?.llm?.keys?.claude : llmMode === 'deepseek' ? status?.llm?.keys?.deepseek : false;
   const kokoroReady = Boolean(checks && (checks.kokoroInt8 > 0 || checks.kokoroFull > 0) && checks.kokoroVoices > 0);
 
   return (
@@ -250,6 +288,66 @@ export default function VoiceSettings({ onToast }: { onToast: (msg: string, err?
             </label>
             <button type="button" onClick={() => void saveGeminiKey()} disabled={!geminiKey.trim()} className={btnGhost}><KeyRound className="h-4 w-4" /> Save key to engine</button>
           </div>
+        )}
+      </Card>
+
+      <Card className="p-5">
+        <div>
+          <h3 className="flex items-center gap-2 text-[15px] font-bold text-slate-900 dark:text-white"><KeyRound className="h-4.5 w-4.5 text-teal-700 dark:text-teal-300" /> Video generation brain (LLM)</h3>
+          <p className="mt-1 max-w-2xl text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+            Who writes the scenes and critiques them? With a subscription agent, your Claude Code / Codex / OpenCode runner authors everything —
+            no separate API key. With an API provider, the Prompt2Render harness generates storyboard and scenes unattended (your key is stored
+            only in the engine’s local <code className="font-mono text-[11px]">.env</code>, never synced or logged).
+          </p>
+        </div>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Video LLM provider">
+          {LLM_MODES.map((m) => (
+            <button key={m.id} type="button" role="radio" aria-checked={llmMode === m.id} onClick={() => void save({ llmMode: m.id })}
+              className={cn('rounded-2xl p-3.5 text-left ring-1 ring-inset transition-all duration-200',
+                llmMode === m.id
+                  ? 'bg-gradient-to-b from-amber-50 to-white ring-amber-500/50 shadow-[0_12px_28px_-20px_rgba(217,119,6,0.55)] dark:from-amber-500/[0.1] dark:to-transparent dark:ring-amber-400/30'
+                  : 'bg-white/70 ring-stone-900/[0.075] hover:bg-white dark:bg-white/[0.03] dark:ring-white/10 dark:hover:bg-white/[0.05]')}>
+              <span className="flex items-center justify-between gap-2">
+                <span className={cn('text-[13px] font-bold', llmMode === m.id ? 'text-amber-900 dark:text-amber-100' : 'text-slate-800 dark:text-slate-100')}>{m.label}</span>
+                <span className="rounded-full bg-stone-900/[0.06] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:bg-white/10 dark:text-slate-300">{m.badge}</span>
+              </span>
+              <span className="mt-1 block text-[12px] leading-relaxed text-slate-500 dark:text-slate-400">{m.desc}</span>
+            </button>
+          ))}
+        </div>
+        {llmMode === 'agent' ? (
+          <p className="mt-4 rounded-2xl bg-teal-50 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-teal-900 ring-1 ring-inset ring-teal-600/15 dark:bg-teal-500/[0.08] dark:text-teal-100 dark:ring-teal-400/20">
+            Agent mode is active: explainer jobs run through your connected runner, which writes the narration script and Manim scenes itself
+            (engine renders + voices them). Nothing to configure — just build a Video pack in Materials.
+          </p>
+        ) : (
+          <>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  {llmMode === 'local' ? 'Local server API key (optional)' : 'API key'} {llmKeySaved ? '· saved ✓' : ''}
+                </span>
+                <input type="password" autoComplete="off" className={fieldCls} value={llmKey} onChange={(e) => setLlmKey(e.target.value)} placeholder={llmKeySaved ? '•••••••• (saved — paste to replace)' : 'Paste key'} />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Model {llmMode === 'local' ? '' : '(blank = provider default)'}</span>
+                <input className={fieldCls} value={settings.llmModel || ''} onChange={(e) => setSettings((p) => ({ ...p, llmModel: e.target.value }))} onBlur={(e) => void save({ llmModel: e.target.value })}
+                  placeholder={llmMode === 'gemini' ? 'gemini-3.6-flash' : llmMode === 'claude' ? 'claude-sonnet-5-5' : llmMode === 'deepseek' ? 'deepseek-flash' : 'qwen3:8b'} />
+              </label>
+            </div>
+            {llmMode === 'local' && (
+              <label className="mt-3 block max-w-md">
+                <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Local endpoint (OpenAI-compatible)</span>
+                <input className={fieldCls} value={settings.llmEndpoint || ''} onChange={(e) => setSettings((p) => ({ ...p, llmEndpoint: e.target.value }))} onBlur={(e) => void save({ llmEndpoint: e.target.value })} placeholder="http://127.0.0.1:11434/v1" />
+              </label>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={() => void saveLlmKey()} disabled={!llmKey.trim()} className={btnGhost}><KeyRound className="h-4 w-4" /> Save key to engine</button>
+              <button type="button" onClick={() => void testLlm()} disabled={llmTestBusy} className={btnPrimary}>
+                {llmTestBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Test connection
+              </button>
+            </div>
+          </>
         )}
       </Card>
 

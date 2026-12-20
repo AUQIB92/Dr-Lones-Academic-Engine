@@ -54,6 +54,34 @@ test('env mapping: kokoro gets model+voice+speed+lang, edge gets edge voice', ()
   assert.equal(env.P2R_KOKORO_MODEL, undefined);
 });
 
+test('llm sanitize: mode enum, model charset, endpoint URL guard', () => {
+  const s = sanitizeVoiceSettings({ llmMode: 'DEEPSEEK', llmModel: 'deepseek-flash', llmEndpoint: 'http://127.0.0.1:11434/v1/' });
+  assert.equal(s.llmMode, 'deepseek');
+  assert.equal(s.llmModel, 'deepseek-flash');
+  assert.equal(s.llmEndpoint, 'http://127.0.0.1:11434/v1');
+  assert.equal(sanitizeVoiceSettings({ llmMode: 'bogus' }).llmMode, 'agent');
+  assert.equal(sanitizeVoiceSettings({ llmEndpoint: 'not a url' }).llmEndpoint, '');
+});
+
+test('llm env mapping: agent sentinel only; harness sets provider + model env', () => {
+  const root = tmpRepo();
+  let env = voiceEnvFor(root, {});
+  assert.equal(env.ACADENG_LLM_MODE, 'agent');
+  assert.equal(env.P2R_LLM_PROVIDER, undefined);
+
+  saveVoiceSettings(root, { llmMode: 'deepseek', llmModel: 'deepseek-flash' });
+  env = voiceEnvFor(root, {});
+  assert.equal(env.ACADENG_LLM_MODE, 'harness');
+  assert.equal(env.P2R_LLM_PROVIDER, 'deepseek');
+  assert.equal(env.P2R_DEEPSEEK_MODELS, 'deepseek-flash');
+
+  saveVoiceSettings(root, { llmMode: 'local', llmModel: 'qwen3:8b', llmEndpoint: 'http://127.0.0.1:11434/v1' });
+  env = voiceEnvFor(root, {});
+  assert.equal(env.P2R_LLM_PROVIDER, 'local');
+  assert.equal(env.P2R_LOCAL_LLM_MODEL, 'qwen3:8b');
+  assert.equal(env.P2R_LOCAL_LLM_ENDPOINT, 'http://127.0.0.1:11434/v1');
+});
+
 test('engine home resolution prefers env override with prompt2render.py', () => {
   const root = tmpRepo();
   const fake = tmpRepo();

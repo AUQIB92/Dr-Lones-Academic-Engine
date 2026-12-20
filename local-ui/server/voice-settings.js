@@ -36,7 +36,17 @@ export const DEFAULT_VOICE_SETTINGS = {
   speed: 1.0,
   lang: 'en',
   weights: 'int8', // kokoro weights: 'int8' (~92MB) | 'full' (~326MB)
+  // Video-generation LLM (harness storyboard/critics). 'agent' = the user's
+  // subscription runner (Claude Code/Codex/OpenCode) authors scenes itself;
+  // no engine LLM key needed. Keys live only in the engine .env, never here.
+  llmMode: 'agent', // agent | gemini | claude | deepseek | local
+  llmModel: '', // blank = engine/provider default
+  llmEndpoint: '', // local provider only (OpenAI-compatible base URL)
 };
+
+export const LLM_MODES = ['agent', 'gemini', 'claude', 'deepseek', 'local'];
+export const LLM_MODELS_ENV = { gemini: 'P2R_GEMINI_MODELS', claude: 'P2R_CLAUDE_MODELS', deepseek: 'P2R_DEEPSEEK_MODELS' };
+export const LLM_KEY_ENV = { gemini: 'GEMINI_API_KEY', claude: 'ANTHROPIC_API_KEY', deepseek: 'DEEPSEEK_API_KEY', local: 'P2R_LOCAL_LLM_KEY' };
 
 const SETTINGS_REL = path.join('.studio', 'voice-settings.json');
 const cleanId = (v, max = 80) => String(v ?? '').trim().replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, max);
@@ -58,6 +68,21 @@ export function sanitizeVoiceSettings(input = {}, current = DEFAULT_VOICE_SETTIN
     out.lang = VOICE_LANGS.includes(l) ? l : current.lang;
   }
   if (input.weights !== undefined) out.weights = input.weights === 'full' ? 'full' : 'int8';
+  if (input.llmMode !== undefined) {
+    const m = String(input.llmMode).trim().toLowerCase();
+    out.llmMode = LLM_MODES.includes(m) ? m : current.llmMode;
+  }
+  if (input.llmModel !== undefined) out.llmModel = String(input.llmModel ?? '').trim().replace(/[^A-Za-z0-9_.:\-/]/g, '').slice(0, 80);
+  if (input.llmEndpoint !== undefined) {
+    const raw = String(input.llmEndpoint ?? '').trim();
+    if (!raw) out.llmEndpoint = '';
+    else {
+      try {
+        const u = new URL(raw);
+        out.llmEndpoint = (u.protocol === 'http:' || u.protocol === 'https:') ? raw.replace(/\/+$/, '') : current.llmEndpoint;
+      } catch { out.llmEndpoint = current.llmEndpoint; }
+    }
+  }
   return out;
 }
 
@@ -122,6 +147,19 @@ export function voiceEnvFor(repoRoot, env = process.env) {
     P2R_TTS_LANG: s.lang,
   };
   if (s.backend === 'kokoro') out.P2R_KOKORO_MODEL = s.weights === 'full' ? 'kokoro-v1.0.onnx' : 'kokoro-v1.0.int8.onnx';
+  // Video-generation LLM mode for the harness stages. 'agent' injects only
+  // the sentinel: the subscription runner authors scenes (no engine LLM).
+  if (s.llmMode === 'agent') {
+    out.ACADENG_LLM_MODE = 'agent';
+  } else {
+    out.ACADENG_LLM_MODE = 'harness';
+    out.P2R_LLM_PROVIDER = s.llmMode;
+    if (s.llmModel && LLM_MODELS_ENV[s.llmMode]) out[LLM_MODELS_ENV[s.llmMode]] = s.llmModel;
+    if (s.llmMode === 'local') {
+      if (s.llmModel) out.P2R_LOCAL_LLM_MODEL = s.llmModel;
+      if (s.llmEndpoint) out.P2R_LOCAL_LLM_ENDPOINT = s.llmEndpoint;
+    }
+  }
   const home = resolveEngineHome(repoRoot, env);
   if (home && !env.PROMPT2RENDER_CODE_HOME) out.PROMPT2RENDER_CODE_HOME = home;
   return out;
@@ -140,6 +178,60 @@ export function writeEngineEnv(engineHome, entries = {}) {
   }
   fs.writeFileSync(file, `${lines.filter((l) => l !== '').join('\n')}\n`, { encoding: 'utf8', mode: 0o600 });
   return true;
+}
+
+/** Internal: read one .env value (never exposed over the API). */
+export function readEngineEnvValue(engineHome, key) {
+  try {
+    const line = fs.readFileSync(path.join(engineHome, '.env'), 'utf8').split(/\r?\n/).find((l) => l.startsWith(`${key}=`));
+    return line ? line.slice(key.length + 1).trim() : '';
+  } catch { return ''; }
+}
+
+const LLM_TEST_TARGETS = {
+  gemini: { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-3.6-flash' },
+  deepseek: { url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-flash' },
+  claude: { url: 'https://api.anthropic.com/v1/messages', model: 'claude-sonnet-5-5' },
+};
+
+/**
+ * Minimal live check of the configured video-LLM provider (1-token ping).
+ * `apiKey` (from the settings form, unsaved) takes precedence over the
+ * saved engine .env value. Never returns or logs the key.
+ */
+export async function testLlmConnection(repoRoot, { apiKey = '' } = {}) {
+  const settings = loadVoiceSettings(repoRoot);
+  const mode = settings.llmMode;
+  if (mode === 'agent') return { ok: true, skipped: 'agent mode — no engine LLM key needed; your subscription runner authors the scenes' };
+  const engineHome = resolveEngineHome(repoRoot);
+  const keyEnv = LLM_KEY_ENV[mode];
+  const key = String(apiKey || '').trim() || (engineHome && keyEnv ? readEngineEnvValue(engineHome, keyEnv) : '');
+  const started = Date.now();
+  const ping = async (url, headers, body) => {
+    const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+    const text = await res.text().catch(() => '');
+    return { status: res.status, ok: res.ok, snippet: text.slice(0, 200) };
+  };
+  try {
+    if (mode === 'local') {
+      const endpoint = (settings.llmEndpoint || 'http://127.0.0.1:11434/v1').replace(/\/+$/, '');
+      const res = await fetch(`${endpoint}/models`, { headers: { Authorization: `Bearer ${key || 'ollama'}` }, signal: AbortSignal.timeout(8000) });
+      return { ok: res.ok, status: res.status, latencyMs: Date.now() - started, error: res.ok ? undefined : `Local endpoint returned ${res.status}` };
+    }
+    if (!key) return { ok: false, error: `No ${mode} API key saved yet — paste one above and save, or test with the field filled.` };
+    const t = LLM_TEST_TARGETS[mode];
+    const model = settings.llmModel || t.model;
+    if (mode === 'claude') {
+      const r = await ping(t.url, { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+        { model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] });
+      return { ok: r.ok, status: r.status, latencyMs: Date.now() - started, model, error: r.ok ? undefined : `Anthropic returned ${r.status}: ${r.snippet}` };
+    }
+    const r = await ping(t.url, { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      { model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] });
+    return { ok: r.ok, status: r.status, latencyMs: Date.now() - started, model, error: r.ok ? undefined : `${mode} returned ${r.status}: ${r.snippet}` };
+  } catch (e) {
+    return { ok: false, latencyMs: Date.now() - started, error: `${mode} unreachable: ${String(e?.message || e).slice(0, 160)}` };
+  }
 }
 
 export function engineEnvHas(engineHome, key) {
@@ -171,6 +263,15 @@ export function voiceStatus(repoRoot) {
   return {
     settings,
     engineHome,
+    llm: {
+      mode: settings.llmMode,
+      model: settings.llmModel,
+      keys: engineHome ? {
+        gemini: engineEnvHas(engineHome, 'GEMINI_API_KEY'),
+        claude: engineEnvHas(engineHome, 'ANTHROPIC_API_KEY'),
+        deepseek: engineEnvHas(engineHome, 'DEEPSEEK_API_KEY'),
+      } : { gemini: false, claude: false, deepseek: false },
+    },
     checks: {
       engine: Boolean(engineHome),
       python: Boolean(python),

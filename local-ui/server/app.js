@@ -26,7 +26,7 @@ import { getToolPlans, installPlanFor, InstallManager } from './toolchain.js';
 import { augmentedPath, findOnPath } from './runners/base.js';
 import { getLocalLicenseInfo } from './license.js';
 import { seedSampleCourse } from './sample-course.js';
-import { loadVoiceSettings, saveVoiceSettings, voiceStatus, resolveEngineHome, writeEngineEnv, startProvision, provisionRunning, provisionLogTail, synthPreview } from './voice-settings.js';
+import { loadVoiceSettings, saveVoiceSettings, voiceStatus, resolveEngineHome, writeEngineEnv, startProvision, provisionRunning, provisionLogTail, synthPreview, testLlmConnection, LLM_KEY_ENV } from './voice-settings.js';
 import { cloneCourse } from './clone-course.js';
 import { collectStudentZip } from './student-zip.js';
 import { collectCommonCartridge } from './common-cartridge.js';
@@ -291,8 +291,17 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
     }
     if (url.pathname === '/api/voice-settings' && (method === 'PUT' || method === 'POST')) {
       const body = await readBody(req).catch(() => ({}));
-      if (body?.geminiApiKey) writeEngineEnv(resolveEngineHome(repoRoot), { GEMINI_API_KEY: String(body.geminiApiKey).trim() });
-      return sendJson(res, 200, { settings: saveVoiceSettings(repoRoot, body || {}) });
+      const saved = saveVoiceSettings(repoRoot, body || {});
+      // Keys are written only to the engine .env (never persisted in settings JSON).
+      const keyWrites = {};
+      if (body?.geminiApiKey) keyWrites.GEMINI_API_KEY = String(body.geminiApiKey).trim();
+      if (body?.llmApiKey && LLM_KEY_ENV[saved.llmMode]) keyWrites[LLM_KEY_ENV[saved.llmMode]] = String(body.llmApiKey).trim();
+      if (Object.keys(keyWrites).length) writeEngineEnv(resolveEngineHome(repoRoot), keyWrites);
+      return sendJson(res, 200, { settings: saved });
+    }
+    if (url.pathname === '/api/voice/llm-test' && method === 'POST') {
+      const body = await readBody(req).catch(() => ({}));
+      return sendJson(res, 200, await testLlmConnection(repoRoot, { apiKey: body?.apiKey || '' }));
     }
     if (url.pathname === '/api/voice/status' && method === 'GET') {
       return sendJson(res, 200, { ...voiceStatus(repoRoot), provisioning: provisionRunning(repoRoot), logTail: provisionLogTail(repoRoot) });
