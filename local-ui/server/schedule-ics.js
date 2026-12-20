@@ -83,7 +83,7 @@ export async function collectScheduleIcs(repoRoot, codeRaw, { start, days, time 
     ].filter(Boolean).join('\n');
     events.push([
       'BEGIN:VEVENT',
-      `UID:acadeng-${schedule.code}-lecture-${l.number}@acadeng.app`,
+      `UID:acadeng-${schedule.code}-lecture-${l.number}@acadeng.netlify.app`,
       `DTSTAMP:${stampStr}`,
       `DTSTART:${dateStr}T${hhmm}00`,
       `DURATION:PT${duration}M`,

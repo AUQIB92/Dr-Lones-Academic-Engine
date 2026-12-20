@@ -14,9 +14,9 @@ import { BETA_VERSION, FEEDBACK_EMAIL } from '@/lib/marketing';
  *    `netlify blobs:list acadeng-feedback` then `netlify blobs:get
  *    acadeng-feedback <key>` per item. This is the production path —
  *    serverless filesystems are ephemeral/read-only.
- *  - Forwards to ACADEXA_FEEDBACK_WEBHOOK_URL when configured (Formspree,
+ *  - Forwards to ACADENG_FEEDBACK_WEBHOOK_URL when configured (Formspree,
  *    a GitHub-issues bridge, your own collector, …).
- *  - Appends one JSON line to ACADEXA_FEEDBACK_FILE (default
+ *  - Appends one JSON line to ACADENG_FEEDBACK_FILE (default
  *    <cwd>/.beta-feedback/feedback.jsonl) when the filesystem is writable
  *    (local/self-hosted runs).
  * If none works, returns 503 so the form can offer the direct
@@ -71,7 +71,7 @@ async function storeInBlobs(record: Record<string, unknown>): Promise<boolean> {
 
 async function storeLocally(record: Record<string, unknown>): Promise<boolean> {
   try {
-    const file = process.env.ACADEXA_FEEDBACK_FILE || path.join(process.cwd(), '.beta-feedback', 'feedback.jsonl');
+    const file = process.env.ACADENG_FEEDBACK_FILE || process.env.ACADEXA_FEEDBACK_FILE || path.join(process.cwd(), '.beta-feedback', 'feedback.jsonl');
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.appendFileSync(file, `${JSON.stringify(record)}\n`, 'utf8');
     return true;
@@ -81,7 +81,7 @@ async function storeLocally(record: Record<string, unknown>): Promise<boolean> {
 }
 
 async function forwardWebhook(record: Record<string, unknown>): Promise<boolean> {
-  const url = process.env.ACADEXA_FEEDBACK_WEBHOOK_URL;
+  const url = process.env.ACADENG_FEEDBACK_WEBHOOK_URL || process.env.ACADEXA_FEEDBACK_WEBHOOK_URL;
   if (!url) return false;
   try {
     const res = await fetch(url, {

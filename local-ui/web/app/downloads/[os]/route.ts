@@ -21,7 +21,7 @@ const MIME: Record<string, string> = {
 
 function installerPath(file: string): string | null {
   const candidates = [
-    process.env.ACADEXA_DOWNLOADS_DIR,
+    process.env.ACADENG_DOWNLOADS_DIR || process.env.ACADEXA_DOWNLOADS_DIR,
     path.join(process.cwd(), '..', 'desktop', 'dist'),
     path.resolve(process.cwd(), '..', '..', 'desktop', 'dist'),
     path.join(process.cwd(), 'desktop', 'dist'),
