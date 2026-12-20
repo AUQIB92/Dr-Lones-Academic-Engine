@@ -229,7 +229,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                       <span className="axm-statcard-num">{(displayTotal ?? dlCount).toLocaleString()}</span>
                       <span className="axm-statcard-label">downloads so far</span>
                       {dlByOs && dlByOs.mac + dlByOs.win > 0 && (
-                        <span className="axm-statcard-os">🍎 macOS ×{dlByOs.mac} · 🪟 Windows ×{dlByOs.win}</span>
+                        <span className="axm-statcard-os"><span className="axm-statcard-os-seg">🍎 macOS ×{dlByOs.mac}</span> · <span className="axm-statcard-os-seg">🪟 Windows ×{dlByOs.win}</span></span>
                       )}
                     </div>
                     {dlByCountry.length > 0 && (

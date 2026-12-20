@@ -252,31 +252,45 @@
   grid-column: 1 / -1; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line);
   font-family: var(--display); font-size: 14px; font-weight: 600; color: var(--ink-2);
 }
-.axm-statcard-thanks a { color: var(--teal); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.axm-statcard-thanks a { color: var(--teal); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.axm-statcard-os-seg { white-space: nowrap; }
 /* Parallel hero cards: the downloads card mirrors the release card (same
    width, border, offset shadow), both reduced to fit side by side. */
 .axm-hero .axm-statcard {
   margin-top: 10px; max-width: none; height: 100%; box-sizing: border-box;
   padding: 22px; border-radius: 14px; box-shadow: 12px 12px 0 0 #2c5e2a;
-  display: flex; flex-direction: column; align-items: stretch; gap: 14px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 16px;
 }
 .axm-hero .axm-statcard-num { font-size: clamp(2.2rem, 4vw, 2.8rem); }
-.axm-hero .axm-statcard-countries li { grid-template-columns: 24px 96px 1fr 36px; }
-.axm-hero .axm-statcard-thanks { margin-top: auto; }
+.axm-hero .axm-statcard-countries li { grid-template-columns: 20px 100px minmax(48px, 1fr) 32px; gap: 8px; padding: 9px 0; }
+.axm-hero .axm-statcard-cname { font-size: 13.5px; }
+.axm-hero .axm-statcard-countries { flex: 1 1 auto; display: flex; flex-direction: column; }
+.axm-hero .axm-statcard-countries ul { flex: 1 1 auto; display: flex; flex-direction: column; }
+.axm-hero .axm-statcard-countries li { flex: 1 1 auto; }
+.axm-hero .axm-statcard-thanks { margin-top: 0; }
 @media (min-width: 1101px) {
   .axm-hero .axm-hero-grid { grid-template-columns: minmax(0, 1fr) 320px 320px; gap: 32px; align-items: stretch; }
   .axm-hero .axm-h1 { font-size: clamp(2.3rem, 3vw, 2.9rem); }
   .axm-hero .axm-release { height: 100%; box-sizing: border-box; padding: 18px; }
   .axm-hero .axm-release .axm-btn { min-height: 46px; }
   .axm-hero .axm-specs div { padding: 8px 0; }
+  .axm-hero .axm-release { display: flex; flex-direction: column; }
+  .axm-hero .axm-specs { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .axm-hero .axm-specs div { flex: 1 1 auto; align-items: center; }
+  .axm-hero .axm-release-head, .axm-hero .axm-release .axm-btn, .axm-hero .axm-release .axm-textlink { flex: none; }
+  .axm-hero .axm-release, .axm-hero .axm-statcard { margin-top: 0; }
+  .axm-hero-text { display: flex; flex-direction: column; padding-bottom: 20px; }
+  .axm-hero-text .axm-hero-facts { margin-top: auto; }
 }
 @media (max-width: 1100px) {
   .axm-hero .axm-hero-grid { grid-template-columns: 1fr 1fr; }
   .axm-hero-text { grid-column: 1 / -1; }
+  .axm-hero .axm-statcard { gap: 22px; }
+  .axm-hero .axm-statcard-countries li { padding: 13px 0; }
 }
 @media (max-width: 640px) {
   .axm-statcard { grid-template-columns: 1fr; padding: 22px; }
-  .axm-statcard-countries li { grid-template-columns: 26px 104px 1fr 40px; }
+  .axm-hero .axm-statcard-countries li { grid-template-columns: 22px 104px 1fr 36px; gap: 8px; }
 }
 
 /* Workflow — numbered rows */
@@ -470,8 +484,9 @@
 }
 
 @media (max-width: 1040px) {
-  .axm-hero-grid { grid-template-columns: 1fr; }
+  .axm-hero .axm-hero-grid { grid-template-columns: 1fr; }
   .axm-release { max-width: 520px; margin-top: 4px; }
+  .axm-hero .axm-statcard { height: auto; max-width: 520px; margin-top: 4px; }
 }
 @media (max-width: 560px) {
   .axm-stage::before { right: -8px; bottom: -8px; }
@@ -507,6 +522,9 @@
   .axm-release, .axm-hero .axm-statcard { box-shadow: 12px 12px 0 0 #1d3f1c; }
   .axm-stage::before { background: #1d3f1c; }
   .axm-fb-status.err { color: #f0a08e; border-color: #f0a08e; }
+}
+@media (max-width: 560px) {
+  .axm-hero .axm-statcard { box-shadow: 8px 8px 0 0 #2c5e2a; }
 }
 
 /* Responsive */
