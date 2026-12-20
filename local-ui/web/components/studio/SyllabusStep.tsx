@@ -46,6 +46,7 @@ export function SyllabusStep({
   const [pasted, setPasted] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [busy, setBusy] = useState<'' | 'parse' | 'create'>('');
+  const [sampleBusy, setSampleBusy] = useState(false);
   const [err, setErr] = useState('');
   const [drag, setDrag] = useState(false);
   const uploadRef = useRef<HTMLDivElement>(null);
@@ -136,6 +137,18 @@ export function SyllabusStep({
     finally { setBusy(''); }
   };
 
+  const loadSampleCourse = async () => {
+    setSampleBusy(true); setErr('');
+    try {
+      const out = await postJson<{ code: string; created: boolean }>('/api/sample-course', {});
+      onToast(out.created
+        ? 'Sample course CS502 loaded — browse the Library to see finished slides, notes and assignments. No setup needed.'
+        : 'Sample course CS502 is already in your workspace.');
+      await onCreatedCourse(out.code || 'CS502');
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Could not load the sample course'); }
+    finally { setSampleBusy(false); }
+  };
+
   const syllabusSections = (detail?.syllabus?.sections || []).filter((s) => s.rows?.length);
 
   return (
@@ -153,6 +166,26 @@ export function SyllabusStep({
           <FileUp className="mt-0.5 h-4 w-4 shrink-0" />
           <span><strong>New course draft.</strong> No existing course is active. Pick a fresh course code — if it already exists you&rsquo;ll be asked to choose another so the old folders and lecture pipeline stay untouched.</span>
         </div>
+      )}
+
+      {isNewDraft && !existingUpper.has('CS502') && (
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-400">First time? Start here</p>
+              <h3 className="mt-1 font-serif text-lg font-semibold text-slate-900 dark:text-white">Explore a finished sample course</h3>
+              <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
+                CS502 Operating Systems — a real syllabus with three complete lectures (slides, notes,
+                assignments and an answer key) already built. It loads instantly and works offline;
+                nothing to install, no AI assistant needed yet. Delete it any time to free your course slot.
+              </p>
+            </div>
+            <button type="button" onClick={() => void loadSampleCourse()} disabled={sampleBusy} className={btnPrimary}>
+              {sampleBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {sampleBusy ? 'Loading sample…' : 'Load sample course'}
+            </button>
+          </div>
+        </Card>
       )}
 
       {/* Current syllabus on file */}

@@ -25,6 +25,7 @@ import { githubStatus, connectGitHub, disconnectGitHub, publishGitHubPages } fro
 import { getToolPlans, installPlanFor, InstallManager } from './toolchain.js';
 import { augmentedPath, findOnPath } from './runners/base.js';
 import { getLocalLicenseInfo } from './license.js';
+import { seedSampleCourse } from './sample-course.js';
 
 // This daemon is API-only. The Next.js web app (local-ui/web) is the user-facing
 // server on 127.0.0.1:4310 and proxies /api/* here with the session token
@@ -257,6 +258,9 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
     if (url.pathname === '/api/courses' && method === 'POST') {
       const body = await readBody(req);
       return sendJson(res, 201, await createCourse(repoRoot, body));
+    }
+    if (url.pathname === '/api/sample-course' && method === 'POST') {
+      return sendJson(res, 201, await seedSampleCourse(repoRoot));
     }
 
     // /api/courses/:code[/...]
