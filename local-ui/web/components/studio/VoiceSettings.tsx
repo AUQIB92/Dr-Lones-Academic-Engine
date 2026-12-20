@@ -5,7 +5,7 @@ import { AudioLines, Check, CircleAlert, Download, KeyRound, LoaderCircle, Play,
 import { api, fmtBytes } from '@/lib/api';
 import { Card, btnGhost, btnPrimary, cn, fieldCls } from '../ui';
 
-type VoiceSettingsData = { backend: string; voice: string; speed: number; lang: string; weights: string; llmMode?: string; llmModel?: string; llmEndpoint?: string };
+type VoiceSettingsData = { backend: string; voice: string; speed: number; lang: string; weights: string; llmMode?: string; llmModel?: string; llmEndpoint?: string; videoSpeed?: string };
 type VoiceStatus = {
   settings: VoiceSettingsData;
   engineHome: string;
@@ -256,6 +256,22 @@ export default function VoiceSettings({ onToast }: { onToast: (msg: string, err?
               onMouseUp={(e) => void save({ speed: Number((e.target as HTMLInputElement).value) })}
               className="mt-2.5 w-full accent-teal-700 dark:accent-teal-400" />
           </label>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Render speed</span>
+          {([['fast', 'Fast draft · 480p'], ['balanced', 'Balanced · 720p'], ['quality', 'Full quality · 1080p']] as const).map(([id, label]) => (
+            <button key={id} type="button" role="radio" aria-checked={(settings.videoSpeed || 'balanced') === id} onClick={() => void save({ videoSpeed: id })}
+              className={cn('rounded-full px-3 py-1.5 text-[12px] font-semibold ring-1 ring-inset transition',
+                (settings.videoSpeed || 'balanced') === id
+                  ? 'bg-gradient-to-b from-[#125362] to-[#0b3441] text-[#fdfbf6] ring-transparent dark:bg-none dark:bg-slate-100 dark:text-slate-900'
+                  : 'bg-white/70 text-slate-600 ring-stone-900/[0.08] hover:bg-white dark:bg-white/[0.04] dark:text-slate-300 dark:ring-white/10')}>
+              {label}
+            </button>
+          ))}
+          <span className="text-[12px] text-slate-400 dark:text-slate-500">
+            {(settings.videoSpeed || 'balanced') === 'fast' ? 'Fastest renders; one scene attempt, no repair loops.' : (settings.videoSpeed || 'balanced') === 'quality' ? '1080p30 final renders; slowest (2–3× balanced).' : '720p30 — crisp for text/diagrams, ~3× faster than 1080p.'}
+          </span>
         </div>
 
         {settings.backend === 'kokoro' && (

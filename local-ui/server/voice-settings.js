@@ -42,6 +42,7 @@ export const DEFAULT_VOICE_SETTINGS = {
   llmMode: 'agent', // agent | gemini | claude | deepseek | local
   llmModel: '', // blank = engine/provider default
   llmEndpoint: '', // local provider only (OpenAI-compatible base URL)
+  videoSpeed: 'balanced', // fast (480p15, 1 attempt) | balanced (720p30, 2) | quality (1080p30, 3)
 };
 
 export const LLM_MODES = ['agent', 'gemini', 'claude', 'deepseek', 'local'];
@@ -68,6 +69,10 @@ export function sanitizeVoiceSettings(input = {}, current = DEFAULT_VOICE_SETTIN
     out.lang = VOICE_LANGS.includes(l) ? l : current.lang;
   }
   if (input.weights !== undefined) out.weights = input.weights === 'full' ? 'full' : 'int8';
+  if (input.videoSpeed !== undefined) {
+    const v = String(input.videoSpeed).trim().toLowerCase();
+    out.videoSpeed = ['fast', 'balanced', 'quality'].includes(v) ? v : current.videoSpeed;
+  }
   if (input.llmMode !== undefined) {
     const m = String(input.llmMode).trim().toLowerCase();
     out.llmMode = LLM_MODES.includes(m) ? m : current.llmMode;
@@ -160,6 +165,13 @@ export function voiceEnvFor(repoRoot, env = process.env) {
       if (s.llmEndpoint) out.P2R_LOCAL_LLM_ENDPOINT = s.llmEndpoint;
     }
   }
+  // Render-speed profile: engine defaults to 1080p30 (h) + unlimited scene
+  // attempts, which is minutes per section. Balanced 720p30 is the sane
+  // default for text/diagram lectures; fast trades resolution + retries.
+  out.ACADENG_VIDEO_SPEED = s.videoSpeed;
+  if (s.videoSpeed === 'fast') { out.P2R_MANIM_QUALITY = 'l'; out.P2R_MAX_SCENE_ATTEMPTS = '1'; }
+  else if (s.videoSpeed === 'quality') { out.P2R_MANIM_QUALITY = 'h'; out.P2R_MAX_SCENE_ATTEMPTS = '3'; }
+  else { out.P2R_MANIM_QUALITY = 'm'; out.P2R_MAX_SCENE_ATTEMPTS = '2'; }
   const home = resolveEngineHome(repoRoot, env);
   if (home && !env.PROMPT2RENDER_CODE_HOME) out.PROMPT2RENDER_CODE_HOME = home;
   return out;

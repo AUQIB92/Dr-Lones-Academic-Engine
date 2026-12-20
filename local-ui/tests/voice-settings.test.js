@@ -82,6 +82,24 @@ test('llm env mapping: agent sentinel only; harness sets provider + model env', 
   assert.equal(env.P2R_LOCAL_LLM_ENDPOINT, 'http://127.0.0.1:11434/v1');
 });
 
+test('videoSpeed sanitize + env mapping (render quality tiers)', () => {
+  assert.equal(sanitizeVoiceSettings({ videoSpeed: 'FAST' }).videoSpeed, 'fast');
+  assert.equal(sanitizeVoiceSettings({ videoSpeed: 'bogus' }).videoSpeed, 'balanced');
+  const root = tmpRepo();
+  let env = voiceEnvFor(root, {});
+  assert.equal(env.ACADENG_VIDEO_SPEED, 'balanced');
+  assert.equal(env.P2R_MANIM_QUALITY, 'm');
+  assert.equal(env.P2R_MAX_SCENE_ATTEMPTS, '2');
+  saveVoiceSettings(root, { videoSpeed: 'fast' });
+  env = voiceEnvFor(root, {});
+  assert.equal(env.P2R_MANIM_QUALITY, 'l');
+  assert.equal(env.P2R_MAX_SCENE_ATTEMPTS, '1');
+  saveVoiceSettings(root, { videoSpeed: 'quality' });
+  env = voiceEnvFor(root, {});
+  assert.equal(env.P2R_MANIM_QUALITY, 'h');
+  assert.equal(env.P2R_MAX_SCENE_ATTEMPTS, '3');
+});
+
 test('engine home resolution prefers env override with prompt2render.py', () => {
   const root = tmpRepo();
   const fake = tmpRepo();

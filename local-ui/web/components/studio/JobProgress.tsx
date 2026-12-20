@@ -109,8 +109,26 @@ export function useJobRunner(opts: { runnerId: string; courseCode: string; onFin
 export type JobRunner = ReturnType<typeof useJobRunner>;
 
 /** Clean, readable progress card for any running/finished skill job. */
+function fmtElapsed(ms: number): string {
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  const mm = Math.floor(sec / 60);
+  const ss = String(sec % 60).padStart(2, '0');
+  return mm >= 60 ? `${Math.floor(mm / 60)}:${String(mm % 60).padStart(2, '0')}:${ss}` : `${mm}:${ss}`;
+}
+
 export function JobProgress({ job, title, className }: { job: JobRunner; title?: string; className?: string }) {
   const s = job.state;
+  const startedRef = useRef<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (s.running && !startedRef.current) startedRef.current = Date.now();
+    if (!s.running) startedRef.current = null;
+  }, [s.running]);
+  useEffect(() => {
+    if (!s.running) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [s.running]);
   if (!s.running && s.ok === null && !s.error) return null;
   const done = !s.running && s.ok === true;
   const failed = !s.running && s.ok === false;
@@ -134,6 +152,11 @@ export function JobProgress({ job, title, className }: { job: JobRunner; title?:
           <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{title || s.label || 'Working…'}</p>
           <p className="mt-0.5 truncate text-[12.5px] text-slate-500 dark:text-slate-400">
             {s.running ? (s.stage ? `${s.stage}…` : 'Starting…') : done ? 'Done — everything is up to date.' : (s.error || 'Something went wrong')}
+            {s.running && startedRef.current && (
+              <span className="ml-2 whitespace-nowrap font-mono text-slate-400 dark:text-slate-500" title="Elapsed time — video renders and builds are multi-stage; the log below shows live progress">
+                · {fmtElapsed(now - startedRef.current)}
+              </span>
+            )}
             {s.usage && s.usage.totalTokens > 0 && (
               <span className="ml-2 whitespace-nowrap text-slate-600 dark:text-slate-400" title={`${formatTokens(s.usage.inputTokens)} in · ${formatTokens(s.usage.outputTokens)} out · ${formatTokens(s.usage.cacheReadTokens)} cache read`}>
                 · {formatTokens(s.usage.totalTokens)} tokens · {formatUsd(s.usage.costUsd)}

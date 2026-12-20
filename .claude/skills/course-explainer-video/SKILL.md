@@ -34,6 +34,8 @@ Write a concise, teachable explainer. Prefer the requested duration if supplied,
 
 ## 3. Render with Prompt2Render
 
+Render speed comes from `ACADENG_VIDEO_SPEED` (fast|balanced|quality, Settings → Voice & Video) with matching engine env (`P2R_MANIM_QUALITY` l/m/h = 480p15/720p30/1080p30, `P2R_MAX_SCENE_ATTEMPTS` 1/2/3). The engine default is 1080p30 with unlimited attempts — respect the injected profile instead of overriding it: in fast mode render once at draft quality and do not loop repairs; in agent mode pass the matching manim flag yourself (`-ql`/`-qm`/`-qh`) since the escape-hatch CLI takes quality as a flag, not env. Balanced (720p30) is the default for a reason: text and diagrams stay crisp at roughly a third of the 1080p render time.
+
 FIRST decide the generation mode from the environment AcadEng injected (`printenv ACADENG_LLM_MODE P2R_LLM_PROVIDER`):
 - **`ACADENG_LLM_MODE=agent` (subscription runner — Claude Code / Codex / OpenCode): YOU author the scenes.** Write the narration script (section 2), then write real Manim scene code yourself per section from the ANIM briefs (one Scene subclass per section, timed to the narration beats), and render through the engine stages: `voice` → `align` → the `manim` escape hatch (`prompt2render manim <slug> <file.py> <Class>`) → `finish`. Do NOT run the harness `build` — its LLM storyboard/critic stages need a provider API key that agent mode deliberately does not have. This path needs no keys at all: your subscription *is* the brain.
 - **`ACADENG_LLM_MODE=harness`:** `P2R_LLM_PROVIDER` (gemini/claude/deepseek/local) and its key (engine `.env`, saved via Settings → Voice & Video) are configured — run the full CLI build workflow below with `--manim`.
