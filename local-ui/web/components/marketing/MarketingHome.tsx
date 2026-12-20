@@ -58,7 +58,8 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
   const [menuOpen, setMenuOpen] = useState(false);
   const [os, setOs] = useState<'mac' | 'win' | null>(null);
   const [dlCount, setDlCount] = useState<number | null>(null);
-  const [dlCountries, setDlCountries] = useState<string | null>(null);
+  const [dlByCountry, setDlByCountry] = useState<Array<{ code: string; name: string; count: number }>>([]);
+  const [dlByOs, setDlByOs] = useState<{ mac: number; win: number } | null>(null);
 
   // Live download counter: tracked stats (with countries) first, GitHub totals as fallback.
   useEffect(() => {
@@ -79,14 +80,18 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
         const total = Number(stats.total || 0);
         if (total > 0) {
           setDlCount(total);
+          const byOs = (stats.byOs || {}) as Record<string, number>;
+          const mac = Number(byOs.mac || 0) + Number(byOs.macX64 || 0);
+          const win = Number(byOs.win || 0);
+          if (mac + win > 0) setDlByOs({ mac, win });
           const entries = Object.entries(byCountry)
             .filter(([code]) => code && code !== 'XX')
             .sort((a, b) => b[1] - a[1])
             .slice(0, 3)
-            .map(([code, n]) => `${countryName(code)} ×${n}`);
+            .map(([code, n]) => ({ code: code.toUpperCase(), name: countryName(code), count: Number(n) }));
           const unknown = Number(byCountry.XX || 0);
-          if (unknown > 0 && entries.length === 0) entries.push(`${unknown} unknown location${unknown > 1 ? 's' : ''}`);
-          setDlCountries(entries.length ? entries.join(', ') : null);
+          if (unknown > 0 && entries.length === 0) entries.push({ code: 'XX', name: 'Unknown location', count: unknown });
+          setDlByCountry(entries);
           return;
         }
         // No tracked downloads yet — fall back to GitHub Release totals.
@@ -126,6 +131,11 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
 
   const primary = os === 'win' ? downloads.win : downloads.mac;
   const secondary = os === 'win' ? downloads.mac : downloads.win;
+  const flagEmoji = (code: string) =>
+    /^[A-Za-z]{2}$/.test(code)
+      ? code.toUpperCase().replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)))
+      : '🌐';
+  const maxCountry = Math.max(1, ...dlByCountry.map((c) => c.count));
 
   return (
     <div className="axm">
@@ -296,16 +306,41 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
               Beta builds are not yet code-signed. On macOS, right-click AcadEng → Open on first launch.
               On Windows, choose <strong>More info → Run anyway</strong> if SmartScreen appears.
             </p>
-            <p className="axm-dl-count" aria-live="polite">
-              {dlCount !== null ? (
-                <>
-                  <strong>{dlCount.toLocaleString()}</strong> downloads so far
-                  {dlCountries ? <> from {dlCountries}</> : null} — thank you for trying the Beta.
-                </>
-              ) : (
-                'Downloads are counted on GitHub Releases.'
-              )}
-            </p>
+            {dlCount !== null ? (
+              <div className="axm-statcard" aria-live="polite">
+                <div className="axm-statcard-main">
+                  <span className="axm-statcard-num">{dlCount.toLocaleString()}</span>
+                  <span className="axm-statcard-label">downloads so far</span>
+                  {dlByOs && dlByOs.mac + dlByOs.win > 0 && (
+                    <span className="axm-statcard-os">🍎 macOS ×{dlByOs.mac} · 🪟 Windows ×{dlByOs.win}</span>
+                  )}
+                </div>
+                {dlByCountry.length > 0 && (
+                  <div className="axm-statcard-countries">
+                    <p className="axm-statcard-head">From campuses in</p>
+                    <ul>
+                      {dlByCountry.map((c) => (
+                        <li key={c.code}>
+                          <span className="axm-statcard-flag" aria-hidden="true">{flagEmoji(c.code)}</span>
+                          <span className="axm-statcard-cname">{c.name}</span>
+                          <span className="axm-statcard-bar" aria-hidden="true">
+                            <span style={{ '--w': `${Math.max(4, Math.round((c.count / maxCountry) * 100))}%` } as React.CSSProperties} />
+                          </span>
+                          <span className="axm-statcard-ccount">×{c.count}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <p className="axm-statcard-thanks">
+                  Thank you for trying the Beta — every download shapes the next build.{' '}
+                  <a href="https://github.com/AUQIB92/Dr-Lones-Academic-Engine" target="_blank" rel="noreferrer">⭐ Star the repo</a>{' '}
+                  to help other teachers find AcadEng.
+                </p>
+              </div>
+            ) : (
+              <p className="axm-dl-count">Downloads are counted on GitHub Releases.</p>
+            )}
           </div>
         </section>
 
