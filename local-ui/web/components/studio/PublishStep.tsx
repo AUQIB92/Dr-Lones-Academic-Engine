@@ -76,23 +76,71 @@ export function PublishStep({
   }, [courseCode, loadBook, onToast]);
   const job = useJobRunner({ runnerId, courseCode, model, variant, onFinished: () => { onRefresh(); loadAccr(); } });
   const [queue, setQueue] = useState<{ i: number; total: number; current: string } | null>(null);
+  const [savedQueue, setSavedQueue] = useState<{ code: string; lectures: string[]; completed: string[]; current: string | null } | null>(null);
   const missing = (detail?.lectures || []).filter((l) => !(l.artifacts?.slides?.length));
+
+  const loadSavedQueue = useCallback(() => {
+    if (!courseCode) return;
+    api<{ queue: { lectures: string[]; completed: string[]; current: string | null } | null }>(`/api/courses/${encodeURIComponent(courseCode)}/build-queue`)
+      .then((d) => setSavedQueue(d.queue && d.queue.completed.length < d.queue.lectures.length ? { code: courseCode, ...d.queue } : null))
+      .catch(() => setSavedQueue(null));
+  }, [courseCode]);
+  useEffect(() => { loadSavedQueue(); }, [loadSavedQueue]);
+
+  const persistQueue = useCallback((lectures: string[], completed: string[], current: string | null) => {
+    void postJson(`/api/courses/${encodeURIComponent(courseCode)}/build-queue`, { lectures, completed, current }).catch(() => { /* best effort */ });
+  }, [courseCode]);
+
+  const runBuilds = useCallback(async (
+    list: Array<{ id: string; number: string; title: string }>,
+    allIds: string[],
+    doneIds: string[],
+  ) => {
+    if (!list.length || job.state.running || queue) return;
+    const done = [...doneIds];
+    persistQueue(allIds, done, list[0].id);
+    setSavedQueue({ code: courseCode, lectures: allIds, completed: done, current: list[0].id });
+    setQueue({ i: done.length, total: allIds.length, current: list[0].id });
+    let failedAt: string | null = null;
+    for (const l of list) {
+      setQueue((q) => (q ? { ...q, i: q.i + 1, current: l.id } : q));
+      const ok = await job.run({ kind: 'workflow', workflow: 'build-week', lecture: l.id, label: `Build queue — ${l.number} ${l.title}` });
+      onRefresh();
+      if (!ok) { failedAt = `${l.number} — ${l.title}`; persistQueue(allIds, done, l.id); break; }
+      done.push(l.id);
+      persistQueue(allIds, done, l.id);
+      setSavedQueue({ code: courseCode, lectures: allIds, completed: [...done], current: l.id });
+    }
+    setQueue(null);
+    if (!failedAt) {
+      void api(`/api/courses/${encodeURIComponent(courseCode)}/build-queue`, { method: 'DELETE' }).catch(() => { /* best effort */ });
+      setSavedQueue(null);
+    }
+    onToast(failedAt ? `Build queue stopped at ${failedAt} — progress saved; resume any time from this card.` : `Build queue finished — ${list.length} lecture pack(s) built.`, Boolean(failedAt));
+  }, [courseCode, job, queue, onRefresh, onToast, persistQueue]);
 
   const buildQueue = useCallback(async () => {
     const todo = (detail?.lectures || []).filter((l) => !(l.artifacts?.slides?.length));
     if (!todo.length || job.state.running || queue) return;
-    if (!window.confirm(`Build ${todo.length} lecture pack(s) without slides yet, one after another (full build-week pipeline each — AI usage applies)?\n\n${todo.map((l) => `${l.number} — ${l.title}`).join('\n')}`)) return;
-    setQueue({ i: 0, total: todo.length, current: todo[0].id });
-    let failedAt: string | null = null;
-    for (const l of todo) {
-      setQueue((q) => (q ? { ...q, i: q.i + 1, current: l.id } : q));
-      const ok = await job.run({ kind: 'workflow', workflow: 'build-week', lecture: l.id, label: `Build queue — ${l.number} ${l.title}` });
-      onRefresh();
-      if (!ok) { failedAt = `${l.number} — ${l.title}`; break; }
-    }
-    setQueue(null);
-    onToast(failedAt ? `Build queue stopped at ${failedAt} — see the progress log above.` : `Build queue finished — ${todo.length} lecture pack(s) built.`, Boolean(failedAt));
-  }, [detail, job, queue, onRefresh, onToast]);
+    if (!window.confirm(`Build ${todo.length} lecture pack(s) without slides yet, one after another (full build-week pipeline each — AI usage applies)?\n\n${todo.map((l) => `${l.number} — ${l.title}`).join('\n')}\n\nProgress is saved — if you close AcadEng mid-queue you can resume here later.`)) return;
+    await runBuilds(todo, todo.map((l) => l.id), []);
+  }, [detail, job, queue, runBuilds]);
+
+  const resumeQueue = useCallback(async () => {
+    if (!savedQueue || job.state.running || queue) return;
+    const remainingIds = savedQueue.lectures.filter((id) => !savedQueue.completed.includes(id));
+    const byId = new Map((detail?.lectures || []).map((l) => [l.id, l]));
+    const remaining = remainingIds.map((id) => byId.get(id)).filter(Boolean) as Array<{ id: string; number: string; title: string }>;
+    if (!remaining.length) return;
+    if (!window.confirm(`Resume build queue — ${remaining.length} lecture pack(s) remaining (AI usage applies)?\n\n${remaining.map((l) => `${l.number} — ${l.title}`).join('\n')}`)) return;
+    await runBuilds(remaining, savedQueue.lectures, [...savedQueue.completed]);
+  }, [savedQueue, detail, job, queue, runBuilds]);
+
+  const discardQueue = useCallback(() => {
+    void api(`/api/courses/${encodeURIComponent(courseCode)}/build-queue`, { method: 'DELETE' }).catch(() => { /* best effort */ });
+    setSavedQueue(null);
+    onToast('Saved build queue discarded.');
+  }, [courseCode, onToast]);
   return (
     <div className="animate-fade-up space-y-4">
       {onOpenInstructor && (
@@ -236,6 +284,15 @@ export function PublishStep({
               : missing.length > 0
                 ? <><strong>{missing.length}</strong> lecture(s) still have no slides. Queue them for sequential build-week runs — no babysitting between lectures.</>
                 : 'Every lecture has slides. New lectures from the schedule appear here automatically once they lack materials.'}
+              {savedQueue && !queue && (
+                <span className="mt-1.5 block rounded-[10px] bg-amber-50 px-2.5 py-1.5 text-amber-900 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/25">
+                  Interrupted queue found: <strong>{savedQueue.completed.length} of {savedQueue.lectures.length} done</strong>
+                  {savedQueue.current ? <> (stopped at {savedQueue.current})</> : null}. Nothing resumes automatically — your call:{' '}
+                  <button type="button" onClick={() => void resumeQueue()} className="font-bold underline underline-offset-2">Resume queue</button>
+                  {' · '}
+                  <button type="button" onClick={discardQueue} className="font-bold underline underline-offset-2">Discard</button>
+                </span>
+              )}
           </p>
         </div>
         <button type="button" disabled={job.state.running || Boolean(queue) || missing.length === 0}

@@ -37,6 +37,7 @@ import { collectPptx } from './pptx-export.js';
 import { collectDocx } from './docx-export.js';
 import { collectEpub } from './epub-export.js';
 import { collectDocxAll, collectPptxAll } from './multi-export.js';
+import { clearBuildQueue, readBuildQueue, writeBuildQueue } from './build-queue.js';
 import { collectGradebook, gradebookCsv, importApprovedLedger } from './gradebook.js';
 
 // This daemon is API-only. The Next.js web app (local-ui/web) is the user-facing
@@ -300,6 +301,14 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
       if (method === 'POST' && seg[3] === 'clone') {
         const body = await readBody(req);
         return sendJson(res, 201, await cloneCourse(repoRoot, code, body));
+      }
+      if (seg[3] === 'build-queue') {
+        if (method === 'GET') return sendJson(res, 200, { queue: await readBuildQueue(repoRoot, code) });
+        if (method === 'POST') {
+          const body = await readBody(req);
+          return sendJson(res, 200, { queue: await writeBuildQueue(repoRoot, code, body) });
+        }
+        if (method === 'DELETE') return sendJson(res, 200, await clearBuildQueue(repoRoot, code));
       }
       if (method === 'GET' && (seg[3] === 'docx-all' || seg[3] === 'pptx-all')) {
         const isDocx = seg[3] === 'docx-all';
