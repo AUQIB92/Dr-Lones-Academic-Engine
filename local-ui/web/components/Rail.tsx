@@ -101,7 +101,7 @@ export function Rail({
             )}>
               <span className="mt-[3px] h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" aria-hidden />
               {license.unlimitedCourses ? (
-                <span><strong>Unlimited courses unlocked</strong>{license.discountCodeApplied ? ' · discount applied' : ''}</span>
+                <span><strong>Unlimited courses unlocked</strong>{license.discountCode ? ` · ${license.discountCode}` : ''}</span>
               ) : (
                 <span>
                   <strong>Free plan · {license.count}/{license.limit ?? license.freeCourses} course{license.limit === 1 ? '' : 's'}</strong>
