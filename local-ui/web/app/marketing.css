@@ -258,7 +258,7 @@
 .axm-hero .axm-statcard {
   margin-top: 10px; max-width: none; height: 100%; box-sizing: border-box;
   padding: 22px; border-radius: 14px; box-shadow: 12px 12px 0 0 #2c5e2a;
-  display: flex; flex-direction: column; gap: 14px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 14px;
 }
 .axm-hero .axm-statcard-num { font-size: clamp(2.2rem, 4vw, 2.8rem); }
 .axm-hero .axm-statcard-countries li { grid-template-columns: 24px 96px 1fr 36px; }
