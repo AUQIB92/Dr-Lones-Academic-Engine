@@ -21,10 +21,7 @@ async function fixture() {
   await fs.writeFile(path.join(root, 'master_supporting_docs/CSX/supporting_books/HandBook/index.md'), '# index\n');
   await fs.writeFile(path.join(root, 'quality_reports/CSX_01-intro_pedagogy_report.md'), '# Review\nOverall: 87/100 — PASS\n');
   await fs.writeFile(path.join(root, 'secret-outside-note.txt'), 'inside root (control)');
-  // Existing multi-course API tests use an unlocked workspace; the free
-  // single-course guard is covered in tests/license.test.js.
-  await fs.mkdir(path.join(root, '.studio'), { recursive: true });
-  await fs.writeFile(path.join(root, '.studio/license.json'), JSON.stringify({ unlimitedCourses: true }));
+
 }
 
 before(async () => {
@@ -140,7 +137,19 @@ test('job creation validates runner and workflow (no real agent is spawned)', as
   assert.equal(unknown.status, 404);
 });
 
-test('course creation via API scaffolds on disk', async () => {
+async function emptyCourseWorkspace(t) {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'acadeng-course-api-'));
+  const { server, token } = await startServer({ repoRoot: root, port: 0 });
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await fs.rm(root, { recursive: true, force: true });
+  });
+  return { root, base: `http://127.0.0.1:${server.address().port}`,
+    auth: () => ({ 'x-session-token': token, 'Content-Type': 'application/json' }) };
+}
+
+test('course creation via API scaffolds on disk', async (t) => {
+  const { root, base, auth } = await emptyCourseWorkspace(t);
   const res = await fetch(`${base}/api/courses`, { method: 'POST', headers: auth(), body: JSON.stringify({ code: 'CS999', title: 'New Test Course', level: 'M.Tech' }) });
   assert.equal(res.status, 201);
   const made = await res.json();
@@ -149,7 +158,8 @@ test('course creation via API scaffolds on disk', async () => {
   assert.equal(st.isFile(), true);
 });
 
-test('course deletion via API moves course to trash and removes it from active courses', async () => {
+test('course deletion via API moves course to trash and removes it from active courses', async (t) => {
+  const { root, base, auth } = await emptyCourseWorkspace(t);
   const res = await fetch(`${base}/api/courses`, { method: 'POST', headers: auth(), body: JSON.stringify({ code: 'DEL777', title: 'Delete Via API' }) });
   assert.equal(res.status, 201);
   await fs.writeFile(path.join(root, 'Slides/DEL777/01-intro.tex'), '\\documentclass{beamer}');

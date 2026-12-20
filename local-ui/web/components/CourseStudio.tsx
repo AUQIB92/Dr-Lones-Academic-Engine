@@ -24,7 +24,7 @@ const MATERIALS: Array<{
   { key: 'key', label: 'Answer Key', hint: 'Private — never published 🔒', icon: Lock, workflow: 'create-assignment', ready: (l: Lecture) => l.badges.assignmentKey, privateNote: true },
   { key: 'lab', label: 'Lab Sheet', hint: 'Procedure + viva', icon: FlaskConical, workflow: 'lab-manual', ready: (l: Lecture) => l.badges.lab },
   { key: 'exam', label: 'GATE Practice', hint: 'Questions set', icon: Target, workflow: 'competitive-exam-questions', ready: (l: Lecture) => l.badges.examPractice },
-  { key: 'video', label: 'Explainer Video', hint: 'MP4 / storyboard', icon: Clapperboard, workflow: 'explainer-video', ready: (l: Lecture) => l.badges.video || l.badges.storyboard },
+  { key: 'video', label: 'Explainer Video', hint: 'MP4 / storyboard', icon: Clapperboard, workflow: 'explainer-video', ready: (l: Lecture) => l.badges.video },
 ] as const;
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
@@ -62,7 +62,7 @@ function buildOutline(detail: CourseDetail): Unit[] {
 
 function lecturePct(l: Lecture | null): number {
   if (!l) return 0;
-  const checks = [l.badges.slides, l.badges.notes, l.badges.assignment, l.badges.assignmentKey, l.badges.lab, l.badges.examPractice, l.badges.video || l.badges.storyboard];
+  const checks = [l.badges.slides, l.badges.notes, l.badges.assignment, l.badges.assignmentKey, l.badges.lab, l.badges.examPractice, l.badges.video];
   return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 }
 

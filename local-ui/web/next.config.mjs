@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // A signed Electron bundle must remain read-only after launch.
+  ...(process.env.ACADENG_DESKTOP_BUILD === '1' ? { experimental: { isrFlushToDisk: false } } : {}),
   // Prisma's generated client must stay a real external package at runtime.
   // Without this, Turbopack emits a hashed alias (@prisma/client-<hash>) as
   // an absolute symlink into the build machine's .next/standalone dir —

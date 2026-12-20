@@ -67,6 +67,9 @@ test('llm env mapping: agent sentinel only; harness sets provider + model env', 
   const root = tmpRepo();
   let env = voiceEnvFor(root, {});
   assert.equal(env.ACADENG_LLM_MODE, 'agent');
+  assert.equal(env.P2R_RECIPE, 'off');
+  assert.equal(env.P2R_WRITE_CAPTIONS, '1');
+  assert.equal(env.P2R_MUX_CAPTIONS, '1');
   assert.equal(env.P2R_LLM_PROVIDER, undefined);
 
   saveVoiceSettings(root, { llmMode: 'deepseek', llmModel: 'deepseek-flash' });

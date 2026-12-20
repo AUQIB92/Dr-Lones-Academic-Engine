@@ -1,4 +1,5 @@
 'use client';
+import { InstructorDialog } from '../InstructorDialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CourseDetail, PublishPlan, QualityData } from '@/lib/api';
 import { api, postJson } from '@/lib/api';
@@ -50,13 +51,10 @@ export function PublishStep({
   }, [courseCode]);
   useEffect(() => { loadBook(); }, [loadBook]);
   const importRef = useRef<HTMLInputElement>(null);
-  const importMarks = useCallback(async (file: File) => {
+  const [marks, setMarks] = useState<File | null>(null);
+  const importMarks = useCallback(async (file: File, lecture: string) => {
     const csv = await file.text().catch(() => '');
     if (!csv.trim()) { onToast('Could not read that CSV file.', true); return; }
-    const guess = file.name.replace(/\.csv$/i, '').replace(/-scores.*$/i, '').replace(/gradebook.*$/i, '').trim();
-    const lecture = window.prompt('Lecture id for this approved ledger (e.g. 01-intro):', guess);
-    if (!lecture) return;
-    if (!window.confirm(`Write ${file.name} as the APPROVED ledger for ${courseCode}/${lecture}?\n\nThis is the explicit approval step — these scores become official gradebook numbers (the /grade --approve counterpart). Only import marks you have already reviewed.`)) return;
     const doImport = (overwrite: boolean) => postJson<{ lecture: string; students: number; overwritten?: boolean }>(
       `/api/courses/${encodeURIComponent(courseCode)}/gradebook/import`, { lecture: lecture.trim(), csv, overwrite });
     try {
@@ -143,6 +141,21 @@ export function PublishStep({
   }, [courseCode, onToast]);
   return (
     <div className="animate-fade-up space-y-4">
+      <JobProgress job={job} />
+      <QualityView
+        courseCode={courseCode}
+        detail={detail}
+        quality={quality}
+        publish={publish}
+        onRescore={onRefresh}
+        onAutofix={() => {
+          const l = detail?.lectures.find((x) => x.qualityScore != null && x.qualityScore < 80) || detail?.lectures[0];
+          if (!l) { onToast('No lectures to auto-fix yet — build materials in step 3 first.', true); return; }
+          void job.run({ kind: 'command', command: `/slide-excellence ${courseCode}/${l.id}`, label: `Auto-fix below-80 — ${l.id}` });
+        }}
+        onPublish={onPublish}
+        onToast={onToast}
+      />
       {onOpenInstructor && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/85 px-4 py-3.5 ring-1 ring-stone-900/[0.12] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
           <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20">
@@ -242,21 +255,6 @@ export function PublishStep({
         </a>
         </div>
       </div>
-      <JobProgress job={job} />
-      <QualityView
-        courseCode={courseCode}
-        detail={detail}
-        quality={quality}
-        publish={publish}
-        onRescore={onRefresh}
-        onAutofix={() => {
-          const l = detail?.lectures.find((x) => x.qualityScore != null && x.qualityScore < 80) || detail?.lectures[0];
-          if (!l) { onToast('No lectures to auto-fix yet — build materials in step 3 first.', true); return; }
-          void job.run({ kind: 'command', command: `/slide-excellence ${courseCode}/${l.id}`, label: `Auto-fix below-80 — ${l.id}` });
-        }}
-        onPublish={(lectureId) => void onPublish(lectureId)}
-        onToast={onToast}
-      />
       <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/85 px-4 py-3.5 ring-1 ring-stone-900/[0.12] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
         <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20">
           <Award className="h-4 w-4" />
@@ -356,8 +354,18 @@ export function PublishStep({
           title="Import a marks CSV (student_id,total,total_possible + one column per question) as this lecture's APPROVED ledger — the explicit approval step">
           <ClipboardList className="h-4 w-4" /> Import marks CSV
         </button>
+        {marks && <InstructorDialog title={`Approve marks for ${courseCode}`} action="Approve and import" onCancel={() => setMarks(null)}
+          hint={`${marks.name} will become the official grade record for this lecture. Only approve scores you have reviewed.`}
+          onSubmit={async data => {
+            const id = String(data.get('lecture')).trim();
+            if (!id) throw new Error('Enter a lecture ID.');
+            await importMarks(marks, id);
+          }}>
+          <label className="block">Lecture ID<input className={fieldCls} name="lecture" list="marks-lectures" placeholder="01-intro" required /></label>
+          <datalist id="marks-lectures">{detail?.lectures.map(l => <option key={l.id} value={l.id}>{l.title}</option>)}</datalist>
+        </InstructorDialog>}
         <input ref={importRef} type="file" accept=".csv,text/csv" hidden
-          onChange={(e) => { const f = e.target.files?.[0]; if (f) void importMarks(f); e.target.value = ''; }} />
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) setMarks(f); e.target.value = ''; }} />
       </div>
     </div>
   );

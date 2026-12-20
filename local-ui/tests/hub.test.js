@@ -113,3 +113,37 @@ test('lecture-wise publish + hub syncFiles:false keeps other lectures planned', 
     await assert.rejects(fs.access(path.join(root, 'docs/slides/CSX/02-second.pdf')));
   } finally { await fs.rm(root, { recursive: true, force: true }); }
 });
+
+test('a failing lecture blocks bulk release even at an 80 average, while a passing lecture can ship', async t => {
+  const root = await fixture();
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const { checkDocsReviews, collectDocsFiles } = await import('../server/github.js');
+  const reviews = path.join(root, 'quality_reports');
+  await fs.mkdir(reviews);
+  await fs.writeFile(path.join(root, 'Slides/CSX/02-next.tex'), 'source');
+  await fs.writeFile(path.join(root, 'Slides/CSX/02-next.pdf'), '%PDF');
+  const initial = await publishCourse(root, 'CSX', { dryRun: false });
+  assert.ok(initial.review.unscored.includes('02-next'));
+  const score = (stem, n) => fs.writeFile(path.join(reviews, stem + '.md'), 'Overall score: ' + n + '/100');
+  await score('CSX_01-intro_qa', 95);
+  await score('CSX_02-next_critic_round1', 65);
+  await score('CSX2_01-intro_qa', 5);
+  const plan = await publishCourse(root, 'CSX');
+  assert.deepEqual(plan.review.blockers.map(r => r.score), [65]);
+  await assert.rejects(publishCourse(root, 'CSX', { dryRun: false }), /65\/100/);
+  await assert.rejects(generateCourseHub(root, { code: 'CSX' }), /65\/100/);
+  const docs = collectDocsFiles(path.join(root, 'docs'));
+  await assert.rejects(checkDocsReviews(root, docs), /65\/100/);
+  const one = await publishCourse(root, 'CSX', { dryRun: false, lecture: '01-intro' });
+  assert.ok(one.copied.length);
+  assert.deepEqual(one.review.unscored, []);
+  const partial = await generateCourseHub(root, { code: 'CSX', syncFiles: false });
+  assert.ok(partial.generated.includes('docs/slides/CSX/01-intro.pdf'));
+  assert.ok(!partial.generated.includes('docs/slides/CSX/02-next.pdf'));
+  await score('CSX_02-next_critic_round10', 80);
+  await score('CSX_02-next_critic_round2', 70);
+  await checkDocsReviews(root, docs);
+  assert.equal((await publishCourse(root, 'CSX', { dryRun: false })).review.blockers.length, 0);
+  await score('CSX_overall', 42);
+  await assert.rejects(publishCourse(root, 'CSX', { dryRun: false, lecture: '01-intro' }), /42\/100/);
+});

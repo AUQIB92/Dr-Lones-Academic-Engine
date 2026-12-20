@@ -304,7 +304,9 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
       return sendJson(res, 200, await testLlmConnection(repoRoot, { apiKey: body?.apiKey || '' }));
     }
     if (url.pathname === '/api/voice/status' && method === 'GET') {
-      return sendJson(res, 200, { ...voiceStatus(repoRoot), provisioning: provisionRunning(repoRoot), logTail: provisionLogTail(repoRoot) });
+      const status = voiceStatus(repoRoot);
+      const checks = { ...status.checks, ffmpeg: !!findOnPath('ffmpeg'), ffprobe: !!findOnPath('ffprobe') };
+      return sendJson(res, 200, { ...status, checks, provisioning: provisionRunning(repoRoot), logTail: provisionLogTail(repoRoot) });
     }
     if (url.pathname === '/api/voice/provision' && method === 'POST') {
       if (provisionRunning(repoRoot)) throw new HttpError(409, 'Voice provisioning is already running — watch the log below.');

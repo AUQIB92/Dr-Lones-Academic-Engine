@@ -114,7 +114,7 @@ ${CONVENTIONS}`,
     id: 'create-lecture', label: 'Slides', skill: '/create-lecture', mode: 'single',
     buildPrompt: (ctx) => `/create-lecture ${ctx.courseCode}/${ctx.lecture || '<lecture-slug>'}
 
-Create only the Beamer slide deck for this lecture (source of truth in Slides/<CODE>/), compile with XeLaTeX, and report the quality score. Do NOT stop after the outline or pre-flight report — write the complete .tex file, compile it to PDF, verify the PDF exists, then finish.
+Create only the Beamer slide deck for this lecture (source of truth in Slides/<CODE>/), compile with XeLaTeX, and report the quality score. Do NOT stop after the outline or pre-flight report — write the complete .tex file, compile it to PDF, verify the PDF exists, then finish <slug> --no-burn with P2R_WRITE_CAPTIONS=1 and P2R_MUX_CAPTIONS=1.
 ${ctx.courseCode ? `If a lecture plan exists at syllabi/${ctx.courseCode}-plans/${ctx.lecture || '<lecture-slug>'}.md, read it first and follow its outline, smallest-example-first order, misconceptions and citations.` : ''}
 
 ${ctxLines(ctx)}
@@ -175,7 +175,11 @@ ${CONVENTIONS}`,
     id: 'explainer-video', label: 'Explainer Video', skill: '/course-explainer-video', mode: 'single',
     buildPrompt: (ctx) => {
       const o = ctx.options || {};
-      return `/course-explainer-video ${ctx.courseCode}/${ctx.lecture || '<lecture>'}
+      return `/course-explainer-video ${ctx.courseCode}/${ctx.lecture || ''}
+
+Follow .claude/skills/course-explainer-video/SKILL.md. Target duration: ${o.duration || '2-3 min'}. Complete the script and render in the SAME run.
+In ACADENG_LLM_MODE=agent, author Manim scenes yourself. Run voice, align, then python prompt2render.py manim <slug> <file.py> <Class> <section-index> for each aligned section, then finish <slug> --no-burn with P2R_WRITE_CAPTIONS=1 and P2R_MUX_CAPTIONS=1. No build or storyboard API key in agent mode. In harness mode use build <slug> --manim --assets off with the configured provider.
+Deliver Videos/${ctx.courseCode}/${ctx.lecture || '<lecture-id>'}-explainer.mp4 and the matching -explainer-script.md. Verify video, narration and captions before reporting success.
 
 Use the installed Prompt2Render-code video engine. Create a course-grounded narration and animation script from the lecture plan, slides, notes, syllabus and indexed textbooks, then render a narrated and captioned MP4. Save the script/storyboard and verified final video in Videos/${ctx.courseCode}/. Use the locally configured voice profile and the course language. Never include private answer keys in the student video.
 

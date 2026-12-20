@@ -151,7 +151,7 @@ export function JobProgress({ job, title, className }: { job: JobRunner; title?:
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{title || s.label || 'Working…'}</p>
           <p className="mt-0.5 truncate text-[12.5px] text-slate-500 dark:text-slate-400">
-            {s.running ? (s.stage ? `${s.stage}…` : 'Starting…') : done ? 'Done — everything is up to date.' : (s.error || 'Something went wrong')}
+            {s.running ? (s.stage ? `${s.stage}…` : 'Starting…') : done ? 'This task finished.' : (s.error || 'Something went wrong')}
             {s.running && startedRef.current && (
               <span className="ml-2 whitespace-nowrap font-mono text-slate-400 dark:text-slate-500" title="Elapsed time — video renders and builds are multi-stage; the log below shows live progress">
                 · {fmtElapsed(now - startedRef.current)}

@@ -96,6 +96,9 @@ test('prompts: every workflow names its skill and the repo conventions', () => {
   assert.match(buildPrompt('create-lecture', ctx), /\/create-lecture CS502\/08-cpu-scheduling-basics/);
   const video = buildPrompt('explainer-video', { ...ctx, options: { videoTrack: 'Manim', duration: '60-90s micro-explainer' } });
   assert.match(video, /Manim/);
+  assert.match(video, /60-90s micro-explainer/);
+  assert.match(video, /<section-index>/);
+  assert.match(video, /finish <slug> --no-burn/);
   assert.match(video, /SAME run/);
   assert.doesNotMatch(video, /STOP for my approval/);
   assert.match(video, /Videos\/CS502\//);
@@ -113,4 +116,13 @@ test('JobLock: one writer per course, other courses unaffected', () => {
   assert.equal(lock.holder('CS502'), 'job-1');
   lock.release('CS502', 'job-1');
   assert.equal(lock.tryAcquire('CS502', 'job-4'), true);
+});
+
+test('course commands preserve term suffixes and the selected lecture', async () => {
+  const { resolveCommand } = await import('../server/skills.js');
+  for (const code of ['CS502-B', 'CS502_F']) {
+    const spec = await resolveCommand('.', '/course-explainer-video ' + code + '/05-threads');
+    assert.equal(spec.courseCode, code);
+    assert.equal(spec.lecture, '05-threads');
+  }
 });

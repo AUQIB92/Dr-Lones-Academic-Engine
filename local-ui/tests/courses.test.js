@@ -139,10 +139,13 @@ test('deleteCourse moves course files/folders to .studio/trash and leaves other 
   const root = await tmpRepo();
   try {
     await fs.mkdir(path.join(root, '.studio'), { recursive: true });
-    await fs.writeFile(path.join(root, '.studio/license.json'), JSON.stringify({ unlimitedCourses: true }));
     await createCourse(root, { code: 'CS403', title: 'Delete Me' });
-    await createCourse(root, { code: 'CS403-01', title: 'Prefix Collision — Keep Me' });
-    await createCourse(root, { code: 'CS404', title: 'Keep Me' });
+    // Seed existing neighbours directly so this test does not require a paid license.
+    for (const code of ['CS403-01', 'CS404']) {
+      await fs.mkdir(path.join(root, 'Courses', code), { recursive: true });
+      await fs.writeFile(path.join(root, 'Courses', code, 'README.md'), code);
+      await fs.writeFile(path.join(root, 'syllabi', code + '.md'), '# ' + code + ' — Keep Me');
+    }
     const files = [
       'Slides/CS403/01-intro.tex', 'Notes/CS403/01-intro-notes.tex',
       'Assignments/CS403/01-intro-assignment.pdf', 'Labs/CS403/01-lab.pdf',
@@ -244,5 +247,27 @@ test('publishPlan/publishCourse lecture scope copies only that lecture and never
       'docs/notes/CSX/01-intro-notes.pdf',
       'docs/slides/CSX/01-intro.pdf',
     ]);
+  } finally { await fs.rm(root, { recursive: true, force: true }); }
+});
+
+test('explainer script and rendered video belong to the source lecture', () => {
+  for (const suffix of ['-explainer.mp4', '-explainer-script.md']) {
+    assert.equal(lectureKeyFromFilename('08-cpu' + suffix).id, '08-cpu');
+  }
+});
+
+test('video completion rejects stale MP4s, scripts alone and invalid media', async () => {
+  const { videoOutputCheck } = await import('../server/video-output.js');
+  const root = await tmpRepo();
+  try {
+    const dir = path.join(root, 'Videos', 'CS502');
+    await fs.mkdir(dir, { recursive: true });
+    const file = path.join(dir, '01-intro-explainer.mp4');
+    await fs.writeFile(file, 'stale');
+    const check = videoOutputCheck(root, 'CS502', '01-intro');
+    await fs.writeFile(path.join(dir, '01-intro-explainer-script.md'), 'draft');
+    assert.match(check(), /No new/);
+    await fs.writeFile(file, 'incomplete');
+    assert.ok(check());
   } finally { await fs.rm(root, { recursive: true, force: true }); }
 });

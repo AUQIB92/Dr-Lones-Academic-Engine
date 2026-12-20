@@ -1,6 +1,6 @@
 {
   "name": "acadeng-desktop",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "private": true,
   "description": "Desktop shell (Electron) for AcadEng \u2014 The Intelligence Behind Great Teaching. A local-first academic studio for instructors. No Docker, no terminal: double-click and teach.",
   "author": {
@@ -18,7 +18,9 @@
     "pack:mac:arm64": "node scripts/prepare-resources.mjs --target darwin-arm64 && electron-builder --mac dmg --arm64 --publish never",
     "pack:mac:x64": "node scripts/prepare-resources.mjs --target darwin-x64 && electron-builder --mac dmg --x64 --publish never",
     "pack:win": "node scripts/prepare-resources.mjs --target win32-x64 && electron-builder --win nsis --x64 --publish never",
-    "pack:linux": "npm run prepare && electron-builder --linux AppImage deb --publish never",
+    "pack:linux": "npm run pack:linux:x64",
+    "pack:linux:x64": "node scripts/prepare-resources.mjs --target linux-x64 && electron-builder --linux AppImage deb --x64 --publish never",
+    "pack:linux:arm64": "node scripts/prepare-resources.mjs --target linux-arm64 && electron-builder --linux AppImage deb --arm64 --publish never",
     "pack:dir": "npm run prepare && electron-builder --dir"
   },
   "devDependencies": {
@@ -72,6 +74,7 @@
       }
     ],
     "asar": true,
+    "toolsets": { "appimage": "1.0.3" },
     "mac": {
       "category": "public.app-category.education",
       "target": [
@@ -82,6 +85,7 @@
       "hardenedRuntime": false
     },
     "dmg": {
+      "artifactName": "${productName}-${version}-${arch}.${ext}",
       "title": "AcadEng",
       "contents": [
         {

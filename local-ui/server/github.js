@@ -1,3 +1,4 @@
+import { scanQuality, assertReleaseReady } from './quality.js';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -290,11 +291,25 @@ async function remoteFileHasMarker(token, owner, repo, branch, relPath, marker) 
   } catch { return false; }
 }
 
+// Direct uploads can bypass the hub builder and include previously copied files.
+export async function checkDocsReviews(repoRoot, files) {
+  const codes = new Set();
+  for (const file of files) {
+    const match = file.path.match(/^(?:slides|notes|assignments|competitive-exam|labs|videos)\/([a-z0-9][a-z0-9_-]{1,11})\//i);
+    if (match) codes.add(match[1].toUpperCase());
+  }
+  for (const code of codes) {
+    const quality = await scanQuality(repoRoot, code);
+    assertReleaseReady(code, { blockers: quality.belowGate });
+  }
+}
+
 export async function publishGitHubPages(repoRoot, opts = {}) {
   const cfg = loadConfig(repoRoot);
   if (!cfg?.token) throw new HttpError(400, 'GitHub is not connected yet — connect a repository in Settings → GitHub Pages.');
   const docsRoot = path.join(repoRoot, 'docs');
   const files = collectDocsFiles(docsRoot);
+  await checkDocsReviews(repoRoot, files);
   if (!files.length) throw new HttpError(400, 'docs/ is empty — build the course hub first (“Build hub & publish”) or publish student files in Studio → Publish.');
 
   const { owner, repo, token } = cfg;

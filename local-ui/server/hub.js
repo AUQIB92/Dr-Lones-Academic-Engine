@@ -2,8 +2,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  listCourses, getCourseDetail, getLectureSchedule, publishCourse, publishedCourseFiles, assertCourseCode, ensureCourseFolder,
+  lectureKeyFromFilename, listCourses, getCourseDetail, getLectureSchedule, publishCourse, publishedCourseFiles, assertCourseCode, ensureCourseFolder,
 } from './courses.js';
+import { releaseReview, scanQuality } from './quality.js';
 import { getProfile } from './profile.js';
 import { HttpError } from './security.js';
 import { MATERIAL_TYPE_BY_KIND, courseMaterialFilename, syllabusFilename, safeFileToken } from './naming.js';
@@ -950,7 +951,14 @@ export async function generateCourseHub(repoRoot, { code, syncFiles = true } = {
       copied = pub.copied || [];
     } else {
       // Lecture-wise / partial publish: build the hub page from files already in docs/.
-      copied = await publishedCourseFiles(repoRoot, ccode);
+      const existing = await publishedCourseFiles(repoRoot, ccode);
+      const quality = await scanQuality(repoRoot, ccode);
+      const { lectures } = await getCourseDetail(repoRoot, ccode);
+      copied = existing.filter(item => {
+        const key = lectureKeyFromFilename(path.basename(item.dest));
+        const selected = lectures.find(l => l.id === key?.id);
+        return !releaseReview(quality, lectures, selected).blockers.length;
+      });
     }
     const html = await buildCoursePage(repoRoot, ccode, copied, hasProfile ? profile : null);
     const slug = ccode.toLowerCase();

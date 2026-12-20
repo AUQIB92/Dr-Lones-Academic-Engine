@@ -13,7 +13,7 @@ type VoiceStatus = {
     engine: boolean; python: boolean; pythonVersion: string | null;
     deps: { kokoroOnnx: boolean; manim: boolean; edgeTts: boolean; chatterbox: boolean } | null;
     kokoroInt8: number; kokoroFull: number; kokoroVoices: number; asrBase: number;
-    ffmpeg: boolean; geminiKeySet: boolean;
+    ffmpeg: boolean; ffprobe: boolean; geminiKeySet: boolean;
   };
   provisioning?: boolean;
   logTail?: string;
@@ -22,7 +22,7 @@ type VoiceStatus = {
 
 const LLM_MODES: { id: string; label: string; badge: string; desc: string }[] = [
   { id: 'agent', label: 'Subscription agent', badge: 'No API key', desc: 'Your connected Claude Code / Codex / OpenCode runner authors the script and scenes itself (via its subscription). The engine only renders. Best if you already pay for a runner.' },
-  { id: 'gemini', label: 'Gemini API', badge: 'Paid · default', desc: 'Google Gemini does storyboard + critics for unattended builds. Uses the same key as Gemini TTS above.' },
+  { id: 'gemini', label: 'Gemini API', badge: 'Paid', desc: 'Google Gemini does storyboard + critics for unattended builds. Uses the same key as Gemini TTS above.' },
   { id: 'claude', label: 'Anthropic Claude API', badge: 'Paid', desc: 'Claude models for storyboard/critics via the official API.' },
   { id: 'deepseek', label: 'DeepSeek API', badge: 'Paid · cheap', desc: 'DeepSeek Flash — low cost per render, multimodal critics included.' },
   { id: 'local', label: 'Local LLM (Ollama etc.)', badge: 'Free · offline', desc: 'Any OpenAI-compatible local server. Quality depends on the model — a small model may fail scene critics; agent mode is usually better.' },
@@ -57,7 +57,7 @@ function StatusRow({ ok, label, detail }: { ok: boolean; label: string; detail?:
         ? <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
         : <CircleAlert className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />}
       <span className="font-medium text-slate-700 dark:text-slate-200">{label}</span>
-      {detail && <span className="truncate text-slate-400 dark:text-slate-500">{detail}</span>}
+      {detail && <span title={detail} className="min-w-0 break-all text-slate-600 dark:text-slate-300">{detail}</span>}
     </div>
   );
 }
@@ -77,11 +77,8 @@ export default function VoiceSettings({ onToast }: { onToast: (msg: string, err?
 
   const load = useCallback(async () => {
     try {
-      const [s, st] = await Promise.all([
-        api<{ settings: VoiceSettingsData }>('/api/voice-settings'),
-        api<VoiceStatus>('/api/voice/status'),
-      ]);
-      setSettings(s.settings);
+      const st = await api<VoiceStatus>('/api/voice/status');
+      setSettings(st.settings);
       setStatus(st);
       setProvisioning(Boolean(st.provisioning));
       setLogTail(st.logTail || '');
@@ -125,7 +122,7 @@ export default function VoiceSettings({ onToast }: { onToast: (msg: string, err?
       await api('/api/voice/provision', { method: 'POST', body: '{}' });
       setProvisioning(true);
       setLogTail('');
-      onToast('Provisioning started — Python environment, voice models and ASR download once (~5–10 min), then everything works offline.');
+      onToast('Provisioning started — Python environment, voice models and ASR download once (~5–10 min), online voices and connected AI services still need internet access.');
     } catch (e) {
       onToast(e instanceof Error ? e.message : 'Could not start provisioning', true);
     }
@@ -154,7 +151,7 @@ export default function VoiceSettings({ onToast }: { onToast: (msg: string, err?
     try {
       await api('/api/voice-settings', { method: 'PUT', body: JSON.stringify({ geminiApiKey: geminiKey.trim() }) });
       setGeminiKey('');
-      onToast('Gemini API key saved to the video engine (.env) — it never leaves this machine.');
+      onToast('Gemini API key saved to the video engine (.env) for provider requests.');
       void load();
     } catch (e) {
       onToast(`Could not save the key: ${e instanceof Error ? e.message : e}`, true);
@@ -166,7 +163,7 @@ export default function VoiceSettings({ onToast }: { onToast: (msg: string, err?
     try {
       await api('/api/voice-settings', { method: 'PUT', body: JSON.stringify({ llmApiKey: llmKey.trim() }) });
       setLlmKey('');
-      onToast('API key saved to the video engine (.env) — it never leaves this machine or appears in logs.');
+      onToast('API key saved to the video engine (.env) for provider requests.');
       void load();
     } catch (e) {
       onToast(`Could not save the key: ${e instanceof Error ? e.message : e}`, true);
@@ -189,10 +186,26 @@ export default function VoiceSettings({ onToast }: { onToast: (msg: string, err?
   const checks = status?.checks;
   const llmMode = settings.llmMode || 'agent';
   const llmKeySaved = llmMode === 'gemini' ? status?.llm?.keys?.gemini : llmMode === 'claude' ? status?.llm?.keys?.claude : llmMode === 'deepseek' ? status?.llm?.keys?.deepseek : false;
-  const kokoroReady = Boolean(checks && (checks.kokoroInt8 > 0 || checks.kokoroFull > 0) && checks.kokoroVoices > 0);
+  const weights = settings.weights === 'full' ? checks?.kokoroFull : checks?.kokoroInt8;
+  const kokoroReady = Boolean(checks?.deps?.kokoroOnnx && weights && checks.kokoroVoices);
+  const missing = checks ? [
+    !checks.engine && 'video engine', !checks.python && 'Python', !checks.deps?.manim && 'Manim',
+    !checks.ffmpeg && 'FFmpeg', !checks.ffprobe && 'FFprobe',
+    settings.backend === 'kokoro' && !kokoroReady && 'Kokoro voice files',
+    settings.backend === 'edge' && !checks.deps?.edgeTts && 'Edge speech library',
+    settings.backend === 'gemini' && !checks.geminiKeySet && 'Gemini voice key',
+    ['claude','gemini','deepseek'].includes(llmMode) && !llmKeySaved && 'AI provider key',
+  ].filter(Boolean) : [];
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-teal-50 p-4 text-sm text-teal-950 dark:bg-teal-950 dark:text-teal-50">
+        <div role="status" className="min-w-0 flex-1">
+          <strong>{provisioning ? 'Setting up your renderer…' : !checks ? 'Checking video setup…' : missing.length ? 'Video setup needs attention' : 'Core rendering tools detected'}</strong>
+          <p className="mt-1">{missing.length ? 'Missing ' + missing.join(', ') + '.' : 'Choose a voice and review the engine checks before building your first video.'}</p>
+        </div>
+        <button className={btnGhost} onClick={() => document.getElementById('engine-checks')?.scrollIntoView({block:'start'})}>Review setup</button>
+      </div>
       <Card className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -246,14 +259,15 @@ export default function VoiceSettings({ onToast }: { onToast: (msg: string, err?
           <label className="block">
             <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Narration language</span>
             <select aria-label="Narration language" className={fieldCls} value={settings.lang} onChange={(e) => void save({ lang: e.target.value })}>
-              {LANGS.map((l) => <option key={l} value={l}>{l}</option>)}
+              {LANGS.map((l) => <option key={l} value={l}>{l === 'hi-en' ? 'Hindi + English' : new Intl.DisplayNames(['en'], {type:'language'}).of(l)}</option>)}
             </select>
           </label>
           <label className="block">
             <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Speed · {settings.speed.toFixed(2)}×</span>
             <input aria-label="Narration speed" type="range" min={0.8} max={1.5} step={0.05} value={settings.speed}
               onChange={(e) => setSettings((p) => ({ ...p, speed: Number(e.target.value) }))}
-              onMouseUp={(e) => void save({ speed: Number((e.target as HTMLInputElement).value) })}
+              onPointerUp={(e) => void save({ speed: Number(e.currentTarget.value) })}
+              onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) void save({ speed: Number(e.currentTarget.value) }); }}
               className="mt-2.5 w-full accent-teal-700 dark:accent-teal-400" />
           </label>
         </div>
@@ -370,10 +384,10 @@ export default function VoiceSettings({ onToast }: { onToast: (msg: string, err?
       <Card className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-[15px] font-bold text-slate-900 dark:text-white">Engine &amp; models</h3>
+            <h3 id="engine-checks" className="scroll-mt-24 text-[15px] font-bold text-slate-900 dark:text-white">Engine &amp; models</h3>
             <p className="mt-1 max-w-2xl text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-300">
               One-time provisioning: Python environment with the Prompt2Render engine, Kokoro weights and the caption-alignment ASR model.
-              After that, explainer rendering is fully offline (except Edge/Gemini backends).
+              Kokoro narration runs locally. Online voices and hosted AI services require internet access.
             </p>
           </div>
           <div className="flex gap-2">
@@ -389,9 +403,10 @@ export default function VoiceSettings({ onToast }: { onToast: (msg: string, err?
           <StatusRow ok={Boolean(checks?.python)} label="Python environment" detail={checks?.pythonVersion ? `Python ${checks.pythonVersion}` : 'run Provision'} />
           <StatusRow ok={Boolean(checks?.deps?.kokoroOnnx)} label="Kokoro voice library" detail={checks?.deps && !checks.deps.kokoroOnnx ? 'not installed' : undefined} />
           <StatusRow ok={Boolean(checks?.deps?.manim)} label="Manim renderer" detail={checks?.deps && !checks.deps.manim ? 'not installed' : undefined} />
-          <StatusRow ok={kokoroReady} label="Kokoro weights" detail={checks ? `${fmtBytes(checks.kokoroInt8 || checks.kokoroFull)} model · ${fmtBytes(checks.kokoroVoices)} voices` : undefined} />
+          <StatusRow ok={kokoroReady} label="Kokoro weights" detail={checks ? `${fmtBytes(weights || 0)} model · ${fmtBytes(checks.kokoroVoices)} voices` : undefined} />
           <StatusRow ok={Boolean(checks && checks.asrBase > 0)} label="Caption ASR (base.en)" detail={checks ? fmtBytes(checks.asrBase) : undefined} />
-          <StatusRow ok={Boolean(checks?.ffmpeg)} label="FFmpeg" detail={checks && !checks.ffmpeg ? 'install ffmpeg (brew install ffmpeg / winget)' : undefined} />
+          <StatusRow ok={Boolean(checks?.ffmpeg)} label="FFmpeg" detail={checks && !checks.ffmpeg ? 'install FFmpeg and restart AcadEng' : undefined} />
+          <StatusRow ok={Boolean(checks?.ffprobe)} label="FFprobe" detail={checks && !checks.ffprobe ? 'required to verify the finished MP4' : undefined} />
           <StatusRow ok={settings.backend !== 'gemini' || Boolean(checks?.geminiKeySet)} label="Gemini API key" detail={settings.backend === 'gemini' ? (checks?.geminiKeySet ? 'saved in engine .env' : 'add above') : 'n/a'} />
         </div>
         {(provisioning || logTail) && (

@@ -12,14 +12,29 @@ export const BINARIES = [
   { id: 'claude', label: 'Claude Code', versionArgs: ['--version'], remediation: 'Install Claude Code and sign in locally: https://claude.ai/download' },
   { id: 'codex', label: 'OpenAI Codex CLI', versionArgs: ['--version'], remediation: 'Install Codex CLI: npm i -g @openai/codex (then run `codex login`)' },
   { id: 'opencode', label: 'OpenCode', versionArgs: ['--version'], remediation: 'Install OpenCode: https://opencode.ai/download' },
-  { id: 'xelatex', label: 'XeLaTeX', versionArgs: ['--version'], remediation: 'Install TeX Live (macOS: `brew install --cask mactex`) — needed for the compile step.' },
+  { id: 'xelatex', label: 'XeLaTeX', versionArgs: ['--version'] },
   { id: 'latexmk', label: 'latexmk', versionArgs: ['--version'], remediation: 'Ships with TeX Live; reinstall TeX Live if missing.' },
   { id: 'python3', label: 'Python 3', versionArgs: ['--version'], remediation: 'Install Python 3.10+: https://www.python.org/downloads/' },
   { id: 'manim', label: 'Manim', versionArgs: ['--version'], remediation: 'Optional — only for Manim explainer videos. Use Doctor → Manim → Install (creates the app-managed .venv and installs Manim there), or manually: python3 -m pip install manim' },
   { id: 'blender', label: 'Blender', versionArgs: ['--version'], remediation: 'Optional — only for Blender explainer videos: https://www.blender.org/download/' },
-  { id: 'ffmpeg', label: 'FFmpeg', versionArgs: ['--version'], remediation: 'Optional but recommended for video rendering: brew install ffmpeg' },
+  { id: 'ffmpeg', label: 'FFmpeg', versionArgs: ['--version'] },
   { id: 'git', label: 'Git', versionArgs: ['--version'], remediation: 'Install Git: https://git-scm.com/downloads' },
 ];
+
+function remediationFor(spec) {
+  if (spec.remediation) return spec.remediation;
+  if (spec.id === 'xelatex') {
+    if (process.platform === 'win32') return 'Install MiKTeX from miktex.org/download (or use Install in this window) — needed to compile PDFs.';
+    if (process.platform === 'darwin') return 'Install MacTeX from tug.org/mactex or use Install in this window — needed to compile PDFs.';
+    return 'Install TeX Live with your Linux package manager — needed to compile PDFs.';
+  }
+  if (spec.id === 'ffmpeg') {
+    if (process.platform === 'win32') return 'Install FFmpeg from ffmpeg.org/download.html or use Install in this window.';
+    if (process.platform === 'darwin') return 'Install FFmpeg with Homebrew (`brew install ffmpeg`) or use Install in this window.';
+    return 'Install FFmpeg with your Linux package manager or use Install in this window.';
+  }
+  return 'Install this tool for your operating system, then re-check.';
+}
 
 /**
  * Probe one executable. Strict: installed only when the process exits 0
@@ -146,7 +161,7 @@ async function checkBinary(spec) {
   if (!file) {
     const remediation = IN_CONTAINER && CLI_IDS.has(spec.id)
       ? `${spec.label} runs on your workstation, not inside this container. Stop the containers and run \`npm start\` in local-ui/ for local ${spec.label} generation — or connect provider API keys in AI Connections (those work here).`
-      : spec.remediation;
+      : remediationFor(spec);
     return { id: spec.id, label: spec.label, installed: false, version: null, remediation };
   }
   const r = await probeResolved(file, spec.versionArgs);
@@ -174,5 +189,5 @@ export async function getDoctor(repoRoot) {
   repo.healthy = Object.values(dirs).every(Boolean) && repo.validateSetupScript;
   if (!repo.healthy) repo.remediation = 'Run ./scripts/validate-setup.sh from the repository root and follow its output.';
 
-  return { binaries, repo, checkedAt: new Date().toISOString() };
+  return { platform: process.platform, binaries, repo, checkedAt: new Date().toISOString() };
 }

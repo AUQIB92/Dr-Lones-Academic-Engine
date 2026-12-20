@@ -101,8 +101,8 @@ export function DoctorDialog({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <Shell open={open} onClose={onClose} title="System & toolchain doctor" wide>
       <p className="mb-4 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-        Checked on this machine only — no cloud account involved. Install what is missing right here with your OS package manager
-        (Homebrew / npm / winget); optional tools (Manim, Blender, FFmpeg) are only needed for video tracks.
+        Checked on this machine only — no cloud account involved. Install what is missing here using
+        {data?.platform === 'win32' ? ' Windows installers / winget' : data?.platform === 'darwin' ? ' macOS installers / Homebrew' : ' your Linux package manager'}; optional tools (Manim, Blender, FFmpeg) are only needed for video tracks.
       </p>
       {err && <p className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">{err}</p>}
       {data ? (

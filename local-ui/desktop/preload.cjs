@@ -31,4 +31,6 @@ contextBridge.exposeInMainWorld('academicDesktop', {
 });
 
 // Lets the web UI style itself for a desktop titlebar (traffic-light inset).
-document.documentElement.classList.add('is-desktop');
+window.addEventListener('DOMContentLoaded', () => {
+  document.documentElement.classList.add('is-desktop', 'platform-' + process.platform);
+}, { once: true });

@@ -40,7 +40,6 @@ export function Previewer({
 
   const [active, setActive] = useState<ArtifactBtn | null>(null);
   const [source, setSource] = useState('');
-  const [sourcePath, setSourcePath] = useState('');
   const [busy, setBusy] = useState('');
 
   // Reset the selected artifact when the lecture changes OR when its artifact
@@ -48,7 +47,6 @@ export function Previewer({
   useEffect(() => {
     setActive(buttons[0] || null);
     setSource('');
-    setSourcePath('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lecture?.id, btnKey]);
 
@@ -57,16 +55,18 @@ export function Previewer({
     ? active
     : buttons[0] || null;
 
-  const show = async (b: ArtifactBtn) => {
-    setActive(b);
-    if (b.kind === 'source') {
-      setSource('Loading source…'); setSourcePath(b.rel);
-      try {
-        const data = await api<{ text: string }>(`/api/file?path=${encodeURIComponent(b.rel)}`);
-        setSource(data.text);
-      } catch (e) { setSource(e instanceof Error ? e.message : 'failed to load'); }
-    } else { setSourcePath(''); }
-  };
+  const show = (b: ArtifactBtn) => setActive(b);
+  const sourceRel = current?.kind === 'source' ? current.rel : '';
+  useEffect(() => {
+    if (!sourceRel) return;
+    let live = true;
+    setSource('Loading source…');
+    api<{text:string}>(`/api/file?path=${encodeURIComponent(sourceRel)}`)
+      .then(data => { if (live) setSource(data.text); })
+      .catch(e => { if (live) setSource(e instanceof Error ? e.message : 'Could not load source'); });
+    return () => { live = false; };
+  }, [sourceRel]);
+  const sourcePath = /\.tex$/i.test(sourceRel) ? sourceRel : '';
 
   const compile = async () => {
     if (!sourcePath) return;
@@ -92,11 +92,11 @@ export function Previewer({
   const rawUrl = (rel: string) => `/api/file?type=raw&path=${encodeURIComponent(rel)}`;
 
   return (
-    <Card className="xl:sticky xl:top-[76px] !p-4">
+    <Card className="!p-4">
       <div className="mb-4 flex items-center gap-3">
         <IconTile tone="ink" className="h-9 w-9 rounded-[10px]"><PanelRight className="h-4 w-4" /></IconTile>
         <div className="min-w-0">
-          <h2 className="font-serif text-[1.04rem] font-semibold leading-tight tracking-[-0.015em] text-slate-900 dark:text-white">Artifact preview</h2>
+          <h2 className="font-serif text-[1.04rem] font-semibold leading-tight tracking-[-0.015em] text-slate-900 dark:text-white">Teaching materials</h2>
           <p className="truncate text-[11.5px] text-slate-600 dark:text-slate-400">PDFs, video &amp; source — keys badged private</p>
         </div>
       </div>
@@ -160,7 +160,7 @@ export function Previewer({
       )}
 
       <div className="overflow-hidden rounded-[14px] bg-white ring-1 ring-stone-900/[0.08] shadow-[inset_0_1px_3px_rgba(15,23,42,0.04)] dark:bg-slate-950 dark:ring-white/10">
-        {current?.kind === 'pdf' && <iframe key={rawUrl(current.rel)} title={current.rel} src={rawUrl(current.rel)} className="h-[460px] w-full bg-white" />}
+        {current?.kind === 'pdf' && <iframe key={rawUrl(current.rel)} title={current.rel} src={rawUrl(current.rel)} className="h-[60vh] w-full bg-white" />}
         {current?.kind === 'video' && (
           <div className="bg-black">
             <video key={rawUrl(current.rel)} controls className="max-h-[460px] w-full" src={rawUrl(current.rel)} />
@@ -175,7 +175,7 @@ export function Previewer({
         <p className="mt-2 truncate rounded-[10px] bg-white/65 px-2.5 py-1.5 font-mono text-[10.5px] text-slate-600 dark:text-slate-400 ring-1 ring-stone-900/[0.07] dark:bg-white/[0.03] dark:ring-white/10" title={current.rel}>{current.rel}</p>
       )}
 
-      <details className="group mt-3 rounded-[14px] bg-white/60 ring-1 ring-inset ring-stone-900/[0.075] dark:bg-white/[0.03] dark:ring-white/10">
+      {sourcePath && <details className="group mt-3 rounded-[14px] bg-white/60 ring-1 ring-inset ring-stone-900/[0.075] dark:bg-white/[0.03] dark:ring-white/10">
         <summary className="flex cursor-pointer items-center gap-2 px-3.5 py-2.5 text-[12.5px] font-semibold text-slate-600 dark:text-slate-300">
           <FileCode2 className="h-4 w-4 text-slate-600 dark:text-slate-400" /> Inspector — source tools
         </summary>
@@ -184,11 +184,11 @@ export function Previewer({
             <Hammer className="h-3.5 w-3.5" /> Recompile XeLaTeX
           </button>
           <button type="button" disabled={!sourcePath} onClick={rescore} className={cn(btnGhost, 'px-3 py-1.5 text-xs')}>
-            <Gauge className="h-3.5 w-3.5" /> Run quality_score.py
+            <Gauge className="h-3.5 w-3.5" /> Check quality
           </button>
           {busy && <span className="self-center text-xs text-slate-600 dark:text-slate-400">{busy}</span>}
         </div>
-      </details>
+      </details>}
     </Card>
   );
 }

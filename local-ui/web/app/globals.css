@@ -92,19 +92,19 @@
   h1, h2, h3, h4 { font-kerning: normal; }
 
   /* Desktop shell (hiddenInset titlebar on macOS): clear the traffic lights. */
-  .is-desktop .ae-titlebar-inner { padding-left: 6.5rem !important; }
+  .platform-darwin .ae-titlebar-inner { padding-left: 6.5rem !important; }
 
   /* macOS craft: vibrant translucent window (under-window material behind these
      translucent surfaces), draggable titlebar, frosted sidebar. */
   html.is-desktop body { background-color: rgb(246 245 241 / 0.86); }
   html.dark.is-desktop body { background-color: rgb(6 33 43 / 0.9); }
-  .is-desktop header {
+  .platform-darwin header {
     -webkit-app-region: drag;
     background-color: rgb(252 251 248 / 0.68) !important;
     -webkit-backdrop-filter: blur(30px) saturate(1.8);
     backdrop-filter: blur(30px) saturate(1.8);
   }
-  html.dark .is-desktop header { background-color: rgb(8 42 53 / 0.66) !important; }
+  html.dark.is-desktop header { background-color: rgb(8 42 53 / 0.66) !important; }
   .is-desktop header button,
   .is-desktop header a,
   .is-desktop header input,
@@ -117,7 +117,7 @@
     -webkit-backdrop-filter: blur(30px) saturate(1.7);
     backdrop-filter: blur(30px) saturate(1.7);
   }
-  html.dark .is-desktop .ae-sidebar { background-color: rgb(8 42 53 / 0.58); }
+  html.dark.is-desktop .ae-sidebar { background-color: rgb(8 42 53 / 0.58); }
 
   * { scrollbar-width: thin; scrollbar-color: rgb(133 139 150 / 0.36) transparent; }
   *::-webkit-scrollbar { width: 8px; height: 8px; }

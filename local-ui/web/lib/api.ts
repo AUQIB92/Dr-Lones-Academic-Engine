@@ -20,7 +20,7 @@ export const desktopBridge = (): AcademicDesktop | undefined =>
 
 export interface CourseSummary { code: string; title: string; hasSyllabus: boolean; hasSources: boolean }
 export interface LocalLicenseInfo {
-  freeCourses: number; extraCourses: number; unlimitedCourses: boolean; discountCode: string;
+  freeCourses: number; extraCourses: number; unlimitedCourses: boolean; discountCode: string; discountCodeApplied: boolean;
   limit: number | null; count: number; remaining: number | null; canCreateCourse: boolean; updatedAt?: string | null;
 }
 export interface Lecture {
@@ -41,11 +41,11 @@ export interface QualityReport { file: string; path: string; score: number | nul
 export interface QualityData {
   courseCode: string; lecture: string | null; overall: number | null; pass: boolean | null; gate: number;
   dimensions: Record<string, { score: number; file: string; pass: boolean }>;
-  belowGate: QualityReport[]; reports: QualityReport[];
+  belowGate: QualityReport[]; currentReports: QualityReport[]; reports: QualityReport[];
 }
 export interface Workflow { id: string; label: string; skill: string; mode: string }
 export interface RunnerInfo { id: string; label: string; binary: string; installed: boolean; version?: string | null; remediation?: string | null }
-export interface PublishPlan { code: string; lecture?: { id: string; number: string; title: string } | null; planned: { src: string; dest: string }[]; privateFiles: { path: string; reason: string }[]; copied?: { src: string; dest: string }[] }
+export interface PublishPlan { review: { blockers: QualityReport[]; unscored: string[] }; code: string; lecture?: { id: string; number: string; title: string } | null; planned: { src: string; dest: string }[]; privateFiles: { path: string; reason: string }[]; copied?: { src: string; dest: string }[] }
 export interface Citation { kind: string; citation: string; source: string; line: number }
 export interface SkillInfo { name: string; description: string; argumentHint: string; workflow: string }
 export interface UsageTokens {
@@ -140,6 +140,7 @@ export interface GithubPublishResult {
 }
 export interface ToolPlanResponse { platform: string; tools: ToolInstallPlan[] }
 export interface DoctorData {
+  platform?: string;
   binaries: DoctorBinary[];
   repo: { root: string; isGitRepo: boolean; validateSetupScript: boolean; preCommitHook: boolean; qualityScoreScript: boolean; directories: Record<string, boolean>; healthy: boolean; remediation?: string };
 }

@@ -89,7 +89,7 @@ export async function resolveCommand(repoRoot, command, fallbackCourseCode = '')
   const first = rest[0] || '';
   let courseCode = fallbackCourseCode || '';
   let target = '';
-  const codeMatch = first.match(/^([A-Za-z0-9]{2,12})\/(.+)$/);
+  const codeMatch = first.match(/^([A-Za-z0-9][A-Za-z0-9_-]{1,11})\/(.+)$/);
   if (codeMatch) { courseCode = codeMatch[1].toUpperCase(); target = codeMatch[2]; }
   else if (first && /^[A-Za-z0-9]{2,12}$/.test(first) && /^[A-Za-z]+[0-9]+$/.test(first)) { courseCode = first.toUpperCase(); }
 
@@ -119,7 +119,7 @@ export async function resolveCommand(repoRoot, command, fallbackCourseCode = '')
     case 'explainer-video':
       return {
         workflow, courseCode, lecture: target || undefined, topic: undefined,
-        options: { videoTrack: flags.track || 'Hybrid', duration: flags.duration || '60-90s micro-explainer' },
+        options: { videoTrack: 'Manim', duration: flags.duration || '60-90s micro-explainer' },
       };
     case 'syllabus':
       return {

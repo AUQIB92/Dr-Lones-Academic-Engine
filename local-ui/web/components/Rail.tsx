@@ -65,9 +65,9 @@ export function Rail({
             {!courseCode && courses.length > 0 && <option value="">New course — fresh draft</option>}
             {courses.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.title}</option>)}
           </select>
-          <div className="mt-2 flex items-center justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             {!courseCode
-              ? <span className="text-[11.5px] text-slate-600 dark:text-slate-400">Fresh folder &amp; pipeline</span>
+              ? <span className="text-[11.5px] text-slate-600 dark:text-slate-400">New course workspace</span>
               : qualityOverall === null
               ? <span className="text-[11.5px] text-slate-600 dark:text-slate-400">Quality not scored yet</span>
               : (
@@ -77,17 +77,17 @@ export function Rail({
                   <Tag tone={qualityOverall >= 80 ? 'ok' : 'warn'}>{qualityOverall >= 80 ? '≥80 PASS' : 'below gate'}</Tag>
                 </span>
               )}
-            <div className="flex max-w-[172px] flex-wrap items-center justify-end gap-1">
+            <div className="grid w-full grid-cols-2 gap-1.5">
               <button type="button" onClick={() => onDeleteCourse(courseCode)} disabled={!courseCode}
                 aria-label="Delete active course" title={courseCode ? `Delete active course ${courseCode}` : 'No active course to delete'}
-                className="grid h-8 w-8 place-items-center rounded-[10px] text-slate-600 dark:text-slate-400 ring-1 ring-inset ring-stone-900/10 transition hover:bg-red-50 hover:text-red-600 hover:ring-red-600/20 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:hover:ring-stone-900/10 dark:ring-white/10 dark:hover:bg-red-950/40 dark:hover:text-red-300">
-                <Trash2 className="h-3.5 w-3.5" />
+                className="order-last col-span-2 flex h-8 items-center justify-center gap-1 text-xs rounded-[10px] text-slate-600 dark:text-slate-400 ring-1 ring-inset ring-stone-900/10 transition hover:bg-red-50 hover:text-red-600 hover:ring-red-600/20 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:hover:ring-stone-900/10 dark:ring-white/10 dark:hover:bg-red-950/40 dark:hover:text-red-300">
+                <Trash2 className="h-3.5 w-3.5" /> Delete
               </button>
               {courseCode && (
                 <a href={`/api/courses/${encodeURIComponent(courseCode)}/backup`} download={`${courseCode}-backup.zip`}
                   aria-label="Download course backup (.zip)" title={`Download ${courseCode} backup (.zip) — sources, PDFs & plans (textbook PDFs excluded)`}
-                  className="grid h-8 w-8 place-items-center rounded-[10px] text-slate-400 ring-1 ring-inset ring-stone-900/10 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-300 dark:ring-white/10 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300">
-                  <Archive className="h-3.5 w-3.5" />
+                  className="order-last flex h-8 items-center justify-center gap-1 text-xs rounded-[10px] text-slate-600 ring-1 ring-inset ring-stone-900/10 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-300 dark:ring-white/10 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300">
+                  <Archive className="h-3.5 w-3.5" /> Backup
                 </a>
               )}
               <button type="button" onClick={onCloneCourse} disabled={!courseCode}
@@ -108,30 +108,16 @@ export function Rail({
           {license && (
             <div className={cn(
               'mt-2 flex items-start gap-1.5 rounded-[10px] px-2.5 py-2 text-[11px] leading-[1.45] ring-1 ring-inset',
-              license.unlimitedCourses
-                ? 'bg-emerald-50/80 text-emerald-800 ring-emerald-600/15 dark:bg-emerald-500/[0.07] dark:text-emerald-200 dark:ring-emerald-400/15'
-                : license.canCreateCourse
-                  ? 'bg-amber-50/70 text-amber-900 ring-amber-600/15 dark:bg-amber-500/[0.06] dark:text-amber-200 dark:ring-amber-400/15'
-                  : 'bg-rose-50/75 text-rose-800 ring-rose-600/15 dark:bg-rose-500/[0.07] dark:text-rose-200 dark:ring-rose-400/15',
+              'bg-slate-50 text-slate-600 ring-slate-900/10 dark:bg-white/5 dark:text-slate-300 dark:ring-white/10',
             )}>
               <span className="mt-[3px] h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" aria-hidden />
-              {license.unlimitedCourses ? (
-                <span><strong>Unlimited courses unlocked</strong>{license.discountCode ? ` · ${license.discountCode}` : ''}</span>
-              ) : (
-                <span>
-                  <strong>Free plan · {license.count}/{license.limit ?? license.freeCourses} course{license.limit === 1 ? '' : 's'}</strong>
-                  {' · '}
-                  {license.canCreateCourse
-                    ? '1 active course included.'
-                    : 'Delete the active course or unlock more in Settings → Workspace & Billing.'}
-                </span>
-              )}
+              <span>{license.unlimitedCourses ? 'Unlimited courses' : `Active courses · ${license.count} of ${license.limit ?? license.freeCourses}`}</span>
             </div>
           )}
         </div>
       </RailSection>
 
-      <RailSection title="Source material" sub="Textbooks stay on this machine — never uploaded.">
+      {courseCode && detail && <RailSection title="Source material" sub="Files are copied to this course. AI tools may use them when you generate materials.">
         <div
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
           onDragLeave={() => setDrag(false)}
@@ -146,7 +132,7 @@ export function Rail({
           <span className="mx-auto mb-1.5 grid h-9 w-9 place-items-center rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20">
             <FolderUp className="h-4 w-4" />
           </span>
-          <span className="block font-semibold text-slate-600 dark:text-slate-300">Drop textbook PDFs here</span>
+          <span className="block font-semibold text-slate-600 dark:text-slate-300">Drop {subdir === 'books' ? 'textbooks' : subdir === 'slides' ? 'reference slides' : 'papers'} here</span>
           <span className="mt-0.5 block text-[11.5px] text-slate-600 dark:text-slate-400">
             or{' '}
             <button type="button" onClick={() => inputRef.current?.click()} className="font-semibold text-amber-700 underline-offset-2 hover:underline dark:text-amber-400">choose files</button>
@@ -179,7 +165,7 @@ export function Rail({
             <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">Builds a chapter → page map so lectures cite exact pages.</p>
           </div>
         )}
-      </RailSection>
+      </RailSection>}
     </div>
   );
 }

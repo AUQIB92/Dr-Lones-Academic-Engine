@@ -4,6 +4,7 @@ import {
   Moon, Sun, Stethoscope, Search, PanelRight, Coins, SlidersHorizontal,
   HardDrive,
 } from 'lucide-react';
+import { desktopBridge } from '@/lib/api';
 import type { ModelChoice, RunnerInfo, UsageReport } from '@/lib/api';
 import { formatTokens, formatUsd } from '@/lib/usage';
 import { cn } from './ui';
@@ -24,6 +25,8 @@ export function TopBar({
   modelConfig?: ModelChoice;
   onOpenModel?: () => void;
 }) {
+  const [shortcut, setShortcut] = useState('Ctrl+K');
+  useEffect(() => { if (desktopBridge() ? desktopBridge()?.platform === 'darwin' : navigator.platform.startsWith('Mac')) setShortcut('⌘K'); }, []);
   const [dark, setDark] = useState(false);
   useEffect(() => { setDark(document.documentElement.classList.contains('dark')); }, []);
   const toggleTheme = () => {
@@ -45,10 +48,10 @@ export function TopBar({
             <div className="font-display text-[1.12rem] font-semibold tracking-[-0.02em] text-[#0D3C4B] dark:text-[#F6F5F1]">
               AcadEng
             </div>
-            <div className="hidden text-[9.5px] font-semibold tracking-[0.02em] text-[#177686] dark:text-[#A6D8D4] sm:block">The Intelligence Behind Great Teaching.</div>
+            <div className="hidden text-[9.5px] font-semibold tracking-[0.02em] text-[#177686] dark:text-[#A6D8D4] xl:block">The Intelligence Behind Great Teaching.</div>
           </div>
-          <span className="hidden items-center gap-1.5 rounded-full bg-[#D9ECE9]/80 px-2.5 py-1 text-[10.5px] font-semibold text-[#0D3C4B] ring-1 ring-inset ring-[#1E929A]/20 dark:bg-[#1E929A]/15 dark:text-[#A6D8D4] dark:ring-[#69C4BB]/20 xl:inline-flex" title="No account or sign-in — everything runs on this device">
-            <HardDrive className="h-3 w-3" /> Local · on this device
+          <span className="hidden items-center gap-1.5 rounded-full bg-[#D9ECE9]/80 px-2.5 py-1 text-[10.5px] font-semibold text-[#0D3C4B] ring-1 ring-inset ring-[#1E929A]/20 dark:bg-[#1E929A]/15 dark:text-[#A6D8D4] dark:ring-[#69C4BB]/20 xl:inline-flex" title="Files are stored locally. Connected AI services may process course content.">
+            <HardDrive className="h-3 w-3" /> Local workspace
           </span>
         </div>
 
@@ -82,11 +85,11 @@ export function TopBar({
           )}
 
           {onOpenPalette && (
-            <button type="button" onClick={onOpenPalette} title="Command palette (Ctrl/⌘+K)"
+            <button type="button" onClick={onOpenPalette} aria-label="Find actions" title="Command palette (Ctrl/⌘+K)"
               className="inline-flex items-center gap-2 rounded-full bg-white/62 px-3 py-1.5 text-[12.5px] text-slate-500 ring-1 ring-stone-900/[0.08] backdrop-blur transition-colors hover:bg-white hover:text-slate-700 dark:bg-white/[0.04] dark:text-slate-400 dark:ring-white/10 dark:hover:bg-white/[0.08]">
               <Search className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Search or command…</span>
-              <kbd className="hidden rounded-md bg-white/80 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-slate-500 ring-1 ring-stone-900/[0.09] sm:inline dark:bg-white/10 dark:text-slate-300 dark:ring-white/10">⌘K</kbd>
+              <span className="hidden xl:inline">Find actions</span>
+              <kbd className="hidden rounded-md bg-white/80 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-slate-500 ring-1 ring-stone-900/[0.09] sm:inline dark:bg-white/10 dark:text-slate-300 dark:ring-white/10">{shortcut}</kbd>
             </button>
           )}
 

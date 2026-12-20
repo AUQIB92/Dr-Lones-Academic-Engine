@@ -1,3 +1,4 @@
+import { scanQuality, releaseReview, assertReleaseReady } from './quality.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { HttpError, resolveWithin, relDisplay } from './security.js';
@@ -199,7 +200,8 @@ export async function getLectureSchedule(repoRoot, codeRaw) {
 const STRIP_SUFFIXES = ['-coding-assignment', '-assignment', '-solutions', '-answers', '-questions', '-notes', '-lab', '-reference'];
 
 export function lectureKeyFromFilename(filename) {
-  const base = filename.replace(/\.(tex|pdf|md|mp4|aux|log|out|bbl|blg|nav|snm|toc|vrb|synctex\.gz)$/i, '');
+  const stem = filename.replace(/-explainer(?:-script)?(?=\.(?:mp4|md)$)/i, '');
+  const base = stem.replace(/\.(tex|pdf|md|mp4|aux|log|out|bbl|blg|nav|snm|toc|vrb|synctex\.gz)$/i, '');
   const m = base.match(/^(\d{1,3}[a-zA-Z]?)[-_]?(.*)$/);
   if (!m) return null;
   let slug = m[2].toLowerCase();
@@ -581,6 +583,7 @@ export async function publishPlan(repoRoot, codeRaw, { lecture } = {}) {
     code,
     lecture: selectedLecture ? { id: selectedLecture.id, number: selectedLecture.number, title: selectedLecture.title } : null,
     planned,
+    review: releaseReview(await scanQuality(repoRoot, code), allLectures, selectedLecture),
     privateFiles,
   };
 }
@@ -604,6 +607,7 @@ export async function publishedCourseFiles(repoRoot, codeRaw) {
 export async function publishCourse(repoRoot, codeRaw, { dryRun = true, lecture } = {}) {
   const plan = await publishPlan(repoRoot, codeRaw, { lecture });
   if (dryRun) return { ...plan, dryRun: true, copied: [] };
+  assertReleaseReady(plan.code, plan.review);
   const copied = [];
   for (const item of plan.planned) {
     const cls = classifyArtifact(item.src);

@@ -32,7 +32,7 @@ const DELIVERABLES: DeliverableDef[] = [
   { id: 'lab', label: 'Lab Sheet', hint: 'Procedure, observations, viva', icon: FlaskConical, command: (t) => `/lab-manual ${t}` },
   { id: 'coding', label: 'Coding Assignment', hint: 'Autograded programming task', icon: Code2, command: (t) => `/coding-assignment ${t}` },
   { id: 'gate', label: 'Exam Practice', hint: 'Exam-style questions + answers, tailored to the subject', icon: Target, command: (t) => `/competitive-exam-questions ${t}` },
-  { id: 'video', label: 'Explainer Video', hint: 'Prompt2Render narrated MP4 with captions; first use sets up its local renderer', icon: Clapperboard, command: (t) => `/course-explainer-video ${t}` },
+  { id: 'video', label: 'Explainer Video', hint: 'Narrated MP4 with selectable captions', icon: Clapperboard, command: (t) => `/course-explainer-video ${t}` },
   { id: 'handout', label: 'Instructor Handout', hint: 'Complete teaching guide (private)', icon: BookOpen, command: (t) => `/instructor-handout ${t}` },
 ];
 
@@ -53,10 +53,11 @@ function isBadgeReady(badges: Lecture['badges'] | undefined, id: DeliverableId):
 
 
 export function MaterialsStep({
-  detail, schedule, selected, onSelect, runnerId, model, variant, refreshNonce, onToast, onRefresh, onReloadSchedule, onPreview, onBack, onOpenLibrary, onFocusLecture,
+  onOpenVoice, detail, schedule, selected, onSelect, runnerId, model, variant, refreshNonce, onToast, onRefresh, onReloadSchedule, onPreview, onBack, onOpenLibrary, onFocusLecture,
 }: {
   detail: CourseDetail;
   schedule: LectureScheduleData | null;
+  onOpenVoice?: () => void;
   selected: SelectedLecture | null;
   onSelect: (lecture: SelectedLecture | null) => void;
   runnerId: string;
@@ -111,10 +112,15 @@ export function MaterialsStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail.code, target, planTick, refreshNonce]);
 
+  const [query, setQuery] = useState('');
+  const [duration, setDuration] = useState('2-3 min');
+  const matches = (l: {number: number; title: string; subtopics: string}, unit: string) =>
+    [String(l.number).padStart(2, '0'), l.title, l.subtopics, unit].join(' ').toLowerCase().includes(query.trim().toLowerCase());
   const [picked, setPicked] = useState<DeliverableId[]>(['slides', 'notes', 'assignment']);
   const [planFirst, setPlanFirst] = useState(true);
   const [batch, setBatch] = useState<{ i: number; total: number } | null>(null);
 
+  const busy = job.state.running || !!batch;
   const toggle = (id: DeliverableId) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const readyFor = (id: DeliverableId): boolean => isBadgeReady(built?.badges, id);
 
@@ -132,7 +138,7 @@ export function MaterialsStep({
   }, [current?.number, detail.code]);
 
   const runPlan = async (): Promise<boolean> => {
-    if (!current || job.state.running) return false;
+    if (!current || busy) return false;
     const ok = await job.run({
       kind: 'workflow', workflow: 'lecture-plan', lecture: target,
       topic: `${current.title} — ${current.subtopics}`.slice(0, 500),
@@ -144,7 +150,7 @@ export function MaterialsStep({
   };
 
   const build = async () => {
-    if (!current || job.state.running) return;
+    if (!current || busy) return;
     const chosen = DELIVERABLES.filter((d) => picked.includes(d.id));
     const needPlan = planFirst && !plan.exists;
     const total = chosen.length + (needPlan ? 1 : 0);
@@ -163,7 +169,9 @@ export function MaterialsStep({
       if (failed) break;
       setBatch({ i: ++i, total });
       const ok = await job.run({
-        kind: 'command', command: d.command(`${detail.code}/${target}`),
+        ...(d.id === 'video'
+          ? {kind: 'workflow' as const, workflow: 'explainer-video', lecture: target, topic: current.title, options: {duration}}
+          : {kind: 'command' as const, command: d.command(`${detail.code}/${target}`)}),
         label: `${d.label} (${i}/${total}) — ${current.title}`,
       });
       if (!ok) { failed = true; break; }
@@ -176,7 +184,7 @@ export function MaterialsStep({
     onRefresh();
     await onReloadSchedule();
     if (!failed) onFocusLecture?.(current.builtLectureId || target);
-    if (failed) onToast('Build stopped — see the progress card above.', true);
+    if (failed) onToast('Build stopped. Check the message below the build button.', true);
     else onToast(`Materials ready for lecture ${current.number} — saved to your workspace. Open Library to preview all materials.`);
   };
 
@@ -187,7 +195,7 @@ export function MaterialsStep({
       <StepIntro
         n={3}
         title="Research, plan & build materials"
-        sub="For each lecture the AI first researches the topic and writes a lecture plan — objectives, outline, worked examples, misconceptions, page citations — then the repo skills build slides, notes, assignments, labs and more inside the app."
+        sub="Choose a lecture, review its plan, then select the materials you need."
       />
 
       {schedule?.exists && allLectures.length > 0 && (
@@ -202,18 +210,21 @@ export function MaterialsStep({
           <button type="button" onClick={onBack} className={cn(btnPrimary, 'mt-4')}><ArrowLeft className="h-4 w-4" /> Go to Step 2 — Structure</button>
         </Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[270px_minmax(0,1fr)]">
+        <div className="grid gap-4 lg:grid-cols-[206px_minmax(0,1fr)] xl:grid-cols-[246px_minmax(0,1fr)]">
           {/* Lecture list */}
-          <Card className="max-h-[780px] overflow-auto p-2.5 lg:sticky lg:top-[76px]">
+          <Card className="max-h-[min(68vh,780px)] overflow-auto p-2.5 lg:sticky lg:top-[76px]">
             <p className="px-2 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.11em] text-slate-400">Lectures</p>
-            {schedule.units.map((u, ui) => (
+            <input type="search" placeholder="Find a lecture…" aria-label="Find a lecture" value={query} onChange={e => setQuery(e.target.value)}
+              className="mb-3 w-full rounded-xl border border-slate-400/40 bg-transparent px-3 py-2 text-sm" />
+            {!allLectures.some(l => matches(l, l.unit)) && <p role="status" className="p-2 text-sm">No matching lectures.</p>}
+            {schedule.units.map((u, ui) => u.lectures.some(l => matches(l,u.unit)) && (
               <div key={ui} className="mb-2">
                 <p className="px-2 py-1 text-[12px] font-semibold text-slate-500 dark:text-slate-400">{u.unit}</p>
                 <div className="space-y-0.5">
-                  {u.lectures.map((l) => {
+                  {u.lectures.filter(l => matches(l,u.unit)).map((l) => {
                     const active = current?.number === l.number;
                     return (
-                      <button key={l.number} disabled={job.state.running || !!batch} type="button" onClick={() => onSelect({ ...l, unit: u.unit })} aria-current={active}
+                      <button key={l.number} title={l.title} disabled={job.state.running || !!batch} type="button" onClick={() => onSelect({ ...l, unit: u.unit })} aria-current={active}
                         className={cn(
                           'flex w-full items-center gap-2 rounded-[13px] px-2.5 py-2 text-left text-[12.5px] transition-all duration-150',
                           active ? 'bg-gradient-to-b from-[#125362] to-[#0b3441] text-white shadow-[0_10px_22px_-14px_rgba(15,23,42,0.8)] dark:bg-none dark:bg-white dark:text-slate-900'
@@ -222,7 +233,7 @@ export function MaterialsStep({
                         <span className={cn('w-6 shrink-0 font-mono text-[11px] font-bold', active ? 'text-amber-300 dark:text-amber-600' : 'text-amber-700 dark:text-amber-400')}>
                           {String(l.number).padStart(2, '0')}
                         </span>
-                        <span className="min-w-0 flex-1 truncate font-medium">{l.title}</span>
+                        <span className="min-w-0 flex-1 line-clamp-2 font-medium">{l.title}</span>
                         {l.builtLectureId && <Check className={cn('h-3.5 w-3.5 shrink-0', active ? 'text-emerald-300' : 'text-emerald-600')} aria-label="has materials" />}
                       </button>
                     );
@@ -266,9 +277,9 @@ export function MaterialsStep({
                     </button>
                   )}
                   {isDesktop && (
-                    <button type="button" onClick={() => { desktopBridge()?.revealPath(workspace || undefined).catch(() => onToast('Could not reveal in Finder', true)); }}
+                    <button type="button" onClick={() => { desktopBridge()?.revealPath(workspace || undefined).catch(() => onToast('Could not show file in folder', true)); }}
                       className="font-semibold text-slate-500 underline-offset-2 hover:underline dark:text-slate-400">
-                      Reveal in Finder
+                      Show in folder
                     </button>
                   )}
                 </div>
@@ -290,7 +301,7 @@ export function MaterialsStep({
                       ? <Tag tone="ok"><CircleCheck className="h-3 w-3" /> Plan ready</Tag>
                       : <Tag tone="warn">No plan yet</Tag>}
                     {plan.exists && (
-                      <button type="button" onClick={() => void runPlan()} disabled={job.state.running} className={cn(btnGhost, 'text-xs')}>
+                      <button type="button" onClick={() => void runPlan()} disabled={busy} className={cn(btnGhost, 'text-xs')}>
                         <Sparkles className="h-3.5 w-3.5" /> Re-plan
                       </button>
                     )}
@@ -313,7 +324,7 @@ export function MaterialsStep({
 
                 {!plan.loading && !plan.exists && (
                   <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <button type="button" onClick={() => void runPlan()} disabled={job.state.running} className={btnPrimary}>
+                    <button type="button" onClick={() => void runPlan()} disabled={busy} className={btnPrimary}>
                       <Sparkles className="h-4 w-4 text-amber-400" /> Research &amp; plan this lecture
                     </button>
                     <span className="text-[12.5px] text-slate-600 dark:text-slate-400">Optional — &ldquo;Research &amp; plan first&rdquo; below runs it automatically before generating.</span>
@@ -326,19 +337,19 @@ export function MaterialsStep({
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-400">Build the lecture pack</p>
                   <div className="flex items-center gap-2 text-[12px]">
-                    <button type="button" onClick={() => setPicked(DELIVERABLES.map((d) => d.id))} className="font-semibold text-slate-500 underline-offset-2 hover:underline dark:text-slate-400">Select all</button>
+                    <button type="button" disabled={busy} onClick={() => setPicked(DELIVERABLES.map((d) => d.id))} className="font-semibold text-slate-500 underline-offset-2 hover:underline dark:text-slate-400">Select all</button>
                     <span className="text-slate-300">·</span>
-                    <button type="button" onClick={() => setPicked([])} className="font-semibold text-slate-500 underline-offset-2 hover:underline dark:text-slate-400">Clear</button>
+                    <button type="button" disabled={busy} onClick={() => setPicked([])} className="font-semibold text-slate-500 underline-offset-2 hover:underline dark:text-slate-400">Clear</button>
                   </div>
                 </div>
 
-                <div className="grid gap-2.5 sm:grid-cols-2">
+                <div className="grid gap-2.5 grid-cols-[repeat(auto-fit,minmax(min(100%,225px),1fr))]">
                   {DELIVERABLES.map((d) => {
                     const on = picked.includes(d.id);
                     const ready = readyFor(d.id);
                     const Icon = d.icon;
                     return (
-                      <button key={d.id} type="button" onClick={() => !job.state.running && toggle(d.id)} aria-pressed={on}
+                      <button key={d.id} type="button" disabled={busy} onClick={() => toggle(d.id)} aria-pressed={on}
                         title={ready ? 'Already built — click to select it and rebuild' : 'Click to include this material in the lecture pack'}
                         className={cn(
                           'relative rounded-2xl p-3.5 text-left ring-1 ring-inset transition-all duration-200',
@@ -350,7 +361,7 @@ export function MaterialsStep({
                           on ? 'bg-gradient-to-b from-[#125362] to-[#0b3441] text-white ring-slate-900 shadow-sm dark:bg-none dark:bg-amber-400 dark:text-slate-950 dark:ring-amber-400' : 'text-transparent ring-stone-300 dark:ring-white/15')}>
                           <Check className="h-3.5 w-3.5" strokeWidth={3} />
                         </span>
-                        <span className={cn('inline-flex items-center gap-2 font-semibold text-slate-900 dark:text-white', on && 'text-amber-900 dark:text-amber-100')}>
+                        <span className={cn('inline-flex items-center gap-2 pr-6 font-semibold text-slate-900 dark:text-white', on && 'text-amber-900 dark:text-amber-100')}>
                           <Icon className={cn('h-4.5 w-4.5', on ? 'text-amber-700 dark:text-amber-400' : 'text-slate-400')} /> {d.label}
                         </span>
                         <span className="mt-1 block pr-6 text-[12.5px] leading-snug text-slate-600 dark:text-slate-300">{d.hint}</span>
@@ -364,33 +375,45 @@ export function MaterialsStep({
                   })}
                 </div>
 
+                {picked.includes('video') && <div className="mt-4 flex flex-wrap items-end justify-between gap-3 rounded-xl bg-teal-50 p-4 dark:bg-teal-950">
+                  <label className="text-sm font-semibold">Target video length
+                    <select disabled={busy} className="mt-1 block rounded-lg border bg-white p-2 dark:bg-slate-900" value={duration} onChange={e => setDuration(e.target.value)}>
+                      <option value="60-90 seconds">60–90 seconds</option><option value="2-3 min">2–3 minutes</option><option value="5 min">5 minutes</option>
+                    </select>
+                  </label>
+                  <button type="button" disabled={busy} className={btnGhost} onClick={onOpenVoice}>Voice &amp; video settings</button>
+                  <p className="w-full text-xs">Before your first video, set up the renderer and test the narration in settings. Your selection stays here when you return.</p>
+                </div>}
+                {picked.some(readyFor) && <p role="status" className="mt-3 text-sm font-semibold text-amber-800 dark:text-amber-200">
+                  Rebuilding may replace existing files for {DELIVERABLES.filter(d => picked.includes(d.id) && readyFor(d.id)).map(d => d.label).join(', ')}.
+                </p>}
                 <label className="mt-4 flex items-start gap-2 rounded-2xl bg-stone-50 px-3.5 py-2.5 text-[13px] ring-1 ring-inset ring-stone-900/10 dark:bg-slate-800/60 dark:ring-slate-700">
-                  <input type="checkbox" checked={planFirst} onChange={(e) => setPlanFirst(e.target.checked)} disabled={job.state.running} className="mt-0.5 h-4 w-4 accent-amber-600" />
+                  <input type="checkbox" checked={planFirst || plan.exists} onChange={(e) => setPlanFirst(e.target.checked)} disabled={busy || plan.exists} className="mt-0.5 h-4 w-4 accent-amber-600" />
                   <span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-100">Research &amp; plan first, then generate</span>
-                    <span className="block text-[12px] text-slate-400">
-                      {plan.exists ? 'Plan already exists — slides follow it directly.' : 'Runs the research & plan step before building — slides follow the plan.'}
+                    <span className="font-semibold text-slate-800 dark:text-slate-100">{plan.exists ? 'Use saved lecture plan' : 'Research and plan before building'}</span>
+                    <span className="block text-[12px] text-slate-600 dark:text-slate-300">
+                      {plan.exists ? 'To replace it, regenerate the plan above.' : 'Runs the research & plan step before building — slides follow the plan.'}
                     </span>
                   </span>
                 </label>
 
-                {planSteps === 0 && !job.state.running && (
+                {!picked.length && !busy && (
                   <div className="mt-4 flex items-start gap-2 rounded-2xl bg-amber-50/80 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-amber-900 ring-1 ring-inset ring-amber-600/15 dark:bg-amber-500/[0.08] dark:text-amber-200 dark:ring-amber-400/20">
                     <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
-                      All selected materials are already built. Tick any card above — or click <strong>Select all</strong> — to rebuild a material, or pick <strong>Lab</strong>, <strong>Exam Practice</strong>, <strong>Video</strong> or <strong>Instructor Handout</strong> to add something new.
+                      Select at least one material to build. Choose a ready item only if you want to rebuild it.
                     </span>
                   </div>
                 )}
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <button type="button" onClick={() => void build()} disabled={job.state.running} className={cn(btnPrimary, 'px-5 py-2.5')}>
+                  <button type="button" onClick={() => void build()} disabled={busy || plan.loading || picked.length === 0} className={cn(btnPrimary, 'px-5 py-2.5')}>
                     {job.state.running ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-amber-400" />}
-                    {job.state.running
+                    {busy
                       ? `Building${batch ? ` — step ${batch.i} of ${batch.total}` : '…'}`
                       : `Build lecture pack${planSteps > 0 ? ` (${planSteps} step${planSteps === 1 ? '' : 's'})` : ''}`}
                   </button>
-                  <span className="text-[12.5px] text-slate-400">
-                    Repo skills run internally: <code className="font-mono text-[11.5px]">/create-lecture</code>, <code className="font-mono text-[11.5px]">/lecture-notes</code>, <code className="font-mono text-[11.5px]">/create-assignment</code>… keys stay private.
+                  <span className="text-[12.5px] text-slate-600 dark:text-slate-300">
+                    {picked.length ? DELIVERABLES.filter(d => picked.includes(d.id)).map(d => d.label).join(' · ') : 'No materials selected'}
                   </span>
                 </div>
                 <JobProgress job={job} className="mt-4" />

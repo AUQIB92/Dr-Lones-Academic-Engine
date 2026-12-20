@@ -57,7 +57,7 @@ function mtimeLabel(iso: string) {
 
 /**
  * Materials Library — every generated lecture material for a course, with a
- * real preview (PDF / video / text) and the exact workspace path + Reveal in Finder.
+ * real preview (PDF / video / text) and the exact workspace path + Show in folder.
  */
 export function LibraryView({
   courseCode, refreshNonce, onToast,
@@ -140,7 +140,7 @@ export function LibraryView({
     const bridge = desktopBridge();
     if (!bridge) return;
     const target = rel && library?.workspace ? `${library.workspace}/${rel}` : undefined;
-    bridge.revealPath(target).catch(() => onToast('Could not reveal in Finder', true));
+    bridge.revealPath(target).catch(() => onToast('Could not show file in folder', true));
   };
 
   const groups = useMemo(() => {
@@ -299,8 +299,8 @@ export function LibraryView({
                         </div>
                       )}
                       {isDesktop && (
-                        <button type="button" onClick={() => reveal(currentRel)} className={cn(btnGhost, 'text-xs')} title="Show this file in Finder">
-                          <FolderOpen className="h-3.5 w-3.5" /> Reveal in Finder
+                        <button type="button" onClick={() => reveal(currentRel)} className={cn(btnGhost, 'text-xs')} title="Show this file in its folder">
+                          <FolderOpen className="h-3.5 w-3.5" /> Show in folder
                         </button>
                       )}
                     </div>

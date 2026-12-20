@@ -1,3 +1,4 @@
+import { videoOutputCheck } from './video-output.js';
 import crypto from 'node:crypto';
 import { HttpError } from './security.js';
 import { createRunner, RUNNER_IDS } from './runners/index.js';
@@ -69,11 +70,19 @@ export class JobManager {
     this._emit(job, { type: 'stage', stage: 'Outline & Citations' });
     this._emit(job, { type: 'log', text: `Starting ${workflow} with ${adapter.label} for ${courseCode}${lecture ? '/' + lecture : ''}…` });
 
+    const verifyVideo = workflow === 'explainer-video' ? videoOutputCheck(this.repoRoot, courseCode, lecture) : null;
     adapter.runWorkflow({ prompt, checkpoints: Boolean(checkpoints), model: cleanModel, variant: cleanVariant }, (ev) => {
       if (ev.type === 'stage') job.stage = ev.stage;
       if (ev.type === 'checkpoint') job.status = 'awaiting-approval';
       if (ev.type === 'usage') job.usage = ev.usage;
       if (ev.type === 'done') {
+        if (verifyVideo && !ev.cancelled && ev.code === 0) {
+          const message = verifyVideo();
+          if (message) {
+            this._emit(job, { type: 'error', message });
+            ev = { ...ev, code: 1 };
+          }
+        }
         job.status = ev.cancelled ? 'cancelled' : (ev.code === 0 ? 'done' : 'failed');
         job.exitCode = ev.code; job.finishedAt = new Date().toISOString();
         this.lock.release(courseCode, id);

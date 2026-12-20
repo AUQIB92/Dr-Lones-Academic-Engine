@@ -19,7 +19,7 @@ export function StepRail({ steps, current, onStep }: { steps: StepDef[]; current
           <li key={s.id}>
             <button type="button" onClick={() => onStep(s.id)} aria-current={active ? 'step' : undefined}
               className={cn(
-                'group flex w-full items-center gap-3 rounded-[13px] px-3 py-2.5 text-left transition-all duration-200',
+                'group flex w-full items-center gap-2 rounded-[13px] px-2 xl:px-3 py-2.5 text-left transition-all duration-200',
                 active
                   ? 'bg-gradient-to-b from-[#125362] to-[#0b3441] text-[#fdfbf6] ring-1 ring-slate-950/70 shadow-[0_12px_26px_-18px_rgba(15,23,42,0.75),inset_0_1px_0_rgba(255,255,255,0.13)] dark:bg-none dark:bg-slate-100 dark:text-slate-900 dark:ring-white/25'
                   : s.done
@@ -37,8 +37,8 @@ export function StepRail({ steps, current, onStep }: { steps: StepDef[]; current
                 {s.done && !active ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : s.icon}
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-[12.5px] font-semibold leading-tight tracking-[-0.003em]">{s.id}. {s.label}</span>
-                <span className={cn('mt-0.5 block text-[11px] leading-snug', active ? 'text-slate-300/90 dark:text-slate-500' : 'text-slate-600 dark:text-slate-400')}>{s.hint}</span>
+                <span className="block text-[12.5px] font-semibold leading-tight tracking-[-0.003em]">{s.id}. {s.label}</span>
+                <span className={cn('mt-0.5 block text-[11px] leading-snug', active ? 'text-slate-100 dark:text-slate-500' : 'text-slate-600 dark:text-slate-400')}>{s.hint}</span>
               </span>
             </button>
           </li>

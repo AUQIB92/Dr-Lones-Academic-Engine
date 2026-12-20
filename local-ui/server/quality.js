@@ -56,15 +56,19 @@ export function dimensionFor(name, text = '') {
  */
 export async function scanQuality(repoRoot, courseCode, lectureSlug = null) {
   const dir = path.join(repoRoot, 'quality_reports');
-  let files = [];
-  try { files = await fs.readdir(dir); } catch { files = []; }
+  let files;
+  try { files = await fs.readdir(dir); } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+    files = [];
+  }
+  if (!/^[a-z0-9][a-z0-9_-]{1,11}$/i.test(courseCode)) throw new HttpError(400, 'Invalid course code.');
+  const coursePattern = new RegExp(`(^|[^a-z0-9])${courseCode}($|[^a-z0-9])`, 'i');
 
   const reports = [];
   for (const file of files.filter((f) => f.endsWith('.md')).sort()) {
-    let text = '';
-    try { text = await fs.readFile(path.join(dir, file), 'utf8'); } catch { continue; }
+    const text = await fs.readFile(path.join(dir, file), 'utf8');
     const head = text.split('\n').slice(0, 10).join('\n');
-    const mentionsCourse = file.includes(courseCode) || head.includes(courseCode);
+    const mentionsCourse = coursePattern.test(file) || coursePattern.test(head);
     const mentionsLecture = lectureSlug ? (file.toLowerCase().includes(String(lectureSlug).toLowerCase()) || text.slice(0, 3000).toLowerCase().includes(String(lectureSlug).toLowerCase())) : true;
     if (!mentionsCourse || !mentionsLecture) continue;
     const score = extractScore(text);
@@ -73,7 +77,16 @@ export async function scanQuality(repoRoot, courseCode, lectureSlug = null) {
     reports.push({ file, path: `quality_reports/${file}`, score, dimension: dimensionFor(file, text), pass: score === null ? null : score >= QUALITY_GATE, mtime });
   }
 
-  const scored = reports.filter((r) => r.score !== null);
+  // Retain the history but only gate on the last scored round of the same review.
+  const latest = new Map();
+  for (const report of reports) {
+    if (report.score === null) continue;
+    const round = report.file.match(/[_-]round(\d+)\.md$/i);
+    const key = round ? report.file.slice(0, -round[0].length) : report.file;
+    const index = round ? Number(round[1]) : 0;
+    if (!latest.has(key) || index > latest.get(key).index) latest.set(key, { index, report });
+  }
+  const scored = Array.from(latest.values(), ({ report }) => report);
   const overall = scored.length ? Math.round(scored.reduce((a, r) => a + r.score, 0) / scored.length) : null;
 
   const dimensions = {};
@@ -86,9 +99,9 @@ export async function scanQuality(repoRoot, courseCode, lectureSlug = null) {
 
   return {
     courseCode, lecture: lectureSlug, overall,
-    pass: overall === null ? null : overall >= QUALITY_GATE,
+    pass: overall === null ? null : belowGate.length === 0,
     gate: QUALITY_GATE, dimensions, belowGate,
-    reports,
+    reports, currentReports: scored,
   };
 }
 
@@ -109,4 +122,34 @@ export function runQualityScore(repoRoot, relPath) {
         resolve({ path: relPath, score, pass: score === null ? null : score >= QUALITY_GATE, output: output.trim().slice(-6000), exitCode: err ? (err.code ?? 1) : 0 });
       });
   });
+}
+
+
+// Unassigned reviews apply to the course. A scoped publish excludes reviews
+// positively identified as belonging to a different lecture.
+export function releaseReview(quality, lectures, selected = null) {
+  const owners = (report) => {
+    const file = report.file.toLowerCase();
+    const matches = lectures.filter(({ id }) => {
+      const token = id.toLowerCase();
+      const pos = file.indexOf(token);
+      return pos >= 0 && !/[a-z0-9]/.test(file[pos - 1] || '') && !/[a-z0-9]/.test(file[pos + token.length] || '');
+    });
+    return matches.sort((a, b) => b.id.length - a.id.length)[0]?.id;
+  };
+  const reviewed = new Set();
+  const blockers = [];
+  for (const report of quality.currentReports) {
+    const owner = owners(report);
+    if (selected && owner && owner !== selected.id) continue;
+    if (owner) reviewed.add(owner);
+    if (!report.pass) blockers.push(report);
+  }
+  const unscored = (selected ? [selected] : lectures).filter(l => !reviewed.has(l.id)).map(l => l.id);
+  return { blockers, unscored };
+}
+
+export function assertReleaseReady(code, review) {
+  const first = review.blockers[0];
+  if (first) throw new HttpError(409, `${code} publication blocked. ${first.file} scored ${first.score}/100. Resolve reviews below ${QUALITY_GATE} and rescore before publishing.`);
 }

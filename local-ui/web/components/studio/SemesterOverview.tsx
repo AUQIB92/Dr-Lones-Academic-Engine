@@ -39,10 +39,10 @@ export function SemesterOverview({ schedule, lectures, current, disabled, onSele
         </div>
         <div className="flex flex-wrap gap-2">
           {next && <button type="button" disabled={disabled} className={btnGhost} onClick={() => onSelect(next.lecture)}>
-            {filter === 'all' ? 'Next lecture' : 'Next gap'} · {next.lecture.number} <ArrowRight className="h-4 w-4" />
+            {filter === 'all' ? 'Next lecture' : 'Next missing item'} · {next.lecture.number} <ArrowRight className="h-4 w-4" />
           </button>}
           <button type="button" aria-expanded={open} className={btnGhost} onClick={() => setOpen(!open)}>
-            {open ? 'Hide overview' : 'View materials'}
+            {open ? 'Hide overview' : 'Show checklist'}
           </button>
         </div>
       </div>

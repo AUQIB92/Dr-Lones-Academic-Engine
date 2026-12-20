@@ -36,7 +36,7 @@ export function Studio({
   const [lecture, setLecture] = useState('');
   const [topic, setTopic] = useState('');
   const [checkpoints, setCheckpoints] = useState(true);
-  const [videoTrack, setVideoTrack] = useState('Hybrid');
+  const videoTrack = 'Manim';
   const [duration, setDuration] = useState('60-90s micro-explainer');
   const [events, setEvents] = useState<UiEvent[]>([]);
   const [raw, setRaw] = useState('');
@@ -140,9 +140,7 @@ export function Studio({
         {isVideo && (
           <div className="grid gap-3 rounded-2xl border border-dashed border-amber-300 bg-amber-50/70 p-4 dark:border-amber-800 dark:bg-amber-950/20 md:col-span-3 md:grid-cols-3">
             <Field label="Visual track">
-              <select value={videoTrack} onChange={(e) => setVideoTrack(e.target.value)} className={fieldCls}>
-                <option>Manim</option><option>Blender</option><option>React/Motion</option><option>Hybrid</option>
-              </select>
+              <div className={fieldCls}>Manim</div>
             </Field>
             <Field label="Target duration">
               <select value={duration} onChange={(e) => setDuration(e.target.value)} className={fieldCls}>
@@ -150,7 +148,7 @@ export function Studio({
               </select>
             </Field>
             <p className="self-center text-[13px] leading-relaxed text-amber-900 dark:text-amber-200">
-              Stage 1 writes the narration script + storyboard to <code className="rounded bg-amber-100 px-1 dark:bg-amber-900">Videos/{courseCode}/</code> and stops for your approval before any rendering.
+              This job saves the script and narrated MP4 in <code className="rounded bg-amber-100 px-1 dark:bg-amber-900">Videos/{courseCode}/</code>.
             </p>
           </div>
         )}

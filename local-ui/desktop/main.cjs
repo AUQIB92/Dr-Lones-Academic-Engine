@@ -33,7 +33,7 @@ if (process.platform === 'darwin') {
     applicationVersion: app.getVersion(),
     version: app.getVersion(),
     copyright: '© Dr. Lone — AcadEng',
-    credits: 'The Intelligence Behind Great Teaching.\nA local-first academic studio for courses, lectures, assignments and publishing.\nEverything runs on this computer; textbooks and answer keys never leave it.',
+    credits: 'The Intelligence Behind Great Teaching.\nA local-first academic studio for courses, lectures, assignments and publishing.\nYour files are saved locally. Connected AI and voice services may process course content online.',
   });
 }
 
@@ -47,6 +47,7 @@ const SPLASH = path.join(DESKTOP_DIR, 'splash.html');
 
 const userDataDir = () => app.getPath('userData');
 const dataDir = () => path.join(userDataDir(), 'studio-data');
+const prompt2renderDataDir = () => path.join(userDataDir(), 'Prompt2Render');
 const settingsFile = () => path.join(userDataDir(), 'settings.json');
 const tokenFile = () => path.join(dataDir(), '.daemon.json');
 const logFile = () => path.join(dataDir(), 'logs', 'app.log');
@@ -57,6 +58,32 @@ function log(...args) {
   // eslint-disable-next-line no-console
   console.log(line);
   try { logStream?.write(line + '\n'); } catch { /* logging is best-effort */ }
+}
+
+/** Provision bundled Prompt2Render source into writable app data. Keep its
+ * virtualenv, project work, secrets and downloaded models across app upgrades. */
+function ensurePrompt2Render() {
+  const seed = path.join(RESOURCES_DIR, 'prompt2render-seed');
+  const devRepo = path.resolve(LOCAL_UI_DIR, '..', 'Prompt2Render-code');
+  const dest = prompt2renderDataDir();
+  const configured = process.env.PROMPT2RENDER_CODE_HOME;
+  if (configured && fs.existsSync(path.join(configured, 'prompt2render.py'))) return configured;
+  const source = fs.existsSync(path.join(seed, 'prompt2render.py')) ? seed
+    : fs.existsSync(path.join(devRepo, 'prompt2render.py')) ? devRepo : null;
+  if (!source) return process.env.PROMPT2RENDER_CODE_HOME || '';
+  fs.mkdirSync(dest, { recursive: true });
+  fs.cpSync(source, dest, {
+    recursive: true,
+    force: true,
+    filter: (src) => !src.includes(`${path.sep}__pycache__${path.sep}`)
+      && !src.includes(`${path.sep}.venv${path.sep}`)
+      && !src.includes(`${path.sep}projects${path.sep}`)
+      && !src.includes(`${path.sep}models${path.sep}`)
+      && !src.includes(`${path.sep}kokoro${path.sep}`)
+      && !src.endsWith(`${path.sep}.env`),
+  });
+  log(`[Prompt2Render] engine source ready in app data (${dest})`);
+  return dest;
 }
 
 function migrateLegacyUserData() {
@@ -177,11 +204,27 @@ function ensureDatabase(runtime, databaseUrl) {
  */
 function ensureSkillsSeed(workspace) {
   if (!workspace) return;
-  if (fs.existsSync(path.join(workspace, '.claude', 'skills'))) return;
+
   const candidates = [path.join(RESOURCES_DIR, 'skills-seed'), path.resolve(LOCAL_UI_DIR, '..')];
   const seed = candidates.find((c) => fs.existsSync(path.join(c, '.claude', 'skills')));
   if (!seed) { log('[skills] no skill seed available'); return; }
   const dest = path.join(workspace, '.claude');
+  if (fs.existsSync(path.join(dest, 'skills'))) {
+    const rel = path.join('skills', 'course-explainer-video', 'SKILL.md');
+    const target = path.join(dest, rel);
+    const source = path.join(seed, '.claude', rel);
+    // Upgrade only the unmodified previous release. Preserve instructor edits.
+    try {
+      if (!fs.existsSync(source)) return;
+      if (fs.existsSync(target)) {
+        const digest = require('node:crypto').createHash('sha256').update(fs.readFileSync(target)).digest('hex');
+        if (digest !== '845e5cb685295573ddbc206438d3486560ecaeec0f8b2e109d62a43071ff514c') return;
+      }
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.copyFileSync(source, target);
+    } catch (err) { log('[skills] video skill update skipped: ' + err.message); }
+    return;
+  }
   fs.mkdirSync(dest, { recursive: true });
   fs.cpSync(path.join(seed, '.claude', 'skills'), path.join(dest, 'skills'), { recursive: true });
   for (const sub of ['rules', 'agents', 'references', 'scripts', 'hooks', 'output-styles', 'settings.json']) {
@@ -233,7 +276,7 @@ async function askUserForWorkspace() {
     cancelId: 2,
     title: 'AcadEng',
     message: 'Where should your courses live?',
-    detail: `Your syllabus, slides and textbooks stay in a folder on this computer — nothing is uploaded.\n\n“Create new workspace” makes ${suggested} with a ready-to-use course structure. Or choose a folder you already use.`,
+    detail: `Your files are saved locally. Connected AI and voice services may process course content online.\n\n“Create new workspace” makes ${suggested} with a ready-to-use course structure. Or choose a folder you already use.`,
   });
   if (response === 2) return null;
   if (response === 0) {
@@ -337,6 +380,7 @@ async function startServers(workspace) {
 
   const databaseUrl = `file:${path.join(dataDir(), 'studio.db')}`;
   ensureDatabase(runtime, databaseUrl);
+  const prompt2renderHome = ensurePrompt2Render();
 
   const baseEnv = {
     ...process.env,
@@ -346,6 +390,8 @@ async function startServers(workspace) {
     STUDIO_DATA_DIR: dataDir(),
     DATABASE_URL: databaseUrl,
     LOCAL_UI_TOKEN_FILE: tokenFile(),
+    LOCAL_AUTH_FALLBACK: '1',
+    ...(prompt2renderHome ? { PROMPT2RENDER_CODE_HOME: prompt2renderHome } : {}),
   };
   try { fs.rmSync(tokenFile(), { force: true }); } catch { /* stale from last run */ }
 
@@ -450,7 +496,7 @@ function createMainWindow(saved) {
           vibrancy: 'under-window',
           visualEffectState: 'active',
         }
-      : { autoHideMenuBar: true }),
+      : { autoHideMenuBar: false }),
     webPreferences: {
       preload: PRELOAD,
       contextIsolation: true,
@@ -523,10 +569,12 @@ function buildMenu() {
     {
       label: 'View',
       submenu: [
+        { label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: () => mainWindow?.webContents.send('ae:menu-action', 'settings') },
         { label: 'Reload Studio', accelerator: 'CmdOrCtrl+R', click: () => mainWindow?.reload() },
-        { label: 'Toggle Preview Panel', accelerator: 'CmdOrCtrl+J', click: () => mainWindow?.webContents.send('ae:menu-action', 'toggle-preview') },
+        { label: 'Toggle Lecture Preview', accelerator: 'CmdOrCtrl+J', click: () => mainWindow?.webContents.send('ae:menu-action', 'toggle-preview') },
         { label: 'Command Palette', accelerator: 'CmdOrCtrl+K', click: () => mainWindow?.webContents.send('ae:menu-action', 'open-palette') },
         { type: 'separator' },
+        { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' },
         { role: 'togglefullscreen' },
         ...(!isPackaged ? [{ role: 'toggleDevTools' }] : []),
       ],
@@ -542,10 +590,11 @@ function buildMenu() {
             type: 'info',
             title: 'Keyboard Shortcuts',
             message: [
-              '⌘K / Ctrl+K — Command palette (jump anywhere, do anything)',
-              '⌘J / Ctrl+J — Show/hide the preview panel',
-              '⌘O / Ctrl+O — Open a different workspace folder',
-              '⌘R / Ctrl+R — Reload the studio',
+              (isMac ? '⌘K' : 'Ctrl+K') + ' — Find actions and courses',
+              (isMac ? '⌘,' : 'Ctrl+,') + ' — Settings',
+              (isMac ? '⌘J' : 'Ctrl+J') + ' — Open or close lecture preview',
+              (isMac ? '⌘O' : 'Ctrl+O') + ' — Open a workspace folder',
+              (isMac ? '⌘R' : 'Ctrl+R') + ' — Reload Studio',
             ].join('\n'),
           }).catch(() => {}),
         },
@@ -555,7 +604,7 @@ function buildMenu() {
           click: () => dialog.showMessageBox(mainWindow, {
             type: 'info',
             title: 'About AcadEng',
-            message: `AcadEng ${app.getVersion()}\nThe Intelligence Behind Great Teaching.\n\n100% local-first. Your courses, textbooks and answer keys never leave this computer.`,
+            message: `AcadEng ${app.getVersion()}\nThe Intelligence Behind Great Teaching.\n\nYour files are saved locally. Connected AI and voice services may process course content online.`,
           }).catch(() => {}),
         }] : []),
       ],
@@ -639,10 +688,12 @@ async function boot() {
 app.whenReady().then(() => {
   boot().catch((err) => {
     log(`[fatal] ${err.stack || err.message}`);
+    splashWindow?.hide();
     dialog.showErrorBox(
       'AcadEng — startup problem',
       `${err.message}\n\nThe log is at:\n${logFile()}`,
-    ).finally(() => app.quit());
+    );
+    app.quit();
   });
 });
 

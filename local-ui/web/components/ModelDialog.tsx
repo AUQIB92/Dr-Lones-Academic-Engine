@@ -48,6 +48,14 @@ export function ModelDialog({
   const modelList = spec?.models || [];
   const variantList = spec?.variants || [];
   const tooManyModels = modelList.length > 8;
+  const chooseVariant = (variant: string) => {
+    // OpenCode encodes the variant in --model provider/model#variant. If the
+    // user keeps the CLI default model, choosing a variant was silently lost.
+    const defaultableModel = tab === 'opencode' && !cfg.model
+      ? modelList.find((m) => m.value)?.value || ''
+      : cfg.model;
+    set({ model: defaultableModel, variant });
+  };
 
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center p-4" role="dialog" aria-modal="true" aria-label="Model and variant settings">
@@ -127,14 +135,14 @@ export function ModelDialog({
                 <label className="block text-[13px] font-semibold text-slate-700 dark:text-slate-200" htmlFor={`variant-${tab}`}>{spec.variantLabel}</label>
                 <div className="mb-2 mt-1.5 flex flex-wrap gap-1.5">
                   {variantList.map((v) => (
-                    <Chip key={v.value || 'default'} active={cfg.variant === v.value} onClick={() => set({ variant: v.value })}>
+                    <Chip key={v.value || 'default'} active={cfg.variant === v.value} onClick={() => chooseVariant(v.value)}>
                       {v.value || 'Default'}
                     </Chip>
                   ))}
                 </div>
                 <input
                   id={`variant-${tab}`} value={cfg.variant}
-                  onChange={(e) => set({ variant: e.target.value })}
+                  onChange={(e) => chooseVariant(e.target.value)}
                   list={`variant-dl-${tab}`} spellCheck={false} autoComplete="off" autoCapitalize="off"
                   placeholder={spec.variants[0]?.value || 'CLI default'}
                   className={cn(fieldCls, 'font-mono !text-[12.5px]')}

@@ -1,11 +1,11 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FileText, FileUp, Layers, Rocket, Sparkles } from 'lucide-react';
+import { FileText, Layers, Rocket, Sparkles } from 'lucide-react';
 import type {
   CourseDetail, LectureSchedule as LectureScheduleData, PublishPlan, QualityData,
 } from '@/lib/api';
 import { api } from '@/lib/api';
-import { Card, IconTile, PageHead, btnPrimary } from '@/components/ui';
+import { Card, PageHead } from '@/components/ui';
 import { StepRail, type StepDef } from '@/components/studio/StepRail';
 import { SyllabusStep } from '@/components/studio/SyllabusStep';
 import { StructureStep } from '@/components/studio/StructureStep';
@@ -22,9 +22,11 @@ export interface ExternalJobRequest {
  * Every AI action runs the repo's own skills internally via the local daemon.
  */
 export function StudioFlow({
-  detail, quality, publish, runnerId, model, variant, refreshNonce, newCourseNonce, existingCodes, externalJob,
+  jump, onOpenVoice, detail, quality, publish, runnerId, model, variant, refreshNonce, newCourseNonce, existingCodes, externalJob,
   onToast, onPreview, onRefresh, onCourseCreated, onPublish, onOpenLibrary, onFocusLecture, onOpenInstructor,
 }: {
+  jump?: { step: number } | null;
+  onOpenVoice?: () => void;
   detail: CourseDetail | null;
   quality: QualityData | null;
   publish: PublishPlan | null;
@@ -45,10 +47,12 @@ export function StudioFlow({
   onOpenInstructor?: () => void;
 }) {
   const [step, setStep] = useState(1);
+  const [materialsVisited, setMaterialsVisited] = useState(false);
+  useEffect(() => { if (step === 3) setMaterialsVisited(true); }, [step]);
   const [schedule, setSchedule] = useState<LectureScheduleData | null>(null);
   const [scheduleReady, setScheduleReady] = useState(false);
   const [selected, setSelected] = useState<SelectedLecture | null>(null);
-  const [hasCv, setHasCv] = useState<boolean | null>(null);
+
   const defaultPending = useRef(true);
   const lastCourse = useRef('');
 
@@ -93,14 +97,9 @@ export function StudioFlow({
     defaultPending.current = true;
   }, [newCourseNonce]);
 
-  // Ask the instructor for a CV when none is on file (homepage is CV-driven).
   useEffect(() => {
-    let live = true;
-    api<{ hasProfile: boolean }>('/api/profile')
-      .then((p) => { if (live) setHasCv(Boolean(p.hasProfile)); })
-      .catch(() => { if (live) setHasCv(null); });
-    return () => { live = false; };
-  }, [step, refreshNonce]);
+    if (jump) { defaultPending.current = false; setStep(jump.step); }
+  }, [jump]);
 
   const reloadSchedule = useCallback(async (): Promise<LectureScheduleData | null> => {
     if (!detail?.code) return null;
@@ -131,8 +130,8 @@ export function StudioFlow({
   const steps: StepDef[] = [
     { id: 1, label: 'Syllabus', hint: 'Upload & parse', icon: <FileText className="h-3.5 w-3.5" />, done: Boolean(detail?.hasSyllabus) },
     { id: 2, label: 'Structure', hint: 'Units → lectures', icon: <Layers className="h-3.5 w-3.5" />, done: Boolean(schedule?.exists && schedule.units.length) },
-    { id: 3, label: 'Materials', hint: 'Research, then generate', icon: <Sparkles className="h-3.5 w-3.5" />, done: (detail?.lectures?.length || 0) > 0 },
-    { id: 4, label: 'Publish', hint: 'Quality gate & docs/', icon: <Rocket className="h-3.5 w-3.5" />, done: (quality?.overall ?? 0) >= 80 },
+    { id: 3, label: 'Materials', hint: 'Plan & build', icon: <Sparkles className="h-3.5 w-3.5" />, done: Boolean(schedule?.units.length && schedule.units.every(u => u.lectures.every(l => detail?.lectures.some(x => x.id === l.builtLectureId && x.badges.slides && x.badges.notes)))) },
+    { id: 4, label: 'Publish', hint: 'Review & export', icon: <Rocket className="h-3.5 w-3.5" />, done: false },
   ];
 
   return (
@@ -141,24 +140,11 @@ export function StudioFlow({
         eyebrow={detail ? `${detail.code} · Studio` : 'New course · Studio'}
         title={detail ? detail.title : 'Start a fresh course'}
         sub={detail
-          ? 'Syllabus → structure → research & plan → materials → publish. Your repo skills run inside the app; nothing leaves this machine.'
-          : 'Upload a syllabus for a new course — we create its own workspace folder Courses/<CODE>/ and a clean pipeline. Existing courses are never reused or modified.'}
+          ? 'Choose a step to edit your course, prepare a lecture or review files for students.'
+          : 'Upload a syllabus or paste its text. Review the course details before saving.'}
       />
 
-      <StepRail steps={steps} current={step} onStep={setStep} />
-
-      {hasCv === false && step !== 4 && (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-600/20 bg-gradient-to-r from-amber-50/80 to-white/60 px-4 py-3.5 shadow-sm dark:border-amber-400/20 dark:from-amber-500/[0.08] dark:to-transparent">
-          <IconTile tone="amber"><FileUp className="h-4 w-4" /></IconTile>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">Upload your CV to generate your GitHub Pages homepage</p>
-            <p className="text-[12.5px] leading-relaxed text-slate-500 dark:text-slate-400">CV upload now lives in <strong>Settings → Instructor</strong>. Your homepage is built from it — hero, about, experience, education, research and contact — in the same template as your docs site. Course pages list the syllabus unit-wise with every lecture&rsquo;s materials.</p>
-          </div>
-          <button type="button" onClick={() => (onOpenInstructor ? onOpenInstructor() : setStep(4))} className={btnPrimary}>
-            <FileUp className="h-4 w-4 text-amber-300 dark:text-amber-600" /> Open Instructor settings
-          </button>
-        </div>
-      )}
+      <StepRail steps={steps} current={step} onStep={id => { defaultPending.current = false; setStep(id); window.scrollTo(0, 0); }} />
 
       {extJob.state.running || extJob.state.ok !== null || extJob.state.error ? (
         <JobProgress job={extJob} className="mb-4" />
@@ -198,7 +184,7 @@ export function StudioFlow({
         </Card>
       ))}
 
-      {step === 3 && (detail ? (
+      {(step === 3 || (materialsVisited && detail)) && <div hidden={step !== 3}>{detail ? (
         <MaterialsStep
           detail={detail}
           schedule={schedule}
@@ -214,6 +200,7 @@ export function StudioFlow({
           onPreview={onPreview}
           onBack={() => setStep(2)}
           onOpenLibrary={onOpenLibrary}
+          onOpenVoice={onOpenVoice}
           onFocusLecture={onFocusLecture}
         />
       ) : (
@@ -221,7 +208,7 @@ export function StudioFlow({
           <p className="text-sm text-slate-500 dark:text-slate-400">Upload a syllabus first, then structure the course — lectures show up here for building.</p>
           <button type="button" onClick={() => setStep(1)} className="mt-3 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Go to Step 1 — Syllabus</button>
         </Card>
-      ))}
+      )}</div>}
 
       {step === 4 && (detail ? (
         <PublishStep

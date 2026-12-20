@@ -14,9 +14,10 @@ export function QualityView({
   publish: PublishPlan | null;
   onRescore: () => void;
   onAutofix: () => void;
-  onPublish: (lecture?: string) => void;
+  onPublish: (lecture?: string) => void | Promise<void>;
   onToast: (msg: string, err?: boolean) => void;
 }) {
+  const [publishing, setPublishing] = useState(false);
   const [lectureId, setLectureId] = useState('');
   const [publishLecture, setPublishLecture] = useState('');
   const [scopePlan, setScopePlan] = useState<PublishPlan | null>(null);
@@ -54,13 +55,13 @@ export function QualityView({
 
   const overall = quality?.overall ?? null;
   const dims = Object.entries(quality?.dimensions || {});
-  const pass = overall !== null && overall >= 80;
+  const pass = quality?.pass === true;
   const activePlan = scopeLoading ? null : (scopePlan || (publishLecture ? null : publish));
   const selectedLecture = publishLecture ? (detail?.lectures || []).find((l) => l.id === publishLecture) : null;
 
   return (
     <div className="animate-fade-up space-y-4">
-      <PageHead eyebrow="Step 4 of 4 · Publish" title="Quality gate & student files" sub="Nothing ships below 80/100. Fix first, publish second — private keys never copy to students." />
+      <PageHead eyebrow="Step 4 of 4 · Publish" title="Quality gate & student files" sub="Any current review below 80 blocks its scope. Unscored lectures can still be published after manual review." />
 
       {/* Quality gate hero */}
       <Card className="overflow-hidden !p-0">
@@ -88,9 +89,9 @@ export function QualityView({
                 <div className="min-w-56 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Tag tone={overall === null ? 'mut' : pass ? 'ok' : 'warn'}>
-                      {overall === null ? 'unscored' : pass ? '≥80 · PASS' : '<80 · fix before publishing'}
+                      {overall === null ? 'unscored' : pass ? 'All scored reviews pass' : 'Review required'}
                     </Tag>
-                    {overall !== null && <span className="text-[12.5px] text-slate-400">{overall >= 80 ? `${overall - 80} points above the gate` : `${80 - overall} points to the gate`}</span>}
+                    {overall !== null && <span className="text-[12.5px] text-slate-400">{overall >= 80 ? `Course average · ${overall}/100` : `${80 - overall} points to the gate`}</span>}
                   </div>
                   <div className="mt-3 flex items-center gap-3">
                     <ScoreBar score={overall} />
@@ -176,7 +177,7 @@ export function QualityView({
             <div className="mb-4 flex flex-wrap items-end gap-3">
               <div className="min-w-[230px] flex-1 sm:max-w-xs">
                 <Field label="Publish scope">
-                  <select value={publishLecture} onChange={(e) => setPublishLecture(e.target.value)} className={fieldCls} aria-label="Publish scope">
+                  <select disabled={publishing} value={publishLecture} onChange={(e) => setPublishLecture(e.target.value)} className={fieldCls} aria-label="Publish scope">
                     <option value="">Whole course — all lectures</option>
                     {(detail?.lectures || []).map((l) => (
                       <option key={l.id} value={l.id}>
@@ -192,6 +193,20 @@ export function QualityView({
                   : 'Publishes every lecture\'s student-safe files to docs/. Choose a single lecture above to publish lecture-wise instead.'}
               </p>
             </div>
+            <div aria-live="polite" className="mb-3 space-y-2 text-[13px]">
+              {activePlan && activePlan.review.blockers.length > 0 && (
+                <div className="rounded-xl bg-red-50 p-3 text-red-900 dark:bg-red-950/40 dark:text-red-200">
+                  <strong>Publishing blocked</strong> · Resolve these reviews and re-scan, or choose a passing lecture.
+                  {activePlan.review.blockers.map(r => <p key={r.file} className="break-all">{r.score}/100 · {r.file}</p>)}
+                </div>
+              )}
+              {activePlan && activePlan.review.unscored.length > 0 && (
+                <details className="rounded-xl bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                  <summary className="cursor-pointer font-medium">No matching score for {activePlan.review.unscored.length} lecture(s). Review manually before publishing.</summary>
+                  <p className="mt-1 break-words">{activePlan.review.unscored.join(' · ')}</p>
+                </details>
+              )}
+            </div>
             <div className="grid gap-3 md:grid-cols-2">
               <div className="rounded-2xl bg-gradient-to-b from-emerald-50/70 to-white/60 p-3.5 ring-1 ring-inset ring-emerald-600/15 dark:from-emerald-500/[0.06] dark:to-transparent dark:ring-emerald-400/15">
                 <h3 className="mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-emerald-800 dark:text-emerald-300"><Rocket className="h-3.5 w-3.5" /> Student-safe → docs/ {publishLecture && <Tag tone="ok">Lecture {selectedLecture?.number || ''}</Tag>}</h3>
@@ -200,7 +215,7 @@ export function QualityView({
                     <ul className="max-h-56 space-y-1 overflow-auto pr-1 font-mono text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                       {activePlan.planned.map((p) => <li key={p.src} className="truncate" title={`${p.src} → ${p.dest}`}>✓ {p.src} <span className="text-slate-300 dark:text-slate-600">→</span> {p.dest}</li>)}
                     </ul>
-                  ) : <p className="text-[12.5px] text-slate-400">No compiled student PDFs ready{publishLecture ? ' for this lecture' : ''} yet.</p>}
+                  ) : <p className="text-[12.5px] text-slate-400">No student files ready{publishLecture ? ' for this lecture' : ''} yet.</p>}
               </div>
               <div className="rounded-2xl bg-gradient-to-b from-amber-50/70 to-white/60 p-3.5 ring-1 ring-inset ring-amber-600/15 dark:from-amber-500/[0.06] dark:to-transparent dark:ring-amber-400/15">
                 <h3 className="mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-amber-800 dark:text-amber-300"><Lock className="h-3.5 w-3.5" /> Private instructor files — never copied</h3>
@@ -213,11 +228,11 @@ export function QualityView({
               </div>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button type="button" onClick={() => onPublish(publishLecture || undefined)} className={btnPrimary}>
+              <button type="button" disabled={publishing || !activePlan?.planned.length || activePlan.review.blockers.length > 0} onClick={async () => { setPublishing(true); try { await onPublish(publishLecture || undefined); } finally { setPublishing(false); } }} className={cn(btnPrimary, "disabled:opacity-50 disabled:cursor-not-allowed")}>
                 <Rocket className="h-4 w-4 text-amber-300 dark:text-amber-600" />
-                {publishLecture ? `Publish Lecture ${selectedLecture?.number || ''} to docs/` : 'Publish student files to docs/'}
+                {publishing ? 'Preparing files…' : publishLecture ? `Prepare lecture ${selectedLecture?.number || ''} locally` : 'Prepare course locally'}
               </button>
-              <span className="max-w-md text-[12px] leading-relaxed text-slate-400">Plan above is generated live — review it, then publish. <code className="font-mono text-[11px]">/publish-course-hub</code> refreshes the course page afterwards.</span>
+              <span className="max-w-md text-[12px] leading-relaxed text-slate-400">Copies the reviewed files to the local docs/ folder. To put them online, open Settings → GitHub Pages.</span>
             </div>
           </div>
         </div>

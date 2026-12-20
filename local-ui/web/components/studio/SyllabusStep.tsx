@@ -129,7 +129,7 @@ export function SyllabusStep({
           code: finalCode, title: title.trim() || out.title || finalCode, level,
         });
         const folder = scaffold.folder || `Courses/${finalCode}/`;
-        onToast(`Course ${finalCode} created — new folder ${folder} and a fresh pipeline ready.`);
+        onToast(`Course ${finalCode} created — new folder ${folder} is ready.`);
         setPreview(null); setPayload(null); setShowUpload(false);
         await onCreatedCourse(finalCode);
       }
@@ -153,20 +153,7 @@ export function SyllabusStep({
 
   return (
     <div className="animate-fade-up space-y-4">
-      <StepIntro
-        n={1}
-        title={isNewDraft ? 'New course — syllabus' : 'Syllabus'}
-        sub={isNewDraft
-          ? 'Upload the syllabus for a new course. A new workspace folder Courses/<CODE>/ (slides, notes, assignments, labs, practice, sources, published) is created on submit — existing courses and their pipelines are never touched.'
-          : 'Start from the syllabus you already teach. Drop a PDF, Word, Markdown or text file — the units and topics are parsed locally, and the course folders are scaffolded for you.'}
-      />
-
-      {isNewDraft && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-amber-600/20 bg-gradient-to-r from-amber-50/80 to-white/60 px-4 py-3 text-[12.5px] leading-relaxed text-amber-900 ring-1 ring-inset ring-amber-600/10 dark:border-amber-400/20 dark:from-amber-500/[0.08] dark:to-transparent dark:text-amber-200">
-          <FileUp className="mt-0.5 h-4 w-4 shrink-0" />
-          <span><strong>New course draft.</strong> No existing course is active. Pick a fresh course code — if it already exists you&rsquo;ll be asked to choose another so the old folders and lecture pipeline stay untouched.</span>
-        </div>
-      )}
+      {!isNewDraft && <StepIntro n={1} title="Syllabus" sub="Review the saved syllabus or replace it with a PDF, Word, Markdown or text file." />}
 
       {isNewDraft && !existingUpper.has('CS502') && (
         <Card>
@@ -242,7 +229,7 @@ export function SyllabusStep({
           <div ref={uploadRef}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-400">
-                <FileUp className="h-4 w-4" /> {hasSyllabus ? 'Replace syllabus' : detail ? `Upload syllabus for ${detail.code}` : 'New course — upload its syllabus'}
+                <FileUp className="h-4 w-4" /> {hasSyllabus ? 'Replace syllabus' : detail ? `Upload syllabus for ${detail.code}` : 'Add a syllabus'}
               </p>
               <div className="inline-flex rounded-full bg-stone-100 p-0.5 text-[12px] font-semibold dark:bg-slate-800" role="tablist">
                 <button type="button" role="tab" aria-selected={!pasted} onClick={() => { setPasted(false); setErr(''); }}
@@ -349,7 +336,7 @@ export function SyllabusStep({
                 {busy === 'create' ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                 {busy === 'create' ? 'Creating folder & saving syllabus…'
                   : replacingCurrent ? `Replace syllabus for ${detail?.code}`
-                    : code.trim() ? `Create new course ${cleanCodeLive} in its own folder` : 'Create course from syllabus'}
+                    : code.trim() ? `Create new course ${cleanCodeLive} ` : 'Create course from syllabus'}
               </button>
             </div>
           )}

@@ -145,6 +145,8 @@ export function resolveEngineHome(repoRoot, env = process.env) {
 export function voiceEnvFor(repoRoot, env = process.env) {
   const s = loadVoiceSettings(repoRoot);
   const out = {
+    P2R_WRITE_CAPTIONS: '1',
+    P2R_MUX_CAPTIONS: '1',
     P2R_TTS_BACKEND: s.backend,
     P2R_KOKORO_VOICE: s.voice,
     P2R_EDGE_VOICE: s.voice,
@@ -156,6 +158,8 @@ export function voiceEnvFor(repoRoot, env = process.env) {
   // the sentinel: the subscription runner authors scenes (no engine LLM).
   if (s.llmMode === 'agent') {
     out.ACADENG_LLM_MODE = 'agent';
+    // Automatic recipe selection calls the engine LLM even on a bare new project.
+    out.P2R_RECIPE = 'off';
   } else {
     out.ACADENG_LLM_MODE = 'harness';
     out.P2R_LLM_PROVIDER = s.llmMode;
@@ -173,7 +177,7 @@ export function voiceEnvFor(repoRoot, env = process.env) {
   else if (s.videoSpeed === 'quality') { out.P2R_MANIM_QUALITY = 'h'; out.P2R_MAX_SCENE_ATTEMPTS = '3'; }
   else { out.P2R_MANIM_QUALITY = 'm'; out.P2R_MAX_SCENE_ATTEMPTS = '2'; }
   const home = resolveEngineHome(repoRoot, env);
-  if (home && !env.PROMPT2RENDER_CODE_HOME) out.PROMPT2RENDER_CODE_HOME = home;
+  if (home) out.PROMPT2RENDER_CODE_HOME = home;
   return out;
 }
 

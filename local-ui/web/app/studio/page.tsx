@@ -22,7 +22,8 @@ import WorkspaceConsole from '@/components/WorkspaceConsole';
 import AiConnections from '@/components/AiConnections';
 import InstructorProfile from '@/components/InstructorProfile';
 import VoiceSettings from '@/components/studio/VoiceSettings';
-import { Skeleton } from '@/components/ui';
+import { InstructorDialog } from '@/components/InstructorDialog';
+import { Skeleton, fieldCls } from '@/components/ui';
 import { cn } from '@/components/ui';
 
 /** Guided Studio (syllabus → structure → materials → publish), Materials Library + settings. */
@@ -43,12 +44,21 @@ export default function Home() {
   const [externalJob, setExternalJob] = useState<ExternalJobRequest | null>(null);
   const [doctorOpen, setDoctorOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [courseError, setCourseError] = useState('');
   const [loading, setLoading] = useState(true);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('instructor');
   const [refreshTick, setRefreshTick] = useState(0);
   const [newCourseNonce, setNewCourseNonce] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState<{ code: string; title: string } | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(true);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const previewDialog = useRef<HTMLDialogElement>(null);
+  const [jump, setJump] = useState<{step: number} | null>(null);
+  const goToStep = (step: number) => { setView('studio'); setJump({step}); };
+  useEffect(() => {
+    if (previewOpen) previewDialog.current?.showModal();
+    else previewDialog.current?.close();
+  }, [previewOpen]);
+  useEffect(() => { window.scrollTo({top:0, behavior:"instant"}); }, [view, courseCode, jump]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [usage, setUsage] = useState<UsageReport | null>(null);
   const [usageOpen, setUsageOpen] = useState(false);
@@ -137,11 +147,13 @@ export default function Home() {
     try { const d = await api<{ runners: RunnerInfo[] }>('/api/runners'); setRunners(d.runners); } catch { /* pill shows checking */ }
   }, []);
 
-  const loadQualityPublish = useCallback(async (code: string, det: CourseDetail | null) => {
+  const requestId = useRef(0);
+  const loadQualityPublish = useCallback(async (code: string, det: CourseDetail | null, id: number) => {
     const [q, p] = await Promise.allSettled([
       api<QualityData>(`/api/courses/${encodeURIComponent(code)}/quality`),
       api<PublishPlan>(`/api/courses/${encodeURIComponent(code)}/publish`),
     ]);
+    if (id !== requestId.current) return;
     if (q.status === 'fulfilled') {
       setQuality(q.value);
       if (det) {
@@ -156,10 +168,17 @@ export default function Home() {
   }, []);
 
   const loadCourse = useCallback(async (code: string) => {
-    const det = await api<CourseDetail>(`/api/courses/${encodeURIComponent(code)}`);
+    const id = ++requestId.current;
+    setCourseError('');
+    const det = await api<CourseDetail>(`/api/courses/${encodeURIComponent(code)}`).catch(error => {
+      if (id === requestId.current) setCourseError(error.message || 'Could not load this course.');
+      return null;
+    });
+    if (!det) return;
+    if (id !== requestId.current) return;
     setDetail(det);
     if (det.lectures[0] && !det.lectures.some((l) => l.id === previewId)) setPreviewId(det.lectures[0].id);
-    await loadQualityPublish(code, det);
+    await loadQualityPublish(code, det, id);
     setRefreshTick((t) => t + 1);
   }, [loadQualityPublish, previewId]);
 
@@ -224,31 +243,31 @@ export default function Home() {
         // rebuilds the hub from docs/ so other lectures stay untouched.
         const hub = await postJson<{ generated: string[] }>('/api/hub/build', { code: courseCode, syncFiles: !lecture });
         hubNote = ` Course hub built in docs/ (${hub.generated.length} files).`;
-      } catch { /* hub build is best-effort */ }
+      } catch { hubNote = ' Files copied, but the course page could not be refreshed.'; }
       const scope = lectureMeta ? ` for Lecture ${lectureMeta.number}${lectureMeta.title ? ` — ${lectureMeta.title}` : ''}` : '';
-      toast(`Published ${out.copied?.length ?? 0} student file(s) to docs/${scope}. ${out.privateFiles.length} private file(s) were locked out.${hubNote}`);
+      toast(`Copied ${out.copied?.length ?? 0} student file(s) to local docs/${scope}. ${out.privateFiles.length} private file(s) were locked out.${hubNote}`);
       setPublish(await api<PublishPlan>(`/api/courses/${encodeURIComponent(courseCode)}/publish`));
       setRefreshTick((t) => t + 1);
     } catch (e) { toast(e instanceof Error ? e.message : 'publish failed', true); }
   }, [courseCode, detail, toast]);
 
   const selectCourse = useCallback((c: string) => {
-    setCourseCode(c); setQuality(null); setPublish(null);
+    if (c === courseCode && detail) return;
+    setExternalJob(null); setJump(null); setDetail(null); setCourseCode(c); setQuality(null); setPublish(null);
     void loadCourse(c).catch((e) => toast(e.message, true));
-  }, [loadCourse, toast]);
+  }, [loadCourse, toast, courseCode, detail]);
 
   const gotoPreview = (lectureId: string) => {
     if (!lectureId) return;
     setPreviewId(lectureId);
     setPreviewOpen(true);
-    document.getElementById('previewer-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
   };
 
   /** Keep the right Previewer on the lecture currently selected/built (no scroll). */
   const focusPreviewLecture = useCallback((lectureId: string) => {
     if (!lectureId) return;
     setPreviewId(lectureId);
-    setPreviewOpen(true);
   }, []);
 
   const onIndexTextbook = useCallback((book: string) => {
@@ -261,7 +280,8 @@ export default function Home() {
   const startNewCourse = useCallback(() => {
     // Start a genuinely fresh course draft: detach from the active course so
     // its syllabus/folders/pipeline can never be reused or overwritten.
-    setView('studio');
+    ++requestId.current;
+    setView('studio'); setJump(null);
     setCourseCode('');
     setDetail(null);
     setQuality(null);
@@ -271,25 +291,18 @@ export default function Home() {
     setNewCourseNonce((n) => n + 1);
   }, []);
 
-  const cloneActiveCourse = useCallback(async () => {
-    if (!courseCode) return;
-    const raw = window.prompt(`Clone ${courseCode} for a new term — new course code (2–12 letters/digits, e.g. ${courseCode}B):`, '');
-    if (!raw) return;
-    const newCode = raw.trim().toUpperCase();
-    if (!/^[A-Z0-9][A-Z0-9_-]{1,11}$/.test(newCode) || newCode === courseCode) {
-      toast(`Invalid new code "${raw.trim()}" — use 2–12 letters/digits, different from ${courseCode}.`, true);
-      return;
-    }
-    try {
+  const [cloning, setCloning] = useState(false);
+  const cloneActiveCourse = async (data: FormData) => {
+      const newCode = String(data.get('code')).trim().toUpperCase();
+      if (!/^[A-Z0-9][A-Z0-9_-]{1,11}$/.test(newCode)) throw new Error('Use 2–12 characters. Start with a letter or digit.');
+      if (courses.some(c => c.code === newCode)) throw new Error('That code is already in use. Choose a new course code.');
       const out = await postJson<{ code: string; files: number; lectures: number; skippedBooks?: boolean }>(`/api/courses/${encodeURIComponent(courseCode)}/clone`, { newCode });
       toast(`Cloned ${courseCode} → ${out.code} (${out.lectures} lectures, ${out.files} files copied${out.skippedBooks ? '; textbook PDFs not copied — re-drop them in Sources' : ''}).`);
       setView('studio');
-      setCourseCode(out.code);
+      setJump(null); setExternalJob(null); setCourseCode(out.code);
       await loadCourses(out.code);
       void loadLicense();
-    } catch (e) { toast(e instanceof Error ? e.message : 'Clone failed', true); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseCode]);
+  };
 
   const importCourseFile = useCallback(async (file: File) => {
     try {
@@ -311,7 +324,7 @@ export default function Home() {
       }
       toast(`Imported ${out.code} — ${out.files} files${out.booksIncluded ? `, incl. ${out.booksIncluded} textbook file(s)` : ''}${out.overwritten ? ' (overwrote existing)' : ''}.`);
       setView('studio');
-      setCourseCode(out.code);
+      setJump(null); setExternalJob(null); setCourseCode(out.code);
       await loadCourses(out.code);
       void loadLicense();
     } catch (e) { toast(e instanceof Error ? e.message : 'Import failed', true); }
@@ -328,6 +341,7 @@ export default function Home() {
       `/api/courses/${encodeURIComponent(code)}`, { method: 'DELETE' },
     );
     toast(`Course ${out.code} deleted — ${out.moved.length} item(s) moved to ${out.trashDir}.`);
+    ++requestId.current; setJump(null);
     // Clear the deleted course from every panel before loading what remains.
     setCourseCode('');
     setDetail(null);
@@ -350,12 +364,15 @@ export default function Home() {
   // ⌘K palette / ⌘J preview — browser keys + native desktop menu both land here.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen(true); }
+      if (document.querySelector('dialog[open]') && !previewDialog.current?.open) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPreviewOpen(false); setPaletteOpen(true); }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); setPreviewOpen((p) => !p); }
     };
     window.addEventListener('keydown', onKey);
     const off = desktopBridge()?.onMenuAction((action) => {
-      if (action === 'open-palette') setPaletteOpen(true);
+      if (document.querySelector('dialog[open]') && !previewDialog.current?.open) return;
+      if (action === 'open-palette') { setPreviewOpen(false); setPaletteOpen(true); }
+      if (action === 'settings') { setPreviewOpen(false); setPaletteOpen(false); setView('settings'); }
       if (action === 'toggle-preview') setPreviewOpen((p) => !p);
     });
     return () => { window.removeEventListener('keydown', onKey); off?.(); };
@@ -370,23 +387,18 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen ae-studio">
       <TopBar runnerId={runnerId} runners={runners} onDoctor={() => setDoctorOpen(true)}
-        onOpenPalette={() => setPaletteOpen(true)} onTogglePreview={() => setPreviewOpen((p) => !p)} previewOpen={previewOpen}
+        onOpenPalette={() => setPaletteOpen(true)} onTogglePreview={detail?.lectures.length ? () => setPreviewOpen((p) => !p) : undefined} previewOpen={previewOpen}
         usage={usage} onOpenUsage={() => setUsageOpen(true)}
         modelConfig={activeModelConfig} onOpenModel={() => setModelOpen(true)} />
 
-      <main className={cn(
-        'mx-auto grid max-w-[1600px] gap-5 px-4 py-5 sm:px-7',
-        previewOpen && view !== 'library'
-          ? 'xl:grid-cols-[300px_minmax(0,1fr)_360px] lg:grid-cols-[280px_minmax(0,1fr)]'
-          : 'xl:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[280px_minmax(0,1fr)]',
-      )}>
-        <div className="ae-sidebar min-w-0 self-start rounded-[20px] bg-white/68 p-3 ring-1 ring-stone-900/[0.07] shadow-[0_1px_2px_rgba(15,23,42,0.035),0_16px_36px_-28px_rgba(15,23,42,0.32),inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-2xl dark:bg-slate-900/70 dark:ring-white/[0.075] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_22px_44px_-28px_rgba(0,0,0,0.65)] lg:sticky lg:top-[76px]">
+      <main className="mx-auto grid max-w-[1560px] gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[288px_minmax(0,1fr)]">
+        <div className="ae-sidebar min-w-0 self-start rounded-[20px] bg-white/68 p-3 ring-1 ring-stone-900/[0.07] shadow-[0_1px_2px_rgba(15,23,42,0.035),0_16px_36px_-28px_rgba(15,23,42,0.32),inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-2xl dark:bg-slate-900/70 dark:ring-white/[0.075] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_22px_44px_-28px_rgba(0,0,0,0.65)] lg:sticky lg:top-[76px] lg:max-h-[calc(100dvh-92px)] lg:overflow-y-auto">
           <nav aria-label="Studio views" className="space-y-1">
             {([
               { id: 'studio', label: 'Studio', icon: LayoutDashboard, title: 'Syllabus → structure → materials → publish' },
-              { id: 'library', label: 'Library', icon: LibraryBig, title: 'All lecture materials — preview, paths & Reveal in Finder' },
+              { id: 'library', label: 'Library', icon: LibraryBig, title: 'All lecture materials — preview, paths & Show in folder' },
               { id: 'research', label: 'Research', icon: FlaskConical, title: 'Skill library — lit reviews, paper review, grants, accreditation & more' },
             ] as const).map(({ id, label, icon: Icon, title }) => {
               const active = view === id;
@@ -420,12 +432,12 @@ export default function Home() {
             </div>
           </nav>
           <div className="mt-4 border-t border-stone-900/[0.07] pt-4 dark:border-white/[0.07]">
-            <Rail
+            <Rail key={courseCode}
               courses={courses} courseCode={courseCode}
               onCourse={selectCourse}
               onNewCourse={startNewCourse}
               onDeleteCourse={askDeleteCourse}
-              onCloneCourse={() => void cloneActiveCourse()}
+              onCloneCourse={() => setCloning(true)}
               onImportCourse={(f) => void importCourseFile(f)}
               detail={detail} qualityOverall={quality?.overall ?? null}
               onUpload={upload}
@@ -436,15 +448,8 @@ export default function Home() {
         </div>
 
         <div className="min-w-0">
-          {loading ? (
-            <div className="space-y-4" aria-label="Loading studio">
-              <Skeleton className="h-40 w-full" /><Skeleton className="h-64 w-full" />
-            </div>
-          ) : view === 'library' ? (
-            <LibraryView courseCode={courseCode} refreshNonce={refreshTick} onToast={toast} />
-          ) : view === 'research' ? (
-            <ResearchView courseCode={courseCode} runnerId={runnerId} onToast={toast} />
-          ) : view === 'studio' ? (
+          {!loading && courseCode && !detail && view === 'studio' && <p role="status">{courseError ? <>{courseError} <button type="button" className="underline" onClick={refresh}>Try again</button></> : `Loading ${courseCode}…`}</p>}
+          {!loading && (!courseCode || detail) && <div hidden={view !== 'studio'}>
             <StudioFlow
               key={`${detail?.code || 'new-draft'}-${newCourseNonce}`}
               detail={detail}
@@ -456,6 +461,8 @@ export default function Home() {
               refreshNonce={refreshTick}
               newCourseNonce={newCourseNonce}
               existingCodes={courses.map((c) => c.code)}
+              jump={jump}
+              onOpenVoice={() => { setSettingsTab('voice'); setView('settings'); }}
               externalJob={externalJob}
               onToast={toast}
               onPreview={gotoPreview}
@@ -466,11 +473,26 @@ export default function Home() {
               onFocusLecture={focusPreviewLecture}
               onOpenInstructor={() => { setSettingsTab('instructor'); setView('settings'); }}
             />
-          ) : (
+          </div>}
+          {loading ? (
+            <div className="space-y-4" aria-label="Loading studio">
+              <Skeleton className="h-40 w-full" /><Skeleton className="h-64 w-full" />
+            </div>
+          ) : view === 'library' && !courseCode ? (
+            <div className="rounded-2xl bg-white p-6 dark:bg-slate-900">
+              <h1 className="font-serif text-xl">Your teaching library</h1>
+              <p className="my-3 text-sm">Choose a course in the sidebar or create one to see its slides, notes, assignments and videos.</p>
+              <button type="button" className="rounded-xl bg-teal-800 px-4 py-2 text-white" onClick={() => setView('studio')}>Return to Studio</button>
+            </div>
+          ) : view === 'library' ? (
+            <LibraryView courseCode={courseCode} refreshNonce={refreshTick} onToast={toast} />
+          ) : view === 'research' ? (
+            <ResearchView courseCode={courseCode} runnerId={runnerId} onToast={toast} />
+          ) : view === 'studio' ? null : (
             <div className="animate-fade-up space-y-4">
-              <div className="inline-flex max-w-full flex-wrap rounded-[13px] bg-white/70 p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_24px_-22px_rgba(15,23,42,0.35)] ring-1 ring-stone-900/[0.08] backdrop-blur-xl dark:bg-white/[0.045] dark:ring-white/10" role="radiogroup" aria-label="Settings section">
+              <div className="inline-flex max-w-full flex-wrap rounded-[13px] bg-white/70 p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_24px_-22px_rgba(15,23,42,0.35)] ring-1 ring-stone-900/[0.08] backdrop-blur-xl dark:bg-white/[0.045] dark:ring-white/10" role="group" aria-label="Settings section">
                 {([['instructor', 'Instructor', UserRound], ['ai', 'AI Connections', PlugZap], ['github', 'GitHub Pages', Github], ['workspace', 'Workspace & Billing', Building2], ['voice', 'Voice & Video', Mic]] as const).map(([tab, label, Icon]) => (
-                  <button key={tab} type="button" role="radio" aria-checked={settingsTab === tab} onClick={() => setSettingsTab(tab)}
+                  <button key={tab} type="button" aria-pressed={settingsTab === tab} onClick={() => setSettingsTab(tab)}
                     className={cn('inline-flex items-center gap-1.5 rounded-[10px] px-3.5 py-2 text-[13px] font-semibold tracking-[-0.003em] transition-all duration-200',
                       settingsTab === tab ? 'bg-gradient-to-b from-[#125362] to-[#0b3441] text-[#fdfbf6] shadow-[inset_0_1px_0_rgba(255,255,255,0.13),0_8px_18px_-14px_rgba(15,23,42,0.65)] dark:bg-none dark:bg-slate-100 dark:text-slate-900' : 'text-slate-500 hover:bg-white/60 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-slate-100')}>
                     <Icon className="h-3.5 w-3.5" /> {label}
@@ -492,14 +514,19 @@ export default function Home() {
           )}
         </div>
 
-        <div id="previewer-panel" className={cn('min-w-0 lg:col-span-2 xl:col-span-1', (!previewOpen || view === 'library' || view === 'research') && 'hidden')}>
-          <Previewer lectures={detail?.lectures || []} selectedId={previewId} onSelect={setPreviewId}
-            onToast={toast} onCompiled={refresh} courseCode={detail?.code || courseCode} />
-        </div>
+        <dialog ref={previewDialog} aria-label="Lecture preview" onCancel={() => setPreviewOpen(false)}
+          className="m-auto max-h-[92vh] w-[min(94vw,1050px)] overflow-y-auto rounded-2xl bg-stone-50 p-3 shadow-xl backdrop:bg-slate-950/55 dark:bg-slate-950">
+          <div className="sticky top-0 z-10 mb-2 flex items-center justify-between rounded-xl bg-white p-2 text-sm dark:bg-slate-900">
+            <strong>{courseCode} · Lecture preview</strong>
+            <button type="button" className="rounded-lg border px-3 py-2" onClick={() => setPreviewOpen(false)}>Close preview</button>
+          </div>
+          {previewOpen && <Previewer lectures={detail?.lectures || []} selectedId={previewId} onSelect={setPreviewId}
+            onToast={toast} onCompiled={refresh} courseCode={detail?.code || courseCode} />}
+        </dialog>
       </main>
 
       <footer className="mx-auto max-w-[1600px] px-6 pb-7 pt-1 text-[11px] tracking-[0.005em] text-slate-400/90">
-        AcadEng · The Intelligence Behind Great Teaching. · 100% local · quality gate ≥80/100 before publishing · <kbd className="rounded-md bg-white/75 px-1.5 py-0.5 font-mono text-[10px] ring-1 ring-stone-900/10 dark:bg-white/10 dark:ring-white/10">⌘K</kbd> jumps anywhere
+        Files are saved in your workspace. Connected AI and voice providers may process content online.
       </footer>
 
       <CommandPalette
@@ -520,10 +547,20 @@ export default function Home() {
           { id: 'github-pages', label: 'GitHub Pages — connect repo & publish course hub', hint: 'Settings', icon: <Github className="h-4 w-4" />, run: () => { setSettingsTab('github'); setView('settings'); } },
           { id: 'toolchain', label: 'Set up toolchain — install missing tools', hint: 'Setup', icon: <Wrench className="h-4 w-4" />, run: () => setToolchainOpen(true) },
           { id: 'workspace-billing', label: 'Workspace & Billing', hint: 'Settings', icon: <Building2 className="h-4 w-4" />, run: () => { setSettingsTab('workspace'); setView('settings'); } },
-          { id: 'publish', label: 'Publish — quality gate & student files', hint: 'View', icon: <Rocket className="h-4 w-4" />, run: () => setView('studio') },
+          { id: 'voice', label: 'Voice & Video — narration, renderer and setup', hint: 'Settings', icon: <Mic className="h-4 w-4" />, run: () => { setSettingsTab('voice'); setView('settings'); } },
+          ...['Syllabus', 'Structure and calendar', 'Materials and explainer videos', 'Publish and gradebook'].map((label, i) => ({
+            id: 'step-' + i, label, hint: 'Studio', icon: <Rocket className="h-4 w-4" />, run: () => goToStep(i + 1),
+          })),
+          ...courses.map(c => ({id: 'course-' + c.code, label: c.code + ' · ' + c.title, hint: 'Course', run: () => {setView('studio'); selectCourse(c.code);}})),
         ]}
       />
 
+      {cloning && <InstructorDialog title={`Clone ${courseCode} for another term`} action="Create copy" onCancel={() => setCloning(false)}
+        hint="Copies your syllabus and lecture materials. Textbook PDFs stay with the original course."
+        onSubmit={cloneActiveCourse}>
+        <label className="block">New course code<input name="code" required maxLength={12} placeholder="CS502-B" className={fieldCls} /></label>
+        <p className="text-xs">Use 2–12 letters, numbers, hyphens or underscores.</p>
+      </InstructorDialog>}
       <DeleteCourseDialog
         open={Boolean(deleteTarget)}
         code={deleteTarget?.code || ''}

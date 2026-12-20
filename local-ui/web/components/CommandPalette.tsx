@@ -32,12 +32,16 @@ export function CommandPalette({
     if (!open) return;
     setQuery('');
     setActive(0);
+    const previous = document.activeElement as HTMLElement | null;
     const t = setTimeout(() => inputRef.current?.focus(), 30);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); previous?.focus({preventScroll:true}); };
   }, [open]);
 
   useEffect(() => { setActive(0); }, [query]);
 
+  useEffect(() => {
+    if (open) document.getElementById('action-' + active)?.scrollIntoView({ block: 'nearest' });
+  }, [active, open]);
   if (!open) return null;
 
   const choose = (c?: PaletteCommand) => {
@@ -58,12 +62,14 @@ export function CommandPalette({
             <Search className="h-4 w-4" />
           </span>
           <input
-            ref={inputRef}
+            ref={inputRef} role="combobox" aria-expanded="true" aria-controls="actions"
+            aria-activedescendant={filtered[active] ? 'action-' + active : undefined}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') onClose();
-              else if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, filtered.length - 1)); }
+              if (e.key === 'Tab') e.preventDefault();
+              else if (e.key === 'Escape') onClose();
+              else if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.max(0, Math.min(a + 1, filtered.length - 1))); }
               else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
               else if (e.key === 'Enter') choose(filtered[active]);
             }}
@@ -73,7 +79,7 @@ export function CommandPalette({
           />
           <kbd className="shrink-0 rounded-md bg-white/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500 ring-1 ring-stone-900/[0.09] dark:bg-white/10 dark:text-slate-400 dark:ring-white/10">ESC</kbd>
         </div>
-        <ul className="max-h-[46vh] overflow-y-auto p-2" role="listbox">
+        <ul className="max-h-[46vh] overflow-y-auto p-2" role="listbox" id="actions" aria-label="Actions">
           {filtered.length === 0 && (
             <li className="px-3 py-8 text-center text-sm text-slate-600 dark:text-slate-400">No command matches &ldquo;{query}&rdquo;.</li>
           )}
@@ -81,7 +87,7 @@ export function CommandPalette({
             <li key={c.id}>
               <button
                 type="button"
-                role="option"
+                role="option" tabIndex={-1} id={'action-' + i}
                 aria-selected={i === active}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => choose(c)}

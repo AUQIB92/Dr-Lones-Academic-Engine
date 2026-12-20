@@ -1,4 +1,5 @@
 'use client';
+import { CalendarDialog } from '../InstructorDialog';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, CircleCheck, Minus, NotebookPen, Plus, Sparkles, Trash2, WandSparkles,
@@ -163,22 +164,7 @@ export function StructureStep({
 
   const hasSchedule = Boolean(schedule?.exists && schedule.units.length);
 
-  const downloadIcs = () => {
-    const now = new Date();
-    const nextMon = new Date(now);
-    nextMon.setDate(now.getDate() + ((8 - now.getDay()) % 7 || 7));
-    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const start = window.prompt('First lecture date (YYYY-MM-DD):', iso(nextMon));
-    if (!start) return;
-    const days = window.prompt('Lecture weekdays — ISO numbers, Mon=1 … Sun=7 (e.g. 1,3,5 for Mon/Wed/Fri):', '1,3,5');
-    if (!days) return;
-    const time = window.prompt('Start time (HH:MM, 24-hour):', '09:00');
-    if (!time) return;
-    const mins = window.prompt('Duration in minutes:', '60');
-    if (!mins) return;
-    const url = `/api/courses/${encodeURIComponent(detail.code)}/schedule.ics?start=${encodeURIComponent(start.trim())}&days=${encodeURIComponent(days.trim())}&time=${encodeURIComponent(time.trim())}&mins=${encodeURIComponent(mins.trim())}`;
-    window.location.href = url;
-  };
+  const [calendar, setCalendar] = useState(false);
   const totalBuilt = useMemo(() => (schedule?.units || []).reduce((s, u) => s + u.lectures.filter((l) => l.builtLectureId).length, 0), [schedule]);
 
   if (!detail.hasSyllabus) {
@@ -203,6 +189,7 @@ export function StructureStep({
 
       {!scheduleReady && <Card><p className="text-sm text-slate-600 dark:text-slate-400">Loading your structure…</p></Card>}
 
+      {calendar && <CalendarDialog code={detail.code} close={() => setCalendar(false)} />}
       {/* Redraft / builder */}
       {scheduleReady && (editing || !hasSchedule) && (
         <Card>
@@ -219,10 +206,6 @@ export function StructureStep({
               <>
                 <button type="button" onClick={() => setEditing(false)} disabled={job.state.running} className={cn(btnGhost, 'text-xs')}>
                   Keep current schedule
-                </button>
-                <button type="button" onClick={downloadIcs} className={cn(btnGhost, 'text-xs')}
-                  title="Download this schedule as a calendar (.ics) — pick your first date and lecture weekdays">
-                  Calendar (.ics)
                 </button>
               </>
             )}
@@ -322,6 +305,7 @@ export function StructureStep({
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setCalendar(true)} className={btnGhost}>Export calendar (.ics)</button>
               <button type="button" onClick={redraft} className={btnGhost}><WandSparkles className="h-4 w-4 text-amber-600" /> Redraft structure</button>
               <button type="button" onClick={onNext} className={btnPrimary}>Next: build materials <ArrowRight className="h-4 w-4" /></button>
             </div>

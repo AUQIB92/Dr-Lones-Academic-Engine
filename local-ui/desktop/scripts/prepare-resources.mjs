@@ -11,6 +11,7 @@
  *
  * Usage: node scripts/prepare-resources.mjs [--skip-build]
  */
+import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import https from 'node:https';
@@ -36,7 +37,11 @@ function copy(src, dest) {
   // dereference: Next standalone output contains ABSOLUTE symlinks into the
   // build machine's sources (e.g. .next/node_modules/@prisma/client-<hash>).
   // Shipped as-is they dangle on the user's machine -> 500s. Always copy real files.
-  fs.cpSync(src, dest, { recursive: true, dereference: true });
+  fs.cpSync(src, dest, {
+    recursive: true, dereference: true,
+    // Next tracing can include local sessions, daemon tokens and uploaded files.
+    filter: file => !['.data', '.daemon.json', '.env', '.env.local', '.env.production', '.env.production.local', 'auth-secret'].includes(path.basename(file)),
+  });
   console.log(`[prepare] ${path.relative(localUiDir, src)} → ${path.relative(localUiDir, dest)}`);
 }
 
@@ -66,7 +71,7 @@ function downloadFile(url, dest, redirects = 5) {
 // any host. No-op when the packages are already present (native CI builds).
 async function ensureSharpForTarget(target) {
   if (!target) return;
-  const plat = { 'darwin-arm64': 'darwin-arm64', 'darwin-x64': 'darwin-x64', 'win32-x64': 'win32-x64' }[target];
+  const plat = { 'darwin-arm64': 'darwin-arm64', 'darwin-x64': 'darwin-x64', 'win32-x64': 'win32-x64', 'linux-x64': 'linux-x64', 'linux-arm64': 'linux-arm64' }[target];
   if (!plat) throw new Error(`prepare-resources: unknown --target ${target}`);
   const imgDir = path.join(resourcesDir, 'web', 'nm', '@img');
   const readVer = (p, fallback) => {
@@ -75,6 +80,8 @@ async function ensureSharpForTarget(target) {
   const sharpVer = readVer(path.join(resourcesDir, 'web', 'nm', 'sharp', 'package.json'), '0.35.6');
   const libvipsVer = readVer(path.join(imgDir, 'sharp-libvips-darwin-arm64', 'package.json'), '1.3.5');
   for (const [pkg, ver] of [[`sharp-${plat}`, sharpVer], [`sharp-libvips-${plat}`, libvipsVer]]) {
+    // Windows Sharp already ships libvips inside the native package.
+    if (plat === 'win32-x64' && pkg.startsWith('sharp-libvips-')) continue;
     const dest = path.join(imgDir, pkg);
     if (fs.existsSync(path.join(dest, 'package.json'))) {
       console.log(`[prepare] @img/${pkg} already present`);
@@ -106,7 +113,7 @@ if (!skipBuild) {
     // Never let a build machine's UNLIMITED_COURSE_CODES leak into a shipped
     // Mac/Windows build: discount codes are single-use and issued per
     // recipient at runtime, never baked into the installer.
-    env: { ...process.env, NEXT_STANDALONE: '1', UNLIMITED_COURSE_CODES: '' },
+    env: { ...process.env, NEXT_STANDALONE: '1', ACADENG_DESKTOP_BUILD: '1', UNLIMITED_COURSE_CODES: '' },
   });
 }
 
@@ -134,9 +141,20 @@ if (!fs.existsSync(path.join(generatedDest, 'schema.prisma'))) {
   copy(path.join(webDir, 'node_modules', '.prisma', 'client'), generatedDest);
 }
 // Cross-target native deps (Sharp) when packaging for another platform/arch.
-await ensureSharpForTarget(
-  process.argv.includes('--target') ? process.argv[process.argv.indexOf('--target') + 1] : null,
-);
+const target = process.argv.includes('--target') ? process.argv[process.argv.indexOf('--target') + 1] : null;
+await ensureSharpForTarget(target);
+if (target?.startsWith('linux-')) {
+  const webRequire = createRequire(path.join(webDir, 'package.json'));
+  const { download, BinaryType } = webRequire('@prisma/fetch-engine');
+  const { enginesVersion } = webRequire('@prisma/engines');
+  // Linux desktop builds use glibc. Include both common OpenSSL versions.
+  const platform = target === 'linux-x64' ? 'debian' : 'linux-arm64';
+  await download({
+    binaries: { [BinaryType.QueryEngineLibrary]: generatedDest },
+    binaryTargets: ['1.1.x', '3.0.x'].map(v => platform + '-openssl-' + v),
+    version: enginesVersion,
+  });
+}
 
 // Skills seed: the repo's .claude/skills (+ rules, agents, references) so the
 // terminal works in ANY workspace — main.cjs copies it when missing.
@@ -150,7 +168,7 @@ if (fs.existsSync(path.join(seedSrc, 'skills'))) {
     dereference: true,
     filter: (s) => !s.includes(`${path.sep}.claude${path.sep}state`),
   });
-  for (const f of ['CLAUDE.md', 'MEMORY.md']) {
+  for (const f of ['CLAUDE.md']) {
     const src = path.join(repoRoot, f);
     if (fs.existsSync(src)) fs.copyFileSync(src, path.join(seedOut, f));
   }
@@ -262,6 +280,7 @@ copy(path.join(webDir, 'prisma', 'schema.prisma'), path.join(prismaOut, 'schema.
 // real `prisma db push` when a CLI is available, i.e. dev mode).
 const prismaCli = path.join(webDir, 'node_modules', 'prisma', 'build', 'index.js');
 const seedDb = path.join(prismaOut, 'studio-seed.db');
+fs.closeSync(fs.openSync(seedDb, 'wx'));
 run(process.execPath, [prismaCli, 'db', 'push', '--skip-generate', `--schema=${path.join(prismaOut, 'schema.prisma')}`], {
   cwd: prismaOut,
   env: { ...process.env, DATABASE_URL: `file:${seedDb}` },

@@ -52,7 +52,7 @@ export function Generator({
   const [topic, setTopic] = useState('');
   const [existingId, setExistingId] = useState('');
   const [selected, setSelected] = useState<string[]>(['slides', 'notes', 'assignment']);
-  const [videoTrack, setVideoTrack] = useState('Hybrid');
+  const videoTrack = 'Manim';
   const [duration, setDuration] = useState('60-90s micro-explainer');
   const [statuses, setStatuses] = useState<Record<string, JobStatus>>({});
   const [stageText, setStageText] = useState('');
@@ -201,9 +201,7 @@ export function Generator({
         {selected.includes('video') && (
           <div className="mt-3 grid gap-3 rounded-2xl border border-dashed border-amber-300 bg-amber-50/70 p-4 dark:border-amber-800 dark:bg-amber-950/20 md:grid-cols-3">
             <Field label="Video visual track">
-              <select value={videoTrack} onChange={(e) => setVideoTrack(e.target.value)} className={fieldCls}>
-                <option>Manim</option><option>Blender</option><option>React/Motion</option><option>Hybrid</option>
-              </select>
+              <div className={fieldCls}>Manim</div>
             </Field>
             <Field label="Video duration">
               <select value={duration} onChange={(e) => setDuration(e.target.value)} className={fieldCls}>
@@ -211,7 +209,7 @@ export function Generator({
               </select>
             </Field>
             <p className="self-center text-[13px] leading-relaxed text-amber-900 dark:text-amber-200">
-              The video job writes the narration script + storyboard first; render happens in the Advanced Studio step.
+              This job writes the script and renders a narrated, captioned MP4.
             </p>
           </div>
         )}
