@@ -23,9 +23,14 @@ test('augmentedPath: managed bin first, then existing PATH and platform tool dir
 });
 
 test('python candidates are platform-correct (winget Python is python.exe/py.exe, not python3)', () => {
-  assert.deepEqual(pythonCandidatesFor('win32').map((c) => c.cmd), ['python3', 'python', 'py']);
-  assert.deepEqual(pythonCandidatesFor('darwin').map((c) => c.cmd), ['python3', 'python']);
-  assert.deepEqual(pythonCandidatesFor('linux').map((c) => c.cmd), ['python3', 'python']);
+  // Newer interpreters first: Prompt2Render/numpy>=2 need Python >= 3.10, and
+  // bare `python3` on many machines is still 3.9.
+  const win = pythonCandidatesFor('win32');
+  assert.deepEqual(win.map((c) => c.cmd), ['py', 'py', 'python3', 'python', 'py']);
+  assert.deepEqual(win[0].args, ['-3.12']);
+  assert.deepEqual(win[1].args, ['-3.11']);
+  assert.deepEqual(pythonCandidatesFor('darwin').map((c) => c.cmd), ['python3.12', 'python3.11', 'python3', 'python']);
+  assert.deepEqual(pythonCandidatesFor('linux').map((c) => c.cmd), ['python3.12', 'python3.11', 'python3', 'python']);
 });
 
 test('findOnPath resolves a known system binary without a shell', () => {

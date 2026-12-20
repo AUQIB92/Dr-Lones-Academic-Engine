@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createUsageAccumulator } from '../usage.js';
+import { voiceEnvFor } from '../voice-settings.js';
 
 /**
  * PATH augmented with the usual CLI install locations, so a daemon launched
@@ -105,8 +106,8 @@ export function resolveCommandFile(cmd, extraEnv = process.env) {
 /** Python candidates per platform: winget/npm Python provides python.exe/py.exe, not python3. */
 export function pythonCandidatesFor(platform = process.platform) {
   return platform === 'win32'
-    ? [{ cmd: 'python3', args: [] }, { cmd: 'python', args: [] }, { cmd: 'py', args: ['-3'] }]
-    : [{ cmd: 'python3', args: [] }, { cmd: 'python', args: [] }];
+    ? [{ cmd: 'py', args: ['-3.12'] }, { cmd: 'py', args: ['-3.11'] }, { cmd: 'python3', args: [] }, { cmd: 'python', args: [] }, { cmd: 'py', args: ['-3'] }]
+    : [{ cmd: 'python3.12', args: [] }, { cmd: 'python3.11', args: [] }, { cmd: 'python3', args: [] }, { cmd: 'python', args: [] }];
 }
 
 /** First resolvable Python on this machine: { file, args } or null. */
@@ -227,7 +228,7 @@ export class BaseRunner {
         // Resolve to an absolute .exe where possible (managed installs):
         // bare names rely on CreateProcess PATH+PATPEXT quirks on Windows.
         const resolved = resolveCommandFile(cmd);
-        child = spawn(resolved, args, { cwd: this.repoRoot, env: { ...process.env, PATH: augmentedPath() }, windowsHide: true });
+        child = spawn(resolved, args, { cwd: this.repoRoot, env: { ...process.env, ...voiceEnvFor(this.repoRoot), PATH: augmentedPath() }, windowsHide: true });
       } catch (err) {
         onEvent({ type: 'error', message: `Could not start ${this.label}: ${err.message}. ${this.installHint()}` });
         return resolve({ code: -1, error: err.message });

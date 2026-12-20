@@ -26,6 +26,7 @@ import { getToolPlans, installPlanFor, InstallManager } from './toolchain.js';
 import { augmentedPath, findOnPath } from './runners/base.js';
 import { getLocalLicenseInfo } from './license.js';
 import { seedSampleCourse } from './sample-course.js';
+import { loadVoiceSettings, saveVoiceSettings, voiceStatus, resolveEngineHome, writeEngineEnv, startProvision, provisionRunning, provisionLogTail, synthPreview } from './voice-settings.js';
 import { cloneCourse } from './clone-course.js';
 import { collectStudentZip } from './student-zip.js';
 import { collectCommonCartridge } from './common-cartridge.js';
@@ -281,6 +282,31 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
     }
     if (url.pathname === '/api/sample-course' && method === 'POST') {
       return sendJson(res, 201, await seedSampleCourse(repoRoot));
+    }
+
+    // Voice & video (Prompt2Render narration) settings + provisioning.
+    if (url.pathname === '/api/voice-settings' && method === 'GET') {
+      const st = voiceStatus(repoRoot);
+      return sendJson(res, 200, { settings: st.settings, checks: st.checks, engineHome: st.engineHome, provisioning: provisionRunning(repoRoot) });
+    }
+    if (url.pathname === '/api/voice-settings' && (method === 'PUT' || method === 'POST')) {
+      const body = await readBody(req).catch(() => ({}));
+      if (body?.geminiApiKey) writeEngineEnv(resolveEngineHome(repoRoot), { GEMINI_API_KEY: String(body.geminiApiKey).trim() });
+      return sendJson(res, 200, { settings: saveVoiceSettings(repoRoot, body || {}) });
+    }
+    if (url.pathname === '/api/voice/status' && method === 'GET') {
+      return sendJson(res, 200, { ...voiceStatus(repoRoot), provisioning: provisionRunning(repoRoot), logTail: provisionLogTail(repoRoot) });
+    }
+    if (url.pathname === '/api/voice/provision' && method === 'POST') {
+      if (provisionRunning(repoRoot)) throw new HttpError(409, 'Voice provisioning is already running — watch the log below.');
+      if (!startProvision(repoRoot)) throw new HttpError(409, 'Voice provisioning is already running — watch the log below.');
+      return sendJson(res, 202, { started: true });
+    }
+    if (url.pathname === '/api/voice/preview' && method === 'POST') {
+      const body = await readBody(req).catch(() => ({}));
+      const wav = synthPreview(repoRoot, body?.text);
+      res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': wav.length, 'Cache-Control': 'no-store' });
+      return res.end(wav);
     }
 
     // /api/courses/:code[/...]

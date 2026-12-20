@@ -47,3 +47,7 @@ tools/kokoro/*.bin
 .DS_Store
 Thumbs.db
 self_correction_report.json
+
+# Downloaded voice/ASR weights (provisioned per-machine, never vendored)
+/tools/kokoro/
+/models/

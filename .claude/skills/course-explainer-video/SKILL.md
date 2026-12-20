@@ -1,0 +1,49 @@
+---
+name: course-explainer-video
+description: Create a narrated, captioned lecture explainer with the Prompt2Render-code video engine. Use for a course lecture video when the instructor wants a finished MP4, narration, animation, subtitles, chapter markers, or a multilingual explanation. Distinct from render-lecture-video, which makes a silent GIF from existing TikZ figure steps.
+argument-hint: "<CODE>/<lecture> [minutes] [language]"
+allowed-tools: ["Read", "Write", "Grep", "Glob", "Bash"]
+effort: high
+---
+
+# Create a course explainer video
+
+Use the Prompt2Render engine bundled with AcadEng to create and render an explainer. Work from the course workspace root and save deliverables in Videos/<CODE>/.
+
+## 1. Locate the engine and check its environment
+
+Find the engine in this order:
+
+1. The `PROMPT2RENDER_CODE_HOME` environment variable configured by AcadEng.
+2. <workspace>/Prompt2Render-code
+3. <workspace>/../Prompt2Render-code
+4. ~/Prompt2Render-code
+5. ~/Prompt2Render
+
+Confirm prompt2render.py exists in the engine folder. AcadEng provisions the compact engine source under its app-data folder and sets `PROMPT2RENDER_CODE_HOME` for every job. Python environment provisioning is handled by AcadEng (Settings → Voice & Video → Provision): it creates the managed venv at `$STUDIO_DATA_DIR/toolchain/venv` (already on PATH for jobs) and installs the engine's `requirements-app.txt` plus the Kokoro/ASR models. Prefer that venv's python (`$STUDIO_DATA_DIR/toolchain/venv/bin/python`, or `Scripts\python.exe` on Windows) when it exists; otherwise reuse the engine's `.venv` if present; otherwise find Python 3.11 or newer, create a virtual environment inside the engine folder, and install only requirements-app.txt. Never install Python packages globally or install a second copy of the engine. If provisioning is incomplete, write the script/storyboard and report that the instructor should run Provision in Settings → Voice & Video — do not attempt multi-hundred-MB downloads ad hoc mid-job unless the instructor asks.
+
+If the bundled engine source is missing, still write the narration script and beat-by-beat visual plan under Videos/<CODE>/, then name the exact missing path or dependency in the job summary. Never report a video as complete unless the MP4 exists and passes output checks.
+
+## 2. Prepare a project from course sources
+
+Use the course code and stable lecture identifier to make a slug such as cs502-05-process-concept-pcb. Check for an existing project with that slug inside the engine's projects/ before creating it. Reuse it only when it belongs to this exact course lecture. Preserve instructor edits to an existing script. Never overwrite another lecture's project.
+
+Read the matching lecture plan in syllabi/<CODE>-plans/, the lecture schedule and syllabus. Read the slide source and notes under Slides/<CODE>/ and Notes/<CODE>/. Consult indexed textbook page references in master_supporting_docs/<CODE>/supporting_books/ when available. Use only evidence in these sources. Keep assignment solutions, keys and instructor handouts out of the student-facing narration.
+
+Write a concise, teachable explainer. Prefer the requested duration if supplied, otherwise target 2–3 minutes. Introduce a learning question, explain the mechanism in visual steps, walk through one accurate worked example and close with a retrieval question. Use readable labels and equations, clear pacing and the course's notation. Save the human-readable script and scene plan to Videos/<CODE>/<lecture>-explainer-script.md before rendering.
+
+## 3. Render with Prompt2Render
+
+Use Prompt2Render's actual CLI and its configured language, voice profile and scene renderer. Voice backend, voice, speed and language are injected by AcadEng into this job's environment from Settings → Voice & Video (`P2R_TTS_BACKEND`, `P2R_KOKORO_VOICE`, `P2R_EDGE_VOICE`, `P2R_KOKORO_SPEED`, `P2R_TTS_LANG`, and for Kokoro `P2R_KOKORO_MODEL`) — the engine's own precedence (CLI flag > script front matter > env) still applies, so only pass explicit `--backend`/`--voice` flags when the instructor asks for a different voice for this one video. Backends: `kokoro` (local, recommended), `chatterbox` (local expressive), `edge` (online neural), `voicestudio` (local cloned profile), `gemini` (paid API; key lives in the engine `.env`, never copy AcadEng provider credentials there), `own` (instructor recordings). Ensure its project directory points inside the selected Prompt2Render-code repository. Populate the project script.md from the course-grounded narration and visual briefs. Run the CLI build workflow for that project. For a fresh project, use new only to scaffold, then replace its placeholder script with the reviewed narration before build. Do not use auto --ai to invent course content from only a title.
+
+Prompt2Render uses Gemini for scene storyboarding. Read GEMINI_API_KEY from the engine's app-data `.env`. If no key is set, write the script and storyboard, then report that the instructor must add a Gemini API key in `<PROMPT2RENDER_CODE_HOME>/.env` before rendering. Never read or copy AcadEng's encrypted provider credentials into this `.env`.
+
+For local narration, provision only the compact Kokoro int8 voice model and voices file into Prompt2Render's app-data folder using `python prompt2render.py models --kokoro --kokoro-int8`, and set `P2R_KOKORO_MODEL=kokoro-v1.0.int8.onnx` in the render process. Provision the base English ASR model with `python prompt2render.py models --asr base.en` when needed for caption alignment. Voice weights download on first use and stay in app data. If an existing Dr.Lone VoiceStudio endpoint is configured, use that profile instead of downloading Kokoro. FFmpeg and FFprobe must be available on PATH. Do not run the full system-modifying setup scripts from the Prompt2Render repository.
+
+Keep the render within one active job for the course. Stream useful build progress. After an interruption, check the project's run state and outputs before launching any duplicate paid or voice-generation job.
+
+## 4. Validate and place the output
+
+Require a nonempty out/final.mp4. Inspect its video dimensions, duration and audio stream using Prompt2Render's checks or ffprobe. Confirm captions/subtitles exist in the release bundle. Copy the verified MP4 to Videos/<CODE>/<lecture>-explainer.mp4 and keep the generated script/storyboard beside it.
+
+Report duration, dimensions, file size, voice backend and any failed quality checks. If validation fails, keep project files for repair and clearly report the incomplete state.

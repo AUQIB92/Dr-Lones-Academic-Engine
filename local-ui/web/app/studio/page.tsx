@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Building2, CircleAlert, CircleCheck, Coins, FlaskConical, Github, LayoutDashboard, LibraryBig, PanelRight, PlugZap, Plus, RefreshCw, Rocket,
+  Building2, CircleAlert, CircleCheck, Coins, FlaskConical, Github, LayoutDashboard, LibraryBig, Mic, PanelRight, PlugZap, Plus, RefreshCw, Rocket,
   Settings2, SlidersHorizontal, Stethoscope, UserRound, Wrench,
 } from 'lucide-react';
 import type { CourseDetail, CourseSummary, DoctorData, LocalLicenseInfo, ModelChoice, PublishPlan, QualityData, RunnerInfo, RunnerOptionsResponse, UsageReport } from '@/lib/api';
@@ -21,12 +21,13 @@ import { DeleteCourseDialog, DoctorDialog } from '@/components/Dialogs';
 import WorkspaceConsole from '@/components/WorkspaceConsole';
 import AiConnections from '@/components/AiConnections';
 import InstructorProfile from '@/components/InstructorProfile';
+import VoiceSettings from '@/components/studio/VoiceSettings';
 import { Skeleton } from '@/components/ui';
 import { cn } from '@/components/ui';
 
 /** Guided Studio (syllabus → structure → materials → publish), Materials Library + settings. */
 type View = 'studio' | 'library' | 'research' | 'settings';
-type SettingsTab = 'instructor' | 'ai' | 'github' | 'workspace';
+type SettingsTab = 'instructor' | 'ai' | 'github' | 'workspace' | 'voice';
 interface Toast { id: number; msg: string; err?: boolean }
 
 export default function Home() {
@@ -468,7 +469,7 @@ export default function Home() {
           ) : (
             <div className="animate-fade-up space-y-4">
               <div className="inline-flex max-w-full flex-wrap rounded-[13px] bg-white/70 p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_24px_-22px_rgba(15,23,42,0.35)] ring-1 ring-stone-900/[0.08] backdrop-blur-xl dark:bg-white/[0.045] dark:ring-white/10" role="radiogroup" aria-label="Settings section">
-                {([['instructor', 'Instructor', UserRound], ['ai', 'AI Connections', PlugZap], ['github', 'GitHub Pages', Github], ['workspace', 'Workspace & Billing', Building2]] as const).map(([tab, label, Icon]) => (
+                {([['instructor', 'Instructor', UserRound], ['ai', 'AI Connections', PlugZap], ['github', 'GitHub Pages', Github], ['workspace', 'Workspace & Billing', Building2], ['voice', 'Voice & Video', Mic]] as const).map(([tab, label, Icon]) => (
                   <button key={tab} type="button" role="radio" aria-checked={settingsTab === tab} onClick={() => setSettingsTab(tab)}
                     className={cn('inline-flex items-center gap-1.5 rounded-[10px] px-3.5 py-2 text-[13px] font-semibold tracking-[-0.003em] transition-all duration-200',
                       settingsTab === tab ? 'bg-gradient-to-b from-[#125362] to-[#0b3441] text-[#fdfbf6] shadow-[inset_0_1px_0_rgba(255,255,255,0.13),0_8px_18px_-14px_rgba(15,23,42,0.65)] dark:bg-none dark:bg-slate-100 dark:text-slate-900' : 'text-slate-500 hover:bg-white/60 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-slate-100')}>
@@ -482,6 +483,8 @@ export default function Home() {
                 <AiConnections runners={runners} runnerId={runnerId} onRunner={pickRunner} />
               ) : settingsTab === 'github' ? (
                 <GitHubPanel courseCode={courseCode} runnerId={runnerId} model={activeModelConfig.model} variant={activeModelConfig.variant} onToast={toast} />
+              ) : settingsTab === 'voice' ? (
+                <VoiceSettings onToast={toast} />
               ) : (
                 <WorkspaceConsole onGenerate={() => setView('studio')} onLicenseChanged={() => void loadLicense()} />
               )}
