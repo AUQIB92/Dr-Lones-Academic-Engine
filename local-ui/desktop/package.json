@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "description": "Desktop shell (Electron) for AcadEng \u2014 The Intelligence Behind Great Teaching. A local-first academic studio for instructors. No Docker, no terminal: double-click and teach.",
-  "author": "Dr. Lone",
+  "author": {
+    "name": "Dr. Lone",
+    "email": "auqib92@gmail.com"
+  },
   "homepage": "https://acadeng.netlify.app",
   "main": "main.cjs",
   "type": "commonjs",
