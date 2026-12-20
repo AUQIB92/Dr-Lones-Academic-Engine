@@ -1,0 +1,9 @@
+Publish to the local docs folder first. Now let's turn these materials into a course website your students can visit.
+Under Settings, open Instructor. Upload a public version of your C V, then review your homepage and contact details.
+Under GitHub Pages, connect your repository. Check every file in the docs folder before you select Build hub and publish to GitHub Pages.
+Here's my own website. Students can start on my homepage and choose Explore my courses.
+They can see what I'm teaching and open a course directly. Let's go back to Operating Systems.
+All twenty four lectures are published here. A student can browse the lectures or watch a video explanation.
+Here's lecture five again. Students can open the slides, read the notes, download an assignment, or try practice questions.
+My site also has a calendar. On June twenty second, students in C S four oh one can open the slides and notes for their first class.
+Once your site is live, test the link as a student and share it with your class. Scan this code to try my calendar.

@@ -1,0 +1,110 @@
+% =============================================================================
+% Assignments/CS402/new-what-is-dbms-assignment.tex
+% Assignment 1: What Is a DBMS? (CS402 Lecture 1)
+%
+% Student set -- NO answers. Solution key: new-what-is-dbms-solutions.tex
+% (instructor-only, never deployed to docs/).
+% Sourced from Slides/CS402/new-what-is-dbms.tex (25 frames) and
+% Notes/CS402/new-what-is-dbms-notes.tex; every problem reuses the
+% lecture's own terms (record, field, redundancy, inconsistency,
+% update anomaly, lost update, end user / application programmer /
+% DBA) and extends its worked traces to new instances rather than
+% repeating them verbatim.
+%
+% Pre-flight: topic What Is a DBMS -- definitions of database and
+% DBMS, why file-based systems fail, who uses a DBMS. 6 problems:
+% 2 Conceptual, 2 Numerical, 2 Design. No anchor textbook is indexed
+% for CS402 yet (master_supporting_docs/CS402/supporting_books/ is
+% empty), so no page citation is asserted anywhere in this set.
+%
+% Compile with: cd Assignments/CS402 &&
+%   TEXINPUTS=../../Preambles:$TEXINPUTS xelatex -interaction=nonstopmode --no-shell-escape new-what-is-dbms-assignment.tex
+%   (x3; no bibtex pass while there are no \cite{} keys -- there is
+%   no DBMS entry in Bibliography_base.bib yet)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{../../Preambles/header}
+\coursecode{CS402}
+\renewcommand{\thesection}{1.\arabic{section}}
+
+\title{Assignment 1: What Is a DBMS?}
+\author{Dr. Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Policy:} This is graded work and is \textbf{AI-free}: do not use AI tools to generate any part of your answers.
+
+\noindent Answer every question. Show all working for Numerical and Design questions --- a bare final answer without the derivation earns partial credit only. Every question can be answered from the lecture and the Lecture Notes for this lecture alone.
+
+\section{Conceptual}
+
+\textbf{Q1.} Two collections are kept at the college.
+\begin{center}\small
+\begin{tabular}{@{}p{2.2cm}p{11.5cm}@{}}
+\textbf{(A)} & A mess register with one row per student per meal: Roll, Name, Meal taken, and Date. \\
+\textbf{(B)} & A bag holding 300 items --- a bus ticket, a festival photograph, a cricket score sheet, and a photocopied fee receipt --- dropped in unsorted. \\
+\end{tabular}
+\end{center}
+(a) Which collection, if either, is a database in the sense of the lecture's definition? Justify your answer using the definition's own words, naming the word that decides each case. (b) A student argues: ``A large collection is a database and a small one is not.'' Refute this claim, using collections (A) and (B) as evidence.
+
+\textbf{Q2.} An office head makes two claims.
+\begin{quote}
+Claim 1: ``Our clerks are careful and honest, so keeping duplicate copies in two offices cannot go wrong.''\\
+Claim 2: ``Copies disagreeing after a phone-number change is exactly the same failure as two clerks overwriting each other's work.''
+\end{quote}
+(a) Refute Claim~1: trace, in words, how a disagreement arises even when every clerk is careful. (b) Refute Claim~2 by distinguishing the two failures: give the lecture's name for each, its cause, and what must happen in time for it to occur. (c) For each failure, state the DBMS purpose from the lecture's summary table that answers it. Do not invent mechanisms beyond what the lecture states.
+
+\section{Numerical}
+
+\textbf{Q3.} A paper register holds the 12 students below. Listing every CSE student means checking each row once, in order, and keeping or skipping it.
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Roll} & \textbf{Name} & \textbf{Branch} & \textbf{Phone} \\
+\midrule
+201 & Anaya & CSE & 99000-00201 \\
+202 & Bilal & ECE & 99000-00202 \\
+203 & Chitra & CSE & 99000-00203 \\
+204 & Danish & MECH & 99000-00204 \\
+205 & Esha & CSE & 99000-00205 \\
+206 & Farhan & ECE & 99000-00206 \\
+207 & Gauri & MECH & 99000-00207 \\
+208 & Harsh & CSE & 99000-00208 \\
+209 & Iqra & ECE & 99000-00209 \\
+210 & Jay & MECH & 99000-00210 \\
+211 & Kavya & CSE & 99000-00211 \\
+212 & Luv & ECE & 99000-00212 \\
+\bottomrule
+\end{tabular}
+\end{center}
+(a) Work through all 12 rows in order, stating \good{keep} or \bad{skip} for each row, and list the CSE students. (b) State how many rows had to be checked, how many were kept, and how many were skipped. (c) One sentence: what does the count in (b) tell you about the cost of finding facts in a paper register as the register grows?
+
+\textbf{Q4.} A college with 1{,}200 students keeps each student's phone number in three separate office files (CSE, examination, and hostel). During one term, 45 students change their phone numbers.
+(a) If every change is correctly entered in \emph{every} file, how many stored phone values are edited in total?
+(b) If each change is instead entered in exactly \emph{one} of the three files, how many stored values are left stale, and for how many students do the copies now disagree?
+(c) The same 45 changes are made in one shared database reached through a DBMS, where each phone number is stored once. How many stored values are edited?
+(d) How many edits are saved compared with (a), and what single lecture idea explains the saving? Also state how many rows must be checked to list all CSE students once from a 1{,}200-row paper register.
+
+\section{Design}
+
+\textbf{Q5.} The CSE office keeps a file with fields Roll, Name, Branch, Phone. The hostel office keeps its own file with fields Roll, Name, Room, Phone. The same student's Name and Phone therefore live in two files.
+(a) Design \emph{one shared student record}: list its fields, and state for each field why it belongs in the shared record exactly once.
+(b) Give a mapping table with four rows, in the lecture's register-to-database style: two office files $\to$ one shared database; one row in a file $\to$ one \ldots; one column $\to$ one \ldots; flipping/checking rows to find students $\to$ \ldots. Complete each row.
+(c) Assign each actor to exactly one of the lecture's three user roles, with a one-line justification: (i) a clerk who asks the system to ``list all CSE students'' and reads the answer; (ii) a programmer who builds the hostel allotment program that stores a new student's Room through the DBMS; (iii) the person who decides which fields the record has and who may see the Phone field.
+(d) A student changes phone number, and only the CSE office is told. In the two-file system, how many stored copies of that phone number must be edited to keep both files correct, and what happens if only one is edited? In the shared database, how many stored copies are edited, and what does the hostel office then read?
+
+\textbf{Q6.} Zara, Roll~214, has one record with fields Roll, Name, Email, Room. Her stored record starts as: Email \texttt{zara.old@example.com}, Room ``Hostel Block~C'' (illustrative values). Two clerks work on this one record in this order:
+\begin{enumerate}
+  \item Clerk~P reads Zara's record in order to change her email to \texttt{zara.new@example.com}.
+  \item Clerk~Q reads the same record in order to change her room to ``Hostel Block~D''.
+  \item Clerk~P writes the whole record back, with the new email.
+  \item Clerk~Q writes the whole record back, with the new room.
+\end{enumerate}
+(a) Trace all four steps, stating the full Email and Room contents of the record after each write. (b) Name the failure that has occurred, state whose change is lost, and give the final record. (c) Explain, in two or three sentences, why two careful and honest clerks did not prevent this. (d) State, at the level of the lecture's summary table only, what a DBMS changes about this situation: where do both clerks now act, how many stored copies of Zara's record are there, and which DBMS purpose answers this failure?
+
+\end{document}

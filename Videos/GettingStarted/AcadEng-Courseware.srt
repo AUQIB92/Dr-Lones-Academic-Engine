@@ -1,0 +1,300 @@
+1
+00:00:00,708 --> 00:00:02,390
+Welcome to AcadEng.
+
+2
+00:00:02,390 --> 00:00:04,000
+I'm Dr. Lone.
+
+3
+00:00:04,000 --> 00:00:08,048
+Let's install the app and build our first
+course together.
+
+4
+00:00:08,783 --> 00:00:10,841
+I'll use Operating Systems.
+
+5
+00:00:10,841 --> 00:00:13,630
+By the end, we'll have a lecture schedule,
+
+6
+00:00:13,630 --> 00:00:17,313
+slides, and notes for a class on processes.
+
+7
+00:00:18,033 --> 00:00:21,654
+On the download page, choose your operating
+system.
+
+8
+00:00:21,654 --> 00:00:25,993
+Mac users, open the Apple menu and select
+About This Mac.
+
+9
+00:00:26,742 --> 00:00:30,203
+If you see an Apple chip, choose Apple
+Silicon.
+
+10
+00:00:30,203 --> 00:00:34,102
+If you see Intel, download the Intel
+version instead.
+
+11
+00:00:34,825 --> 00:00:40,625
+Open the disk image, drag the app into
+Applications, then launch it from there.
+
+12
+00:00:41,367 --> 00:00:43,733
+On Windows, run the setup file.
+
+13
+00:00:43,733 --> 00:00:47,900
+Choose your installation folder, click
+Install, then Finish.
+
+14
+00:00:47,900 --> 00:00:50,267
+Open the app from the Start menu.
+
+15
+00:00:50,992 --> 00:00:53,977
+On your first launch, choose a workspace.
+
+16
+00:00:53,977 --> 00:00:59,252
+This is the folder where your courses and
+teaching materials will live.
+
+17
+00:00:59,992 --> 00:01:02,878
+For creating PDFs, install XeLaTeX.
+
+18
+00:01:02,878 --> 00:01:04,512
+You also need one AI tool.
+
+19
+00:01:04,512 --> 00:01:05,982
+I'll use Codex.
+
+20
+00:01:05,982 --> 00:01:08,122
+Choose Install, then Re-check.
+
+21
+00:01:08,867 --> 00:01:12,276
+Sign in to your chosen tool and select a
+model.
+
+22
+00:01:12,276 --> 00:01:16,867
+Check your provider's pricing before you
+generate anything.
+
+23
+00:01:17,575 --> 00:01:19,960
+In the studio, start a new course.
+
+24
+00:01:19,960 --> 00:01:22,675
+Drop in your syllabus, or paste the text.
+
+25
+00:01:22,675 --> 00:01:26,165
+A simple list of units and topics works
+well.
+
+26
+00:01:26,908 --> 00:01:29,443
+Check the topics the app found.
+
+27
+00:01:29,443 --> 00:01:34,354
+I'll enter CS502, and name the course
+Operating Systems.
+
+28
+00:01:34,354 --> 00:01:36,748
+Now click Create new course.
+
+29
+00:01:37,492 --> 00:01:41,604
+In Structure, choose how many lectures each
+unit needs.
+
+30
+00:01:41,604 --> 00:01:45,302
+Give more time to topics where students
+need practice.
+
+31
+00:01:46,033 --> 00:01:48,579
+Click Structure my course with AI.
+
+32
+00:01:48,579 --> 00:01:53,963
+Read the proposed schedule, check the
+order, then continue to Materials.
+
+33
+00:01:54,700 --> 00:01:57,010
+Let's pick lecture five.
+
+34
+00:01:57,010 --> 00:02:00,466
+How does a program become a running
+process?
+
+35
+00:02:00,466 --> 00:02:03,810
+That's the question I want my students to
+answer.
+
+36
+00:02:04,533 --> 00:02:07,081
+Choose slides and lecture notes.
+
+37
+00:02:07,081 --> 00:02:10,116
+Keep the research and planning option on.
+
+38
+00:02:10,116 --> 00:02:14,013
+Now press the button that says, Build
+lecture pack.
+
+39
+00:02:14,742 --> 00:02:17,818
+Once the build finishes, open the Library.
+
+40
+00:02:17,818 --> 00:02:22,942
+Here's a slide from my course, and here are
+the notes that go with it.
+
+41
+00:02:23,658 --> 00:02:27,563
+Check the examples and readings before you
+teach.
+
+42
+00:02:27,563 --> 00:02:32,818
+Repeat the same steps for the remaining
+lectures in your schedule.
+
+43
+00:02:33,533 --> 00:02:36,295
+When you're ready, open Publish.
+
+44
+00:02:36,295 --> 00:02:39,668
+Review the quality reports and select one
+lecture.
+
+45
+00:02:39,668 --> 00:02:43,913
+Check the student files and keep the answer
+keys private.
+
+46
+00:02:44,658 --> 00:02:47,846
+Publish to the local docs folder first.
+
+47
+00:02:47,846 --> 00:02:53,778
+Now let's turn these materials into a
+course website your students can visit.
+
+48
+00:02:54,492 --> 00:02:56,921
+Under Settings, open Instructor.
+
+49
+00:02:56,921 --> 00:03:03,142
+Upload a public version of your CV, then
+review your homepage and contact details.
+
+50
+00:03:03,867 --> 00:03:07,215
+Under GitHub Pages, connect your
+repository.
+
+51
+00:03:07,215 --> 00:03:10,925
+Check every file in the docs folder before
+you
+
+52
+00:03:10,925 --> 00:03:14,167
+select Build hub and publish to GitHub
+Pages.
+
+53
+00:03:14,908 --> 00:03:16,650
+Here's my own website.
+
+54
+00:03:16,650 --> 00:03:21,708
+Students can start on my homepage and
+choose Explore my courses.
+
+55
+00:03:22,450 --> 00:03:26,851
+They can see what I'm teaching and open a
+course directly.
+
+56
+00:03:26,851 --> 00:03:29,280
+Let's go back to Operating Systems.
+
+57
+00:03:29,992 --> 00:03:32,826
+All twenty four lectures are published
+here.
+
+58
+00:03:32,826 --> 00:03:37,682
+A student can browse the lectures or watch
+a video explanation.
+
+59
+00:03:38,408 --> 00:03:40,391
+Here's lecture five again.
+
+60
+00:03:40,391 --> 00:03:43,870
+Students can open the slides, read the
+notes,
+
+61
+00:03:43,870 --> 00:03:47,628
+download an assignment, or try practice
+questions.
+
+62
+00:03:48,367 --> 00:03:50,692
+My site also has a calendar.
+
+63
+00:03:50,692 --> 00:03:54,344
+On June twenty second, students in CS401
+can
+
+64
+00:03:54,344 --> 00:03:58,327
+open the slides and notes for their first
+class.
+
+65
+00:03:59,075 --> 00:04:04,771
+Once your site is live, test the link as a
+student and share it with your class.
+
+66
+00:04:04,771 --> 00:04:07,375
+Scan this code to try my calendar.

@@ -1,0 +1,617 @@
+% =============================================================================
+% 01-process-lifecycle-and-states-notes.tex -- Lecture Notes, E2EF09C30 Wk 1/1:
+% Process Lifecycle and States
+%
+% DERIVED ARTIFACT. Source of truth:
+% Slides/E2EF09C30/01-process-lifecycle-and-states.tex.
+% Structured as a textbook chapter (numbered sections/figures/examples).
+% All TikZ figures are copied from the deck.
+%
+% Pages verified via the CS502 indexes for the same editions on disk
+% (E2EF09C30 has no supporting_books index yet; no page invented):
+% Silberschatz 8e Ch.3 S3.1 (p.101, p.103), S3.2 (pp.105-110), p.110;
+% Stallings 6e Ch.3 S3.1 (p.108), S3.2 (p.111), S3.3 (p.126), S3.4 (p.135),
+% S3.7 (p.147); Bovet & Cesati 3e Ch.3 (pp.79-130, chapter level).
+% ps / /proc / pstree usage is lab practice, no page claimed.
+%
+% Compile: cd Notes/E2EF09C30 && TEXINPUTS=../../Preambles:$TEXINPUTS \
+%   xelatex -interaction=nonstopmode --no-shell-escape \
+%   01-process-lifecycle-and-states-notes.tex  (x2)
+% =============================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{array}
+\input{../../Preambles/header}
+\coursecode{E2EF09C30}
+
+\renewcommand{\thesection}{1.\arabic{section}}
+\renewcommand{\thefigure}{1.\arabic{figure}}
+\renewcommand{\thetable}{1.\arabic{table}}
+
+\newtheorem{example}{Example}
+\renewcommand{\theexample}{1.\arabic{example}}
+
+\newenvironment{definitionbox}[1]{%
+  \par\noindent\textbf{Definition (#1).}\ \itshape
+}{\par\vspace{0.3em}}
+
+\setlength{\emergencystretch}{2.5em}
+
+\title{Process Lifecycle and States\\\large Lecture Notes --- Week 1, Lecture 1\\
+  \normalsize One Small Program, Every State It Visits}
+\author{Auqib Hamid Lone\\[0.3em]
+  \emph{Department of Computer Science \& Engineering}, \emph{GCET Ganderbal}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{One CPU, Three Processes}
+
+A lab machine has one CPU core. On it, \texttt{sort} is working through a
+marks file, a tiny program called \texttt{echo1} has printed ``type one
+key + Enter'' and is now silent, and a report job has been submitted but
+not yet started. To the person at the keyboard, all three feel as if
+they are in progress. The question that organizes this chapter is what
+that feeling hides: \emph{at any instant, which of them is actually
+using the CPU --- and what label does the kernel keep for the others?}
+
+We give the three programs names and keep them for the whole chapter.
+\texttt{sort} has long CPU bursts. \texttt{echo1} needs one line of
+input (a character plus Enter) and then finishes. The report job has a
+name but has not been admitted yet. On one core, at most \key{one}
+process is running at any instant.
+
+\paragraph{Roadmap.} Four questions frame the chapter:
+\begin{enumerate}
+  \item \key{What does the kernel store for a process?} The process
+        control block (PCB) (Section~\ref{sec:pcb}).
+  \item \key{Which states can a process be in?} Five states and six
+        legal transitions (Section~\ref{sec:states}).
+  \item \key{Where does the kernel keep waiting processes?} The ready
+        and device queues (Section~\ref{sec:queues}).
+  \item \key{How does a process begin and end, and how do I see it?}
+        \texttt{fork}, \texttt{exec}, \texttt{exit}, \texttt{wait}, and
+        the lab commands \texttt{ps}, \texttt{/proc}, \texttt{pstree}
+        (Sections~\ref{sec:lifecycle}--\ref{sec:live}).
+\end{enumerate}
+Scheduling \emph{policy} --- who wins the CPU among ready processes, and
+why --- is Week~2. This chapter is the vocabulary that policy will use.
+
+\section{Program vs.\ Process, and the PCB}
+\label{sec:pcb}
+
+A \key{program} is a passive file on disk: instructions and data,
+unchanged while it runs. A \key{process} is a program \emph{in
+execution} --- the unit of work consisting of the code together with its
+current activity: the value of the program counter, the registers, and
+the memory (Silberschatz et al., Ch.~3 \S3.1, p.~101
+\cite{SilberschatzOSC_operating_system_concepts}; Stallings, Ch.~3
+\S3.1, p.~108 \cite{StallingsOS_internals_design_principles}). Running
+\texttt{echo1} twice makes \emph{two} processes from one file; each has
+its own counter, stack, and kernel record.
+
+The kernel's record of a process is the \key{process control block}
+(PCB). It holds the process state, the program counter (\texttt{PC}),
+the registers, scheduling information, memory-management information,
+accounting information, and the list of open files (Silberschatz et al.,
+Ch.~3 \S3.1, p.~103; Stallings, Ch.~3 \S3.3, p.~126). The PCB is what
+lets a process stop and later resume \emph{exactly} where it left off:
+while \texttt{echo1} waits for input, its PCB says ``waiting,'' no CPU
+is spent, and the kernel remembers the exact instruction to resume at.
+In Linux the PCB is the \texttt{task\_struct} (Bovet \& Cesati, Ch.~3,
+pp.~79--130, chapter level).
+
+\section{The Five States}
+\label{sec:states}
+
+\noindent\muted{\textit{Reading: Silberschatz et al., Ch.~3 \S3.1,
+p.~103; Stallings, Ch.~3 \S3.2, p.~111.}}
+
+One small program will visit every state. We name the labels first, then
+watch \texttt{echo1} earn each one.
+
+\begin{definitionbox}{Process state}
+The state of a process is the PCB field that records its current
+activity. A process is in exactly one of five states at any instant.
+\end{definitionbox}
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\ttfamily}l>{\raggedright\arraybackslash}p{0.7\linewidth}@{}}
+\toprule
+\normalfont\textbf{State} & \textbf{Meaning} \\
+\midrule
+new & being created; the PCB is being set up \\
+ready & in memory, able to run, waiting only for a CPU \\
+running & its instructions execute on a CPU right now \\
+waiting & waits until an event (Enter, I/O, timer) \\
+terminated & finished; resources are being reclaimed \\
+\bottomrule
+\end{tabular}
+\caption{The five process states (Silberschatz et al., Ch.~3 \S3.1, p.~103).}
+\label{tab:states}
+\end{table}
+
+The names vary between books. Stallings calls \texttt{waiting}
+``blocked'' and \texttt{terminated} ``exit'' (Ch.~3 \S3.2, p.~111
+\cite{StallingsOS_internals_design_principles}); the states themselves
+are the same.
+
+Figure~\ref{fig:five-state} draws the states as nodes and the permitted
+changes as arrows. Read it from left to right: a process is admitted
+from \texttt{new} into \texttt{ready}; the scheduler dispatches it to
+\texttt{running}; from \texttt{running} it can be interrupted back to
+\texttt{ready}, block in \texttt{waiting}, or exit to
+\texttt{terminated}; and a waiting process returns to \texttt{ready}
+when its event completes.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small},
+      st/.style={dag-node, minimum width=2.3cm, minimum height=0.8cm}]
+    \node[st] (new) at (-5.6,1.4) {\texttt{new}};
+    \node[st] (rdy) at (-2.2,0) {\texttt{ready}};
+    \node[st] (run) at (2.2,0) {\texttt{running}};
+    \node[st] (trm) at (5.6,1.4) {\texttt{terminated}};
+    \node[st] (wt)  at (0,-2.1) {\texttt{waiting}};
+    \draw[observed-edge] (new) -- node[above right, font=\footnotesize] {admitted} (rdy);
+    \draw[observed-edge] (rdy.20) -- node[above, font=\footnotesize] {dispatch} (run.160);
+    \draw[observed-edge] (run.200) -- node[below, font=\footnotesize] {interrupt} (rdy.340);
+    \draw[observed-edge] (run) -- node[below right=-2pt, font=\footnotesize, align=left] {I/O or\\event wait} (wt);
+    \draw[observed-edge] (wt) -- node[below left=-2pt, font=\footnotesize, align=right] {I/O or event\\completion} (rdy);
+    \draw[observed-edge] (run) -- node[above left, font=\footnotesize] {exit} (trm);
+  \end{tikzpicture}
+\caption{The five-state process diagram --- after Silberschatz et al.,
+Ch.~3 \S3.1, p.~103 \cite{SilberschatzOSC_operating_system_concepts}.}
+\label{fig:five-state}
+\end{figure}
+
+\subsection{The six legal transitions}
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}@{}}
+\toprule
+\textbf{Transition} & \textbf{Trigger} & \textbf{Who acts} \\
+\midrule
+\texttt{new} $\to$ \texttt{ready} & admitted & kernel (admission) \\
+\texttt{ready} $\to$ \texttt{running} & chosen for CPU & short-term scheduler \\
+\texttt{running} $\to$ \texttt{ready} & timer interrupt & kernel \\
+\texttt{running} $\to$ \texttt{waiting} & \texttt{getchar}, I/O, sleep & the process itself \\
+\texttt{waiting} $\to$ \texttt{ready} & event occurs & interrupt handler \\
+\texttt{running} $\to$ \texttt{terminated} & \texttt{exit} / fatal error & process / kernel \\
+\bottomrule
+\end{tabular}
+\caption{The six legal transitions, their triggers, and their agents.}
+\label{tab:transitions}
+\end{table}
+
+Two transitions never happen, and both absences are deliberate. There is
+no \texttt{waiting} $\to$ \texttt{running} arrow: a woken process must
+queue for the CPU like every other ready process. There is no
+\texttt{ready} $\to$ \texttt{waiting} arrow: only a running process can
+issue the request it would wait on.
+
+Suppose you type a character and press Enter, so \texttt{echo1}'s
+\texttt{getchar} can now return, while the CPU is busy with
+\texttt{sort}. Does \texttt{echo1} go straight to \texttt{running}? No:
+it goes \texttt{waiting} $\to$ \texttt{ready}. The interrupt handler
+only marks it runnable. The scheduler then chooses among \emph{all}
+ready processes. Keeping ``wake up'' and ``get the CPU'' as separate
+steps is what lets the scheduler enforce a policy.
+
+\subsection{Primer: four ideas before the trace}
+
+Four ideas are used by the trace in the next subsection, so we define
+them now (the full creation/ending story is
+Section~\ref{sec:lifecycle}). \key{\texttt{fork}} duplicates a process:
+the child is made runnable (textbook: \texttt{new} $\to$ \texttt{ready}).
+\key{\texttt{exec}} replaces a process's own image with a new program
+(the shell's child becomes \texttt{echo1}).
+\key{Dispatch} is the short-term scheduler picking a ready process and
+the kernel loading its context; choosing policy is Week~2.
+\key{\texttt{wait}} collects a finished child's exit status and frees
+its PCB. On Linux there is no observable admission queue: the textbook
+\texttt{new} $\to$ \texttt{ready} step is an abstraction for ``the
+child exists and may run.''
+
+\subsection{The smallest program: \texttt{echo1}}
+
+\begin{lstlisting}
+#include <stdio.h>
+int main(void) {
+    int c;
+    printf("type one key + Enter: ");   /* (1) print, needs CPU   */
+    fflush(stdout);
+    c = getchar();                      /* (2) read: waits for Enter */
+    printf("you typed %c\n", c);        /* (3) print again        */
+    return 0;                           /* (4) exit               */
+}
+\end{lstlisting}
+
+Steps 1 and 3 need the CPU. Step 2 needs \emph{you}, the person at the
+keyboard: in a terminal's canonical mode, \texttt{getchar} returns only
+after you type a character and press Enter, when the line is delivered.
+That single fact creates every interesting transition in this chapter.
+Table~\ref{tab:echo-life} traces the whole life. Textbook admission
+(\texttt{new} $\to$ \texttt{ready}) abstracts the Linux \texttt{fork}
+plus \texttt{exec} steps at $t_0$--$t_1$.
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.08\linewidth}>{\raggedright\arraybackslash}p{0.52\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}@{}}
+\toprule
+\textbf{Step} & \textbf{What happens} & \textbf{State after} \\
+\midrule
+$t_0$ & shell \texttt{fork}s; PCB is built & \texttt{new} \\
+$t_1$ & admitted, \texttt{exec}s \texttt{echo1}; joins ready queue & \texttt{ready} \\
+$t_2$ & dispatched; prints the prompt & \texttt{running} \\
+$t_3$ & \texttt{getchar}: no line typed yet & \texttt{waiting} \\
+$t_4$ & you type + Enter; interrupt wakes it & \texttt{ready} \\
+$t_5$ & dispatched again; prints the key & \texttt{running} \\
+$t_6$ & \texttt{return 0} $\to$ \texttt{exit} & \texttt{terminated} \\
+$t_7$ & shell \texttt{wait}s; PCB is freed & gone \\
+\bottomrule
+\end{tabular}
+\caption{\texttt{echo1}'s complete life. Notice $t_3 \to t_4 \to t_5$:
+waiting goes to \emph{ready}, never straight to running.}
+\label{tab:echo-life}
+\end{table}
+
+\begin{example}{Counting processes per state}
+With $N$ cores, at most $N$ processes are \texttt{running}; any number
+may be \texttt{ready}, \texttt{waiting}, or \texttt{new}. On a 6-core
+lab server with 64 processes, at one instant 6 are \texttt{running},
+18 are \texttt{ready}, and 4 are \texttt{new}; none is terminated and
+none is suspended. The rest are waiting:
+$64 - 6 - 18 - 4 = 36$ waiting. Most processes, most of the time, are
+waiting.
+\end{example}
+
+\subsection{Suspended processes}
+
+Memory is finite, and memory pressure is the reason to swap. The
+\key{medium-term scheduler} can \key{swap out} a process: copy its
+image to disk and free its memory, so another process can be admitted
+or run. The swapped process is \key{suspended} --- still the same
+process, just not in memory. Stallings splits each of \texttt{ready}
+and \texttt{waiting} into an in-memory and a suspended version, giving
+a \key{seven-state model} (Ch.~3 \S3.2, p.~111): the two new states
+are \texttt{ready/suspend} (on disk, runnable once brought back) and
+\texttt{blocked/suspend} (on disk and still waiting for an event). A
+suspended process that is waiting for input, say, becomes
+\texttt{ready/suspend} when the input arrives, and only returns to
+\texttt{ready} after being swapped back in.
+
+\section{Queues: Where Waiting Processes Live}
+\label{sec:queues}
+
+\noindent\muted{\textit{Reading: Silberschatz et al., Ch.~3 \S3.2,
+pp.~105--110.}}
+
+A state is just a label. To act on it, the kernel keeps processes of
+each kind in queues:
+
+\begin{itemize}
+  \item \key{Job queue}: processes submitted but not yet admitted. The
+        report job lives here before $t_0$ of \texttt{echo1}'s life.
+  \item \key{Ready queue}: in-memory processes that could run now.
+        \texttt{echo1} sits here at $t_1$ and $t_4$ --- usually a linked
+        list of PCBs.
+  \item \key{Device queues}: one per device, holding processes waiting
+        for that device. \texttt{echo1} sits on the keyboard queue at
+        $t_3$.
+\end{itemize}
+
+Each queue header holds pointers to the first and last PCB; each PCB
+has a pointer to the next PCB in the same queue. Moving a process
+between queues moves a pointer, not the process
+(Figure~\ref{fig:queues}).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small},
+      hd/.style={draw=primary-gold, fill=white, minimum width=2.4cm, minimum height=0.7cm, align=center, font=\footnotesize},
+      pcb/.style={dag-node, minimum width=1.7cm, minimum height=0.7cm}]
+    \node[hd] (rh) at (-5.0,0.9) {ready queue\\head / tail};
+    \node[pcb] (a1) at (-2.2,0.9) {PCB \texttt{sort}};
+    \node[pcb] (a2) at (0.2,0.9) {PCB \texttt{echo1}};
+    \node[hd] (dh) at (-5.0,-0.9) {keyboard queue\\head / tail};
+    \node[pcb] (b1) at (-2.2,-0.9) {PCB \texttt{echo2}};
+    \draw[observed-edge] (rh) -- (a1);
+    \draw[observed-edge] (a1) -- (a2);
+    \draw[observed-edge] (dh) -- (b1);
+    \draw[counterfactual-edge] (rh.north) -- ++(0,0.45) -| node[above, pos=0.25, font=\footnotesize] {tail} (a2.north);
+    \draw[counterfactual-edge] (dh.south) -- ++(0,-0.45) -| node[below, pos=0.25, font=\footnotesize] {tail} (b1.south);
+    \node[font=\footnotesize, text=neutral] at (2.4,-0.9) {next = nil};
+  \end{tikzpicture}
+\caption{Ready and device queues as linked lists of PCBs --- after
+Silberschatz et al., Ch.~3 \S3.2, pp.~105--110
+\cite{SilberschatzOSC_operating_system_concepts}. A second
+\texttt{echo1} run (\texttt{echo2}) waits on the keyboard queue.}
+\label{fig:queues}
+\end{figure}
+
+Table~\ref{tab:queue-trace} shows queue membership over time. Each
+tracked PCB (\texttt{sort}, \texttt{echo1}) is in exactly one place at
+$t_1$--$t_5$. At $t_6$ \texttt{echo1} has terminated and is in none of
+the columns shown; the shell then reaps it ($t_7$ in the life table). At
+$t_4$ \texttt{echo1} is ready but \texttt{sort} still holds the CPU:
+wake-up is not dispatch.
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Time} & \textbf{Running} & \textbf{Ready queue} & \textbf{Keyboard queue} \\
+\midrule
+$t_1$ & \texttt{sort} & \texttt{echo1} & --- \\
+$t_2$ & \texttt{echo1} & \texttt{sort} & --- \\
+$t_3$ & \texttt{sort} & --- & \texttt{echo1} \\
+$t_4$ & \texttt{sort} & \texttt{echo1} & --- \\
+$t_5$ & \texttt{echo1} & \texttt{sort} & --- \\
+$t_6$ & (shell) & \texttt{sort} & --- \\
+\bottomrule
+\end{tabular}
+\caption{Queue membership over time for \texttt{sort} and \texttt{echo1}.}
+\label{tab:queue-trace}
+\end{table}
+
+\section{Creating and Ending Processes}
+\label{sec:lifecycle}
+
+\noindent\muted{\textit{Reading: Silberschatz et al., Ch.~3, p.~110;
+Stallings, Ch.~3 \S3.7, p.~147; Bovet \& Cesati, Ch.~3, pp.~79--130.}}
+
+States label a process. Four calls drive its life: \texttt{fork}
+creates it, \texttt{exec} transforms it, \texttt{exit} ends it,
+\texttt{wait} reaps it.
+
+\key{\texttt{fork()}} duplicates the calling process: a child appears,
+and parent and child both continue from the same point.
+\key{\texttt{exec()}} replaces a process's own image with a new
+program --- this is how the shell starts \texttt{echo1}. Parent and
+child then run independently, each with its own PCB.
+
+\begin{lstlisting}
+pid_t pid = fork();        /* now two processes (if pid >= 0) */
+if (pid < 0) { perror("fork"); exit(1); }
+if (pid == 0) {            /* child */
+    execlp("./echo1", "echo1", NULL);
+    perror("exec"); _exit(127);
+} else                     /* parent (shell) */
+    waitpid(pid, NULL, 0);
+\end{lstlisting}
+
+Check the failure paths: \texttt{fork} can fail (\texttt{pid} $< 0$),
+and if \texttt{execlp} fails the child must not fall through into
+parent logic, so it reports the error and \texttt{\_exit}s. One
+\texttt{fork} returns \emph{twice}: $0$ in the child, the child's PID
+in the parent. Start with 1 process, call \texttt{fork} once, and there
+are 2 processes, both continuing from the same next instruction. That
+is the whole point, and the usual source of confusion.
+
+\begin{example}{Only the child forks again (exam-style escalation)}
+\begin{lstlisting}
+pid_t pid = fork();
+if (pid == 0) (void)fork();   /* second return value ignored */
+printf("hi\n");
+\end{lstlisting}
+Count processes, not calls. The first \texttt{fork} makes 2 processes.
+Only the child satisfies \texttt{pid == 0}, so only the child forks
+again: $1 \to 2 \to 3$ processes. All three reach \texttt{printf}, so
+\textbf{3 lines} print --- not 4 (Figure~\ref{fig:fork-tree}).
+\end{example}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small},
+      st/.style={dag-node, minimum width=2.2cm, minimum height=0.75cm}]
+    \node[st] (p0) at (0,1.8) {\texttt{P0} (start)};
+    \node[st] (p1) at (-3.2,0.3) {\texttt{P1} (child, pid = 0)};
+    \node[st] (p2) at (3.2,0.3) {\texttt{P2} (parent)};
+    \node[st] (p3) at (-3.2,-1.4) {\texttt{P3} (grandchild)};
+    \draw[observed-edge] (p0) -- node[left, font=\footnotesize] {first \texttt{fork()}} (p1);
+    \draw[observed-edge] (p0) -- node[right, font=\footnotesize] {first \texttt{fork()}} (p2);
+    \draw[observed-edge] (p1) -- node[left, font=\footnotesize] {child forks again} (p3);
+    \node[font=\footnotesize, text=neutral] at (3.2,-1.4) {\texttt{P2} does not fork again};
+  \end{tikzpicture}
+\caption{Fork tree for the conditional fork: three processes reach
+\texttt{printf}. (Labels show the forking steps, not PIDs.)}
+\label{fig:fork-tree}
+\end{figure}
+
+\subsection{Ending: \texttt{exit}, \texttt{wait}, zombie, orphan}
+
+A child that calls \texttt{exit} moves \texttt{running} $\to$
+\texttt{terminated}, but the process is not gone until its parent
+reaps it with \key{\texttt{wait()}}/\texttt{waitpid()}, which collects
+the exit status and frees the PCB.
+
+\begin{definitionbox}{Zombie}
+A terminated child whose parent has not yet \texttt{wait}ed. Its PCB
+lingers so the parent can collect the exit status. It uses no CPU.
+\end{definitionbox}
+
+\begin{definitionbox}{Orphan}
+A child whose parent ended first. It is adopted by PID~1
+(\texttt{init}/systemd), keeps running, and is reaped by PID~1 when it
+exits.
+\end{definitionbox}
+
+Terminated $\neq$ gone: gone only after its parent --- or an adoptive
+PID~1, if orphaned --- reaps it. Consider a small demo parent that
+forks a child, the child exits at once, and the parent sleeps without
+ever calling \texttt{wait}: \texttt{ps} shows the child as \texttt{Z}:
+none of running, ready, or waiting --- terminated but unreaped. The
+fix is one \texttt{waitpid} call in the parent. (A normal shell parent
+reaps automatically, which is why this needs an explicit demo parent.)
+
+\section{Seeing It Live (Lab Practice)}
+\label{sec:live}
+
+Linux observation commands are lab practice; this section claims no
+textbook page for them. The textbook states are those of
+Section~\ref{sec:states}. \key{PID} is a process id; \key{PPID} is its
+parent's PID.
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\ttfamily}l>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}p{0.40\linewidth}@{}}
+\toprule
+\normalfont\textbf{\texttt{STAT}} & \textbf{Linux meaning} & \textbf{Textbook state} \\
+\midrule
+R & running or runnable & \texttt{running} \emph{or} \texttt{ready} (merged!) \\
+S & sleeping, interruptible & \texttt{waiting} \\
+D & sleeping, uninterruptible & \texttt{waiting} (disk) \\
+T & stopped (\texttt{Ctrl-Z}) & (not among the five textbook states) \\
+Z & zombie & \texttt{terminated}, unreaped \\
+\bottomrule
+\end{tabular}
+\caption{Reading Linux \texttt{ps} states. The mapping is approximate ---
+on purpose: \texttt{R} merges ready and running. Trailing modifiers
+(such as \texttt{+} for foreground, as in \texttt{S+}) do not change
+the state letter.}
+\label{tab:ps}
+\end{table}
+
+Run \texttt{echo1} in one terminal. While it waits for input, inspect
+it from a second terminal:
+
+\begin{lstlisting}
+$ ./echo1            # terminal 1: prompt shown, waits for Enter
+type one key + Enter:   # (now inspect from terminal 2)
+$ pgrep -a echo1
+5012 ./echo1
+$ ps -o pid,ppid,stat,comm -p 5012    # terminal 2
+  PID  PPID STAT COMMAND
+ 5012  5001  S+   echo1
+$ cat /proc/5012/status | grep -E 'State|PPid'
+State:	S (sleeping)
+PPid:	5001
+$ pstree -p 5001
+bash(5001)---echo1(5012)
+\end{lstlisting}
+
+\texttt{S} means \texttt{waiting} (the \texttt{+} in \texttt{S+} only
+marks the foreground group). Type a character + Enter in terminal~1
+and \texttt{echo1} prints the key and exits; its shell then reaps it.
+Predict the \texttt{STAT} value \emph{before} each run.
+\texttt{pstree -p} shows the parent--child tree with PIDs.
+Field-by-field detail for the Linux process descriptor: Bovet \&
+Cesati, Ch.~3, pp.~79--130 (chapter level).
+
+\section{Exam-Style Check and Exercises}
+
+\begin{example}{GATE-style question (combined)}
+A 4-core machine has 48 processes; none is terminated or suspended. At
+one instant 4 are running, 11 are ready, and 5 are new. (a) How many
+are waiting? (b) A waiting process gets its I/O interrupt --- next
+state? (c) A child exits; its parent never waits. What does \texttt{ps}
+show? (d) For \texttt{pid\_t pid = fork(); if (pid == 0) fork();
+printf(...);}, how many processes print?
+
+\textbf{Answer.} (a) $48 - 4 - 11 - 5 = \textbf{28}$ waiting.
+(b) \texttt{waiting} $\to$ \textbf{ready} --- never straight to running.
+(c) \texttt{Z} (zombie): terminated, unreaped, no CPU held.
+(d) \textbf{3} processes print: $1 \to 2$, then only the child forks.
+\end{example}
+
+\subsection*{Exercises}
+
+\begin{enumerate}
+  \item For each move, say legal or illegal, and why: (a) \texttt{ready}
+        $\to$ \texttt{running} on dispatch; (b) \texttt{waiting} $\to$
+        \texttt{running} on I/O completion; (c) \texttt{running} $\to$
+        \texttt{waiting} on \texttt{getchar}; (d) \texttt{ready} $\to$
+        \texttt{waiting} on \texttt{getchar}.
+  \item An 8-core server has 120 processes: 8 running, 17 ready, 2 new,
+        none terminated and none suspended. How many are waiting?
+  \item \begin{lstlisting}
+fork(); fork(); fork();
+printf("once\n");
+\end{lstlisting}
+        How many processes print, and how many lines appear?
+  \item A parent exits while its child is still running. Who reaps the
+        child when it exits? How is this different from a zombie?
+  \item In \texttt{ps}, what do \texttt{R}, \texttt{S}, and \texttt{Z}
+        tell you? Why can \texttt{R} not tell ready from running?
+\end{enumerate}
+
+\subsection*{Solutions}
+\begingroup\small
+\begin{enumerate}
+  \item (a) Legal: the scheduler dispatches it. (b) Illegal: woken
+        processes go to \texttt{ready}. (c) Legal: the process itself
+        blocks (\texttt{getchar}, I/O, sleep). (d) Illegal: a
+        non-running process cannot issue the request it would wait on.
+  \item Waiting $= 120 - 8 - 17 - 2 = 93$.
+  \item Each fork doubles the processes executing it:
+        $1 \to 2 \to 4 \to 8$. Eight processes print, so 8 lines.
+  \item PID~1 adopts the orphan, and PID~1 reaps it. A zombie is the
+        mirror image: child ended, parent still present but has not
+        \texttt{wait}ed.
+  \item \texttt{R} $=$ \texttt{running} or \texttt{ready} (merged);
+        \texttt{S} $=$ \texttt{waiting}; \texttt{Z} $=$ \texttt{terminated}
+        but unreaped. \texttt{R} means runnable, so it cannot distinguish
+        holding a CPU from waiting for one.
+\end{enumerate}
+\endgroup
+
+\section{Takeaways}
+
+\begin{itemize}
+  \item A process is a program in execution; its PCB stores the state
+        the kernel acts on.
+  \item Five states, six legal transitions; \texttt{waiting} $\to$
+        \texttt{running} and \texttt{ready} $\to$ \texttt{waiting} never
+        occur.
+  \item Suspension adds \texttt{ready/suspend} and
+        \texttt{blocked/suspend} (the seven-state model).
+  \item \texttt{fork} creates, \texttt{exec} replaces the image,
+        \texttt{exit} ends, \texttt{wait} reaps. Unreaped $=$ zombie;
+        parentless $=$ orphan (adopted by PID~1).
+  \item In the lab, \texttt{ps} \texttt{R}/\texttt{S}/\texttt{Z},
+        \texttt{/proc/<pid>/status}, and \texttt{pstree -p} make the
+        diagram visible.
+\end{itemize}
+
+Next lecture: \emph{Threads and concurrency basics} --- two threads in
+one process, what is shared, what is private, and what concurrency
+problem that creates.
+
+\begin{thebibliography}{9}
+\bibitem{SilberschatzOSC_operating_system_concepts}
+A.~Silberschatz, P.~B.~Galvin, and G.~Gagne, \emph{Operating System Concepts},
+8th ed., John Wiley and Sons --- Ch.~3 \S3.1 (process concept p.~101;
+states \& PCB p.~103), \S3.2 (queues pp.~105--110), creation/termination
+and \texttt{fork}/\texttt{exec} (p.~110). \emph{(Page-cited; verified via
+CS502 SilberschatzOSC index; the \S3.2 range is cited by its
+index-verified endpoints, p.~105 queues and p.~110 context
+switch/creation.)}
+\bibitem{StallingsOS_internals_design_principles}
+W.~Stallings, \emph{Operating Systems: Internals and Design Principles}, 6th
+ed., Prentice Hall --- Ch.~3 \S3.1 (p.~108), \S3.2 (states \& suspended
+processes, p.~111), \S3.3 (PCB, p.~126), \S3.4 (process control, p.~135),
+\S3.7 (UNIX SVR4 process management, p.~147). \emph{(Page-cited; verified
+via CS502 StallingsOS index.)}
+\bibitem{BovetCesati_understanding_linux_kernel}
+D.~P.~Bovet and M.~Cesati, \emph{Understanding the Linux Kernel}, 3rd ed.,
+O'Reilly Media, 2006 --- Ch.~3 (processes, \texttt{task\_struct}, process
+switch, \texttt{fork}, \texttt{exit}, pp.~79--130). \emph{(Chapter level;
+verified via CS502 LinuxKernel index.)}
+\end{thebibliography}
+
+\end{document}

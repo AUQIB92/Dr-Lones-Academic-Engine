@@ -1,0 +1,19 @@
+Welcome to Acad Eng. I'm Doctor Lone. Let's install the app and build our first course together.
+I'll use Operating Systems. By the end, we'll have a lecture schedule, slides, and notes for a class on processes.
+On the download page, choose your operating system. Mac users, open the Apple menu and select About This Mac.
+If you see an Apple chip, choose Apple Silicon. If you see Intel, download the Intel version instead.
+Open the disk image, drag the app into Applications, then launch it from there.
+On Windows, run the setup file. Choose your installation folder, click Install, then Finish. Open the app from the Start menu.
+On your first launch, choose a workspace. This is the folder where your courses and teaching materials will live.
+For creating PDFs, install Zee LaTeX. You also need one AI tool. I'll use Codex. Choose Install, then Recheck.
+Sign in to your chosen tool and select a model. Check your provider's pricing before you generate anything.
+In the studio, start a new course. Drop in your syllabus, or paste the text. A simple list of units and topics works well.
+Check the topics the app found. I'll enter C S five zero two, and name the course Operating Systems. Now click Create new course.
+In Structure, choose how many lectures each unit needs. Give more time to topics where students need practice.
+Click Structure my course with AI. Read the proposed schedule, check the order, then continue to Materials.
+Let's pick lecture five. How does a program become a running process? That's the question I want my students to answer.
+Choose slides and lecture notes. Keep the research and planning option on. Now press the button that says, Build lecture pack.
+Once the build finishes, open the Library. Here's a slide from my course, and here are the notes that go with it.
+Check the examples and readings before you teach. Repeat the same steps for the remaining lectures in your schedule.
+When you're ready, open Publish. Review the quality reports and select one lecture. Check the student files and keep the answer keys private.
+Publish to the local docs folder. You can share the course online later, when you're ready. Enjoy teaching your first course.

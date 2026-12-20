@@ -1,0 +1,14 @@
+00:00  Your first course
+00:17  Download AcadEng
+00:26  Install on Mac
+00:41  Install on Windows
+00:50  Workspace and AI setup
+01:17  Import your syllabus
+01:37  Structure the course
+01:54  Build a lecture pack
+02:14  Preview slides and notes
+02:33  Publish student files
+02:54  Build your instructor website
+03:14  My courseware website
+03:29  CS502 student materials
+03:48  CS401 calendar and sharing
