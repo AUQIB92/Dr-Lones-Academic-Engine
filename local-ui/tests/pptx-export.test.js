@@ -57,6 +57,11 @@ test('collectPptx builds a valid pptx package (python-pptx opens it when availab
       assert.match(listing, /ppt\/slides\/slide1\.xml/);
       assert.match(listing, /ppt\/presentation\.xml/);
       assert.match(listing, /\[Content_Types\]\.xml/);
+      // OOXML schema: majorFont/minorFont require an <a:ea> child
+      // (caught by Anthropic docx skill validator, Round 62).
+      const themeXml = execFileSync('unzip', ['-p', pptxPath, 'ppt/theme/theme1.xml'], { encoding: 'utf8' });
+      assert.match(themeXml, /<a:majorFont><a:latin[^>]*/);
+      assert.match(themeXml, /<a:ea\s/);
     }
     // Real-world validation: python-pptx must open it and read slide text.
     try {

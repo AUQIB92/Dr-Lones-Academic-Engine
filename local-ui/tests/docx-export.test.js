@@ -54,6 +54,12 @@ test('collectDocx builds a docx package (python-docx opens it when available)', 
     if (listing) {
       assert.match(listing, /word\/document\.xml/);
       assert.match(listing, /word\/styles\.xml/);
+      // OOXML schema: pgMar requires header/footer/gutter (caught by
+      // Anthropic docx skill validator, Round 62).
+      const docXml = execFileSync('unzip', ['-p', docxPath, 'word/document.xml'], { encoding: 'utf8' });
+      assert.match(docXml, /<w:pgMar[^>]*w:header=/);
+      assert.match(docXml, /<w:pgMar[^>]*w:footer=/);
+      assert.match(docXml, /<w:pgMar[^>]*w:gutter=/);
     }
     try {
       const py = execFileSync('python3', ['-c', `
