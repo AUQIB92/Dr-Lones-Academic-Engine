@@ -7,6 +7,7 @@ import {
 import type { CourseDetail, Lecture, LectureSchedule as LectureScheduleData } from '@/lib/api';
 import { api, desktopBridge } from '@/lib/api';
 import { Card, StepIntro, Tag, btnGhost, btnPrimary, cn } from '@/components/ui';
+import { SemesterOverview } from './SemesterOverview';
 import { JobProgress, useJobRunner } from './JobProgress';
 
 export interface SelectedLecture {
@@ -31,7 +32,7 @@ const DELIVERABLES: DeliverableDef[] = [
   { id: 'lab', label: 'Lab Sheet', hint: 'Procedure, observations, viva', icon: FlaskConical, command: (t) => `/lab-manual ${t}` },
   { id: 'coding', label: 'Coding Assignment', hint: 'Autograded programming task', icon: Code2, command: (t) => `/coding-assignment ${t}` },
   { id: 'gate', label: 'Exam Practice', hint: 'Exam-style questions + answers, tailored to the subject', icon: Target, command: (t) => `/competitive-exam-questions ${t}` },
-  { id: 'video', label: 'Explainer Video', hint: 'Script + storyboard, then MP4', icon: Clapperboard, command: (t) => `/render-lecture-video ${t}` },
+  { id: 'video', label: 'Explainer Video', hint: 'Prompt2Render narrated MP4 with captions; first use sets up its local renderer', icon: Clapperboard, command: (t) => `/course-explainer-video ${t}` },
   { id: 'handout', label: 'Instructor Handout', hint: 'Complete teaching guide (private)', icon: BookOpen, command: (t) => `/instructor-handout ${t}` },
 ];
 
@@ -41,10 +42,11 @@ function isBadgeReady(badges: Lecture['badges'] | undefined, id: DeliverableId):
   switch (id) {
     case 'slides': return !!badges.slides;
     case 'notes': return !!badges.notes;
-    case 'assignment': return !!(badges.assignment || badges.assignmentKey);
+    case 'assignment': return !!badges.assignment;
+    case 'handout': return !!badges.handout;
     case 'lab': return !!badges.lab;
     case 'gate': return !!badges.examPractice;
-    case 'video': return !!(badges.video || badges.storyboard);
+    case 'video': return !!badges.video;
     default: return false;
   }
 }
@@ -188,10 +190,16 @@ export function MaterialsStep({
         sub="For each lecture the AI first researches the topic and writes a lecture plan — objectives, outline, worked examples, misconceptions, page citations — then the repo skills build slides, notes, assignments, labs and more inside the app."
       />
 
+      {schedule?.exists && allLectures.length > 0 && (
+        <SemesterOverview key={detail.code} schedule={allLectures} lectures={detail.lectures}
+          current={current?.number} disabled={job.state.running || !!batch} onSelect={onSelect} />
+      )}
+
       {!schedule?.exists || allLectures.length === 0 ? (
-        <Card className="text-center">
+        <Card className="px-5 py-10 text-center">
           <p className="text-sm text-slate-500 dark:text-slate-400">No lecture schedule yet for {detail.code}. Structure the course into lectures first — that becomes your building checklist here.</p>
-          <button type="button" onClick={onBack} className={cn(btnPrimary, 'mt-3')}><ArrowLeft className="h-4 w-4" /> Go to Step 2 — Structure</button>
+          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">Structure turns your syllabus into lectures with readings and deliverables — that checklist is what materials build from.</p>
+          <button type="button" onClick={onBack} className={cn(btnPrimary, 'mt-4')}><ArrowLeft className="h-4 w-4" /> Go to Step 2 — Structure</button>
         </Card>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[270px_minmax(0,1fr)]">
@@ -205,7 +213,7 @@ export function MaterialsStep({
                   {u.lectures.map((l) => {
                     const active = current?.number === l.number;
                     return (
-                      <button key={l.number} type="button" onClick={() => onSelect({ ...l, unit: u.unit })} aria-current={active}
+                      <button key={l.number} disabled={job.state.running || !!batch} type="button" onClick={() => onSelect({ ...l, unit: u.unit })} aria-current={active}
                         className={cn(
                           'flex w-full items-center gap-2 rounded-[13px] px-2.5 py-2 text-left text-[12.5px] transition-all duration-150',
                           active ? 'bg-gradient-to-b from-[#125362] to-[#0b3441] text-white shadow-[0_10px_22px_-14px_rgba(15,23,42,0.8)] dark:bg-none dark:bg-white dark:text-slate-900'
@@ -308,7 +316,7 @@ export function MaterialsStep({
                     <button type="button" onClick={() => void runPlan()} disabled={job.state.running} className={btnPrimary}>
                       <Sparkles className="h-4 w-4 text-amber-400" /> Research &amp; plan this lecture
                     </button>
-                    <span className="text-[12.5px] text-slate-400">Optional — &ldquo;Research &amp; plan first&rdquo; below runs it automatically before generating.</span>
+                    <span className="text-[12.5px] text-slate-600 dark:text-slate-400">Optional — &ldquo;Research &amp; plan first&rdquo; below runs it automatically before generating.</span>
                   </div>
                 )}
               </Card>
@@ -345,12 +353,12 @@ export function MaterialsStep({
                         <span className={cn('inline-flex items-center gap-2 font-semibold text-slate-900 dark:text-white', on && 'text-amber-900 dark:text-amber-100')}>
                           <Icon className={cn('h-4.5 w-4.5', on ? 'text-amber-700 dark:text-amber-400' : 'text-slate-400')} /> {d.label}
                         </span>
-                        <span className="mt-1 block pr-6 text-[12.5px] leading-snug text-slate-500 dark:text-slate-400">{d.hint}</span>
-                        <span className="mt-2 inline-flex items-center">
-                          {ready
-                            ? <Tag tone="ok"><CircleCheck className="h-3 w-3" /> Ready</Tag>
-                            : <Tag tone="mut"><CircleAlert className="h-3 w-3" /> Not built</Tag>}
-                        </span>
+                        <span className="mt-1 block pr-6 text-[12.5px] leading-snug text-slate-600 dark:text-slate-300">{d.hint}</span>
+                        {ready && (
+                          <span className="mt-2 inline-flex items-center">
+                            <Tag tone="ok"><CircleCheck className="h-3 w-3" /> Ready</Tag>
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -392,9 +400,11 @@ export function MaterialsStep({
         </div>
       )}
 
-      <div className="flex flex-wrap justify-between gap-2">
-        <button type="button" onClick={onBack} className={btnGhost}><ArrowLeft className="h-4 w-4" /> Structure</button>
-      </div>
+      {schedule?.exists && (
+        <div className="flex flex-wrap justify-between gap-2">
+          <button type="button" onClick={onBack} className={btnGhost}><ArrowLeft className="h-4 w-4" /> Structure</button>
+        </div>
+      )}
     </div>
   );
 }

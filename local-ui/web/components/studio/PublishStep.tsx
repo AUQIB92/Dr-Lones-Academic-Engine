@@ -144,19 +144,19 @@ export function PublishStep({
   return (
     <div className="animate-fade-up space-y-4">
       {onOpenInstructor && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/70 px-4 py-3.5 ring-1 ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/85 px-4 py-3.5 ring-1 ring-stone-900/[0.12] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
           <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20">
             <FileUp className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-[1_1_280px]">
             <p className="text-[13px] font-semibold text-slate-900 dark:text-white">Instructor homepage on GitHub Pages</p>
-            <p className="text-[12px] leading-relaxed text-slate-500 dark:text-slate-400">Upload your CV and build the homepage from <strong>Settings → Instructor</strong>. Course materials publish from this step.</p>
+            <p className="text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">Upload your CV and build the homepage from <strong>Settings → Instructor</strong>. Course materials publish from this step.</p>
           </div>
           <button type="button" onClick={onOpenInstructor} className={btnGhost}>Open Instructor settings</button>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/70 px-4 py-3.5 ring-1 ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
-        <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/15 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/85 px-4 py-3.5 ring-1 ring-stone-900/[0.12] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
+        <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-teal-50 text-teal-700 ring-1 ring-teal-600/15 dark:bg-teal-500/10 dark:text-teal-300 dark:ring-teal-400/20">
           <Archive className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-[1_1_280px]">
@@ -178,6 +178,8 @@ export function PublishStep({
         >
           <Archive className="h-4 w-4" /> Download student pack
         </a>
+        <div className="flex basis-full flex-wrap items-center gap-2 border-t border-stone-900/[0.07] pt-3 dark:border-white/10 sm:pl-12">
+          <span className="text-[12px] font-semibold text-slate-600 dark:text-slate-300">More formats:</span>
         <a
           href={`/api/courses/${encodeURIComponent(courseCode)}/common-cartridge`}
           download={`${courseCode}-common-cartridge.zip`}
@@ -238,8 +240,24 @@ export function PublishStep({
         >
           PowerPoint all (.zip)
         </a>
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/70 px-4 py-3.5 ring-1 ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
+      <JobProgress job={job} />
+      <QualityView
+        courseCode={courseCode}
+        detail={detail}
+        quality={quality}
+        publish={publish}
+        onRescore={onRefresh}
+        onAutofix={() => {
+          const l = detail?.lectures.find((x) => x.qualityScore != null && x.qualityScore < 80) || detail?.lectures[0];
+          if (!l) { onToast('No lectures to auto-fix yet — build materials in step 3 first.', true); return; }
+          void job.run({ kind: 'command', command: `/slide-excellence ${courseCode}/${l.id}`, label: `Auto-fix below-80 — ${l.id}` });
+        }}
+        onPublish={(lectureId) => void onPublish(lectureId)}
+        onToast={onToast}
+      />
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/85 px-4 py-3.5 ring-1 ring-stone-900/[0.12] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
         <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20">
           <Award className="h-4 w-4" />
         </span>
@@ -261,18 +279,18 @@ export function PublishStep({
             className={btnPrimary} title={`Run /accreditation ${courseCode}`}>
             <Award className="h-4 w-4" /> Build CO–PO matrix
           </button>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex shrink-0 items-center gap-1.5">
             <input value={program} onChange={(e) => setProgram(e.target.value)} placeholder="Program e.g. CSE"
-              aria-label="Program name for SAR autopilot" className={`${fieldCls} w-[132px] px-2.5 py-1.5 text-xs`} />
+              aria-label="Program name for SAR autopilot" className={`${fieldCls} h-[41px] w-[132px] px-2.5 py-0 text-[13px]`} />
             <button type="button" disabled={job.state.running || !program.trim()}
               onClick={() => void job.run({ kind: 'command', command: `/accreditation-autopilot ${program.trim()}`, label: `Program SAR autopilot — ${program.trim()}` })}
-              className={btnGhost} title="Roll up every course in the program into one Self-Assessment Report">
+              className={`${btnGhost} shrink-0 whitespace-nowrap`} title="Roll up every course in the program into one Self-Assessment Report">
               Program SAR
             </button>
           </span>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/70 px-4 py-3.5 ring-1 ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/85 px-4 py-3.5 ring-1 ring-stone-900/[0.12] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
         <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-teal-50 text-teal-700 ring-1 ring-teal-600/15 dark:bg-teal-500/10 dark:text-teal-300 dark:ring-teal-400/20">
           <ListChecks className="h-4 w-4" />
         </span>
@@ -301,8 +319,8 @@ export function PublishStep({
           <ListChecks className="h-4 w-4" /> {queue ? `Building ${queue.i}/${queue.total}…` : `Build ${missing.length} missing pack${missing.length === 1 ? '' : 's'}`}
         </button>
       </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/70 px-4 py-3.5 ring-1 ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
-        <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-sky-50 text-sky-700 ring-1 ring-sky-600/15 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-400/20">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/85 px-4 py-3.5 ring-1 ring-stone-900/[0.12] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
+        <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20">
           <ClipboardList className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-[1_1_280px]">
@@ -341,21 +359,6 @@ export function PublishStep({
         <input ref={importRef} type="file" accept=".csv,text/csv" hidden
           onChange={(e) => { const f = e.target.files?.[0]; if (f) void importMarks(f); e.target.value = ''; }} />
       </div>
-      <JobProgress job={job} />
-      <QualityView
-        courseCode={courseCode}
-        detail={detail}
-        quality={quality}
-        publish={publish}
-        onRescore={onRefresh}
-        onAutofix={() => {
-          const l = detail?.lectures.find((x) => x.qualityScore != null && x.qualityScore < 80) || detail?.lectures[0];
-          if (!l) { onToast('No lectures to auto-fix yet — build materials in step 3 first.', true); return; }
-          void job.run({ kind: 'command', command: `/slide-excellence ${courseCode}/${l.id}`, label: `Auto-fix below-80 — ${l.id}` });
-        }}
-        onPublish={(lectureId) => void onPublish(lectureId)}
-        onToast={onToast}
-      />
     </div>
   );
 }
