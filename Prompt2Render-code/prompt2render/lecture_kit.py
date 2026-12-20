@@ -76,9 +76,11 @@ def M(s, size=28, color=INK, **kw):
     return Text(str(s), font_size=size, color=color, font=MONO, **kw)
 
 
-def fit(m, w=PANE_W):
+def fit(m, w=PANE_W, h=None):
     if m.width > w:
         m.scale_to_fit_width(w)
+    if h is not None and m.height > h:
+        m.scale_to_fit_height(h)
     return m
 
 
@@ -86,7 +88,7 @@ def card(text, color=EDGE, w=PANE_W, h=0.8, size=26, ink=INK):
     box = RoundedRectangle(corner_radius=0.14, width=w, height=h,
                            stroke_color=color, stroke_width=2.5,
                            fill_color=CELL, fill_opacity=1)
-    lab = fit(T(text, size, ink), w - 0.4)
+    lab = fit(T(text, size, ink), w - 0.4, h - 0.16)
     return VGroup(box, lab.move_to(box))
 
 
@@ -434,11 +436,11 @@ class LScene(Scene):
                         f'text "{_shown(p)[:30]}" overlaps text "{_shown(q)[:30]}"', self.b)
 
     def headline(self, text, color=DIM, size=26):
-        return fit(T(text, size, color, weight=BOLD)).move_to([CX, 2.85, 0])
+        return fit(T(text, size, color, weight=BOLD), h=0.95).move_to([CX, 2.85, 0])
 
     def tell(self, text, color=INK, rt=0.6, y=-2.35):
         """One short status line under the animation, replaced in place."""
-        new = fit(T(text, 28, color, weight=BOLD)).move_to([CX, y, 0])
+        new = fit(T(text, 28, color, weight=BOLD), h=0.85).move_to([CX, y, 0])
         if self.say is None:
             self.say = new
             self.go(FadeIn(new), rt=rt)  # noqa: F405

@@ -399,7 +399,7 @@ export default function Home() {
             {([
               { id: 'studio', label: 'Studio', icon: LayoutDashboard, title: 'Syllabus → structure → materials → publish' },
               { id: 'library', label: 'Library', icon: LibraryBig, title: 'All lecture materials — preview, paths & Show in folder' },
-              { id: 'research', label: 'Research', icon: FlaskConical, title: 'Skill library — lit reviews, paper review, grants, accreditation & more' },
+              { id: 'research', label: 'Research', icon: FlaskConical, title: 'Literature surveys, research gaps and paper drafts' },
             ] as const).map(({ id, label, icon: Icon, title }) => {
               const active = view === id;
               return (
@@ -474,6 +474,9 @@ export default function Home() {
               onOpenInstructor={() => { setSettingsTab('instructor'); setView('settings'); }}
             />
           </div>}
+          {!loading && <div hidden={view !== 'research'}>
+            <ResearchView courseCode={courseCode} runnerId={runnerId} onToast={toast} />
+          </div>}
           {loading ? (
             <div className="space-y-4" aria-label="Loading studio">
               <Skeleton className="h-40 w-full" /><Skeleton className="h-64 w-full" />
@@ -486,9 +489,7 @@ export default function Home() {
             </div>
           ) : view === 'library' ? (
             <LibraryView courseCode={courseCode} refreshNonce={refreshTick} onToast={toast} />
-          ) : view === 'research' ? (
-            <ResearchView courseCode={courseCode} runnerId={runnerId} onToast={toast} />
-          ) : view === 'studio' ? null : (
+          ) : view === 'research' || view === 'studio' ? null : (
             <div className="animate-fade-up space-y-4">
               <div className="inline-flex max-w-full flex-wrap rounded-[13px] bg-white/70 p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_24px_-22px_rgba(15,23,42,0.35)] ring-1 ring-stone-900/[0.08] backdrop-blur-xl dark:bg-white/[0.045] dark:ring-white/10" role="group" aria-label="Settings section">
                 {([['instructor', 'Instructor', UserRound], ['ai', 'AI Connections', PlugZap], ['github', 'GitHub Pages', Github], ['workspace', 'Workspace & Billing', Building2], ['voice', 'Voice & Video', Mic]] as const).map(([tab, label, Icon]) => (
@@ -535,7 +536,7 @@ export default function Home() {
         commands={[
           { id: 'go-studio', label: 'Go to Studio — syllabus → structure → materials → publish', hint: 'View', icon: <LayoutDashboard className="h-4 w-4" />, run: () => setView('studio') },
           { id: 'go-library', label: 'Go to Library — preview all lecture materials', hint: 'View', icon: <LibraryBig className="h-4 w-4" />, run: () => setView('library') },
-          { id: 'go-research', label: 'Go to Research — skill library for papers, grants & accreditation', hint: 'View', icon: <FlaskConical className="h-4 w-4" />, run: () => setView('research') },
+          { id: 'go-research', label: 'Go to Research — survey literature, check gaps and draft papers', hint: 'View', icon: <FlaskConical className="h-4 w-4" />, run: () => setView('research') },
           { id: 'new-course', label: 'New course — upload a syllabus…', hint: 'Create', icon: <Plus className="h-4 w-4" />, run: startNewCourse },
           { id: 'doctor', label: 'Doctor — check XeLaTeX & AI tools', hint: 'Tools', icon: <Stethoscope className="h-4 w-4" />, run: () => setDoctorOpen(true) },
           { id: 'preview', label: previewOpen ? 'Hide preview panel' : 'Show preview panel', hint: 'Ctrl/⌘ J', icon: <PanelRight className="h-4 w-4" />, run: () => setPreviewOpen((p) => !p) },

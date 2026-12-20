@@ -281,7 +281,7 @@ class Beat(Scene):
         self._pic_t0 = 0.0
         self.head = None
         if self.TITLE:
-            t = fit(B(self.TITLE, 40, INK), 12.0).to_edge(UP, buff=0.42)
+            t = fit(B(self.TITLE, 40, INK), 12.0, 0.78).to_edge(UP, buff=0.42)
             rule = Line(LEFT * 1.2, RIGHT * 1.2, color=BLUE, stroke_width=4)
             rule.next_to(t, DOWN, buff=0.16)
             self.head = VGroup(t, rule)

@@ -1,3 +1,4 @@
+import { BETA_VERSION } from '@/lib/marketing';
 import type { Metadata } from 'next';
 import './globals.css';
 
@@ -21,7 +22,7 @@ const jsonLd = {
   description: 'Local-first academic studio that turns a syllabus into a complete, quality-gated course (slides, notes, assignments, labs, exam practice, publishable course hub). Runs entirely on your own machine; nothing is uploaded.',
   url: 'https://acadeng.netlify.app/',
   downloadUrl: 'https://acadeng.netlify.app/downloads/mac',
-  softwareVersion: '1.0.0-beta.6',
+  softwareVersion: BETA_VERSION,
   isAccessibleForFree: true,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   author: { '@type': 'Person', name: 'Dr. Auqib Hamid Lone' },

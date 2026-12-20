@@ -210,6 +210,13 @@ function ensureSkillsSeed(workspace) {
   if (!seed) { log('[skills] no skill seed available'); return; }
   const dest = path.join(workspace, '.claude');
   if (fs.existsSync(path.join(dest, 'skills'))) {
+    const research = path.join('skills', 'research-project', 'SKILL.md');
+    try {
+      if (fs.existsSync(path.join(seed, '.claude', research)) && !fs.existsSync(path.join(dest, research))) {
+        fs.mkdirSync(path.dirname(path.join(dest, research)), { recursive: true });
+        fs.copyFileSync(path.join(seed, '.claude', research), path.join(dest, research), fs.constants.COPYFILE_EXCL);
+      }
+    } catch (err) { log('[skills] research skill installation skipped: ' + err.message); }
     const rel = path.join('skills', 'course-explainer-video', 'SKILL.md');
     const target = path.join(dest, rel);
     const source = path.join(seed, '.claude', rel);
@@ -218,7 +225,7 @@ function ensureSkillsSeed(workspace) {
       if (!fs.existsSync(source)) return;
       if (fs.existsSync(target)) {
         const digest = require('node:crypto').createHash('sha256').update(fs.readFileSync(target)).digest('hex');
-        if (digest !== '845e5cb685295573ddbc206438d3486560ecaeec0f8b2e109d62a43071ff514c') return;
+        if (digest !== '1414a4189ddedc0be8240474f723a6e29176b8cd9ff3988eb64266d2eeb8a6f4' && digest !== '845e5cb685295573ddbc206438d3486560ecaeec0f8b2e109d62a43071ff514c') return;
       }
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.copyFileSync(source, target);

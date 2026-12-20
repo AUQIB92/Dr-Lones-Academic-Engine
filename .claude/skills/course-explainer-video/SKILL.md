@@ -34,6 +34,8 @@ Write a concise, teachable explainer. Prefer the requested duration if supplied,
 
 ## 3. Render with Prompt2Render
 
+Plan an anatomy-style sequence for mechanisms. Show the whole system, isolate and label a part, animate one change, trace the effect and ask for a prediction. Keep colors and positions consistent. Use short labels instead of copying narration. Wrap long headings at word boundaries or split across beats before shrinking. Fit both width and height of every label and its destination. Leave 5% side margins and reserve the bottom 15% for player captions. Check the densest frame and transition endpoints at preview resolution. Repair only affected sections and reuse unchanged narration and alignment. Verify the assembled video with captions visible.
+
 Render speed comes from `ACADENG_VIDEO_SPEED` (fast|balanced|quality, Settings → Voice & Video) with matching engine env (`P2R_MANIM_QUALITY` l/m/h = 480p15/720p30/1080p30, `P2R_MAX_SCENE_ATTEMPTS` 1/2/3). The engine default is 1080p30 with unlimited attempts — respect the injected profile instead of overriding it: in fast mode render once at draft quality and do not loop repairs; the manim CLI reads P2R_MANIM_QUALITY and accepts no quality flag. Balanced (720p30) is the default for a reason: text and diagrams stay crisp at roughly a third of the 1080p render time.
 
 FIRST decide the generation mode from the environment AcadEng injected (`printenv ACADENG_LLM_MODE P2R_LLM_PROVIDER`):

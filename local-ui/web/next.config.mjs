@@ -7,7 +7,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   // lib/server modules import local-ui/shared/* (course entitlements);
   // Turbopack refuses files outside the project root by default.
-  turbopack: { root: path.resolve(__dirname, '..') },
+  // Desktop Webpack packaging expects server.js directly inside standalone.
+  ...(process.env.ACADENG_DESKTOP_BUILD !== '1' ? { turbopack: { root: path.resolve(__dirname, '..') } } : {}),
   reactStrictMode: true,
   // A signed Electron bundle must remain read-only after launch.
   ...(process.env.ACADENG_DESKTOP_BUILD === '1' ? { experimental: { isrFlushToDisk: false } } : {}),

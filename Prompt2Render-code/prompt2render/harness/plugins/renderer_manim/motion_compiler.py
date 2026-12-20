@@ -400,7 +400,7 @@ _P2R_SCENE_BASES = ("Scene", "ThreeDScene", "MovingCameraScene", "VectorScene")
 #: Matches ``class Scene01(Scene):`` and any other recognised base, with or
 #: without indentation (a scene class may be nested).
 _P2R_SCENE_CLASS_RE = (
-    r"^(?P<indent>[ \t]*)class\s+(?P<name>Scene\w*)\s*\(\s*"
+    r"^(?P<indent>[ \t]*)class\s+(?P<name>[A-Za-z_]\w*)\s*\(\s*"
     r"(?P<base>" + "|".join(_P2R_SCENE_BASES) + r")\s*\)\s*:"
 )
 
@@ -1268,6 +1268,18 @@ class _P2RGeometrySafeMixin:
             if bounds is None:
                 continue
 
+            # A translation cannot fix a label spanning both edges.
+            # Fit once, preserving proportions, then measure its actual position.
+            width, height = bounds[1] - bounds[0], bounds[3] - bounds[2]
+            scale = min(1.0, (2 * self.P2R_SAFE_X - 0.02) / max(width, 1e-6),
+                        (2 * self.P2R_SAFE_Y - 0.02) / max(height, 1e-6))
+            if scale < 1.0:
+                mob.scale(scale)
+                moved = True
+                bounds = self._p2r_bounds(mob)
+                if bounds is None:
+                    continue
+
             dx = 0.0
             dy = 0.0
 
@@ -2103,6 +2115,8 @@ class _P2RGeometrySafeMixin:
         # Relief first: a collision that can be shrunk away should never reach
         # the repair loop, which costs a scene regeneration per attempt.
         self._p2r_relieve_overlap()
+        if self.P2R_FIX_OVERLAP:
+            self._p2r_contain_safe_area()
 
         measured = []
 
@@ -2286,6 +2300,10 @@ class _P2RGeometrySafeMixin:
 
 __P2R_CAPTION_BLOCK__
     def play(self, *animations, **kwargs):
+        # Direct add() followed by wait() otherwise records the overhang
+        # for the entire hold before the post-animation check runs.
+        if self.P2R_FIX_OVERLAP:
+            self._p2r_contain_safe_area()
         self._p2r_prelayout(animations)
 
         result = super().play(*animations, **kwargs)
