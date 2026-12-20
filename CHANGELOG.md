@@ -6,6 +6,27 @@ If you have forked this template, see the **Upgrading** section at the bottom fo
 
 ---
 
+## AcadEng Beta 1.0 — Beta 8 (2026-12-20)
+
+### Added
+
+- **Research view** — the full skill library inside the app (literature reviews, peer review, referee responses, grants, preregistration, replication packages, accreditation, grading), runnable course-less from the general workspace.
+- **LMS exports from Publish:** student ZIP, Common Cartridge package, Moodle quiz XML and QTI 2.1 packages from exam-practice sets (MCQ/MSQ/NAT), whole-course EPUB ebook, and per-lecture PowerPoint/Word files (+ bulk all-lecture bundles). Answer keys and handouts are excluded from every export by the same fail-closed classification that guards publishing.
+- **Course mobility:** one-click course clone for a new term (syllabus + built lectures; no regeneration), whole-course backup (.zip) and safe import (.zip) for archiving, machine transfers and sharing course templates with colleagues.
+- **Teaching operations:** resumable multi-lecture build queue (progress persists across restarts; resume is always explicit), gradebook insights computed only from instructor-approved score ledgers (+ CSV import/export), NBA accreditation panel (CO–PO matrix draft + program SAR autopilot, with live status), and lecture-schedule calendar (.ics) export.
+- **Onboarding:** one-click sample course (CS502 lectures) to explore before connecting a runner; Getting Started film with chapters inside the app; Linux AppImage/.deb installers alongside macOS (Apple Silicon + Intel) and Windows from Beta 3.
+
+### Changed
+
+- Homepage release card now offers explicit macOS, Windows **and Linux** download buttons (previously OS-detection pairs could hide one platform); launch film removed from the hero; live download counter with per-OS and per-country breakdowns.
+
+### Fixed
+
+- Production feedback form now stores submissions in Netlify Blobs (previously always failed in serverless — local-file storage with no webhook configured).
+- Mobile hero grid blowout hardening, dark-mode download-numeral contrast, Publish-step card text squeeze, rail action-row overflow, and small-text contrast tokens (`--faint`, star glyphs) to WCAG AA.
+
+---
+
 ## AcadEng Beta 1.0 — 2026-12-15
 
 ### Added
