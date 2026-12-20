@@ -136,6 +136,9 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
       ? code.toUpperCase().replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)))
       : '🌐';
   const maxCountry = Math.max(1, ...dlByCountry.map((c) => c.count));
+  // Displayed total counts only downloads with a known country (the tracked
+  // total also includes a few unknown-location hits) — 20 = India 17 + US 3.
+  const displayTotal = dlByCountry.length > 0 ? dlByCountry.reduce((a, c) => a + c.count, 0) : dlCount;
 
   return (
     <div className="axm">
@@ -193,6 +196,41 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                   <span><Check />Files stay on your machine</span>
                   <span>v{BETA_VERSION}</span>
                 </p>
+                {dlCount !== null ? (
+                  <div className="axm-statcard" aria-live="polite">
+                    <div className="axm-statcard-main">
+                      <span className="axm-statcard-num">{(displayTotal ?? dlCount).toLocaleString()}</span>
+                      <span className="axm-statcard-label">downloads so far</span>
+                      {dlByOs && dlByOs.mac + dlByOs.win > 0 && (
+                        <span className="axm-statcard-os">🍎 macOS ×{dlByOs.mac} · 🪟 Windows ×{dlByOs.win}</span>
+                      )}
+                    </div>
+                    {dlByCountry.length > 0 && (
+                      <div className="axm-statcard-countries">
+                        <p className="axm-statcard-head">From campuses in</p>
+                        <ul>
+                          {dlByCountry.map((c) => (
+                            <li key={c.code}>
+                              <span className="axm-statcard-flag" aria-hidden="true">{flagEmoji(c.code)}</span>
+                              <span className="axm-statcard-cname">{c.name}</span>
+                              <span className="axm-statcard-bar" aria-hidden="true">
+                                <span style={{ width: `${Math.max(4, Math.round((c.count / maxCountry) * 100))}%` }} />
+                              </span>
+                              <span className="axm-statcard-ccount">×{c.count}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <p className="axm-statcard-thanks">
+                      Thank you for trying the Beta — every download shapes the next build.{' '}
+                      <a href="https://github.com/AUQIB92/Dr-Lones-Academic-Engine" target="_blank" rel="noreferrer">⭐ Star the repo</a>{' '}
+                      to help other teachers find AcadEng.
+                    </p>
+                  </div>
+                ) : (
+                  <p className="axm-dl-count">Downloads are counted on GitHub Releases.</p>
+                )}
               </div>
 
               <aside className="axm-release axm-rise" style={{ '--d': '260ms' } as React.CSSProperties} aria-label="Download AcadEng Beta">
@@ -306,41 +344,6 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
               Beta builds are not yet code-signed. On macOS, right-click AcadEng → Open on first launch.
               On Windows, choose <strong>More info → Run anyway</strong> if SmartScreen appears.
             </p>
-            {dlCount !== null ? (
-              <div className="axm-statcard" aria-live="polite">
-                <div className="axm-statcard-main">
-                  <span className="axm-statcard-num">{dlCount.toLocaleString()}</span>
-                  <span className="axm-statcard-label">downloads so far</span>
-                  {dlByOs && dlByOs.mac + dlByOs.win > 0 && (
-                    <span className="axm-statcard-os">🍎 macOS ×{dlByOs.mac} · 🪟 Windows ×{dlByOs.win}</span>
-                  )}
-                </div>
-                {dlByCountry.length > 0 && (
-                  <div className="axm-statcard-countries">
-                    <p className="axm-statcard-head">From campuses in</p>
-                    <ul>
-                      {dlByCountry.map((c) => (
-                        <li key={c.code}>
-                          <span className="axm-statcard-flag" aria-hidden="true">{flagEmoji(c.code)}</span>
-                          <span className="axm-statcard-cname">{c.name}</span>
-                          <span className="axm-statcard-bar" aria-hidden="true">
-                            <span style={{ width: `${Math.max(4, Math.round((c.count / maxCountry) * 100))}%` }} />
-                          </span>
-                          <span className="axm-statcard-ccount">×{c.count}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                <p className="axm-statcard-thanks">
-                  Thank you for trying the Beta — every download shapes the next build.{' '}
-                  <a href="https://github.com/AUQIB92/Dr-Lones-Academic-Engine" target="_blank" rel="noreferrer">⭐ Star the repo</a>{' '}
-                  to help other teachers find AcadEng.
-                </p>
-              </div>
-            ) : (
-              <p className="axm-dl-count">Downloads are counted on GitHub Releases.</p>
-            )}
           </div>
         </section>
 
