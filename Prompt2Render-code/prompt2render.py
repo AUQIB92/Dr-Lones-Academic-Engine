@@ -693,12 +693,14 @@ def cmd_encode(a):
 
 
 def cmd_finish(a):
-    """Retired: the stills assembly tail.
-
-    ``finish.finish_manim`` is the live path and is driven by the harness
-    (``renderer_manim_finish``), not by this command.
-    """
-    sys.exit(_RETIRED_SCENEKIT.format(cmd="finish", slug=a.slug))
+    """Assemble hand-authored Manim sections using the harness muxer."""
+    from prompt2render import finish
+    d, script = _load(a.slug)
+    clips = {sec.stem: d / "sections" / f"{sec.index:02d}.mp4"
+             for sec in script.sections}
+    final = finish.finish_manim(d, script, clips, burn=a.burn, style=a.style,
+                                overlay=a.overlay or os.getenv("P2R_OVERLAY") or "off")
+    cfg.say(f"finished {final}")
 
 
 def cmd_check(a):
@@ -3320,8 +3322,8 @@ def main() -> None:
 
     fi = add("finish", cmd_finish, "concat, mux, caption, chapter")
     fi.add_argument("slug")
-    fi.add_argument("--burn", dest="burn", action="store_true", default=True,
-                    help="burn captions into the picture (default)")
+    fi.add_argument("--burn", dest="burn", action="store_true", default=False,
+                    help="burn captions into the picture (requires libass)")
     fi.add_argument("--no-burn", dest="burn", action="store_false",
                     help="keep captions as a soft, selectable track only")
     fi.add_argument("--style", choices=["srt", "ass"], default="srt")
