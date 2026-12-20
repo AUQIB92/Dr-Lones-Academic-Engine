@@ -31,6 +31,7 @@ import { collectStudentZip } from './student-zip.js';
 import { collectCommonCartridge } from './common-cartridge.js';
 import { collectMoodleQuiz } from './moodle-quiz.js';
 import { collectCourseBackup } from './course-backup.js';
+import { importCourseBackup } from './course-import.js';
 
 // This daemon is API-only. The Next.js web app (local-ui/web) is the user-facing
 // server on 127.0.0.1:4310 and proxies /api/* here with the session token
@@ -263,6 +264,12 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
     if (url.pathname === '/api/courses' && method === 'POST') {
       const body = await readBody(req);
       return sendJson(res, 201, await createCourse(repoRoot, body));
+    }
+    if (url.pathname === '/api/courses/import' && method === 'POST') {
+      const body = await readBody(req, 220 * 1024 * 1024);
+      const buffer = Buffer.from(String(body.dataBase64 || ''), 'base64');
+      if (!buffer.length) throw new HttpError(400, 'No zip data received (expected { dataBase64, overwrite? }).');
+      return sendJson(res, 201, await importCourseBackup(repoRoot, buffer, { overwrite: body.overwrite === true }));
     }
     if (url.pathname === '/api/sample-course' && method === 'POST') {
       return sendJson(res, 201, await seedSampleCourse(repoRoot));

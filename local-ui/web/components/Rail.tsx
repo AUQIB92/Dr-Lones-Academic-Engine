@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState, type DragEvent } from 'react';
-import { Archive, BookOpenCheck, Copy, FileText, FolderUp, Gauge, Plus, Trash2 } from 'lucide-react';
+import { Archive, BookOpenCheck, Copy, FileText, FolderUp, Gauge, Plus, Trash2, Upload } from 'lucide-react';
 import type { CourseDetail, CourseSummary, LocalLicenseInfo } from '@/lib/api';
 import { Tag, fieldCls, btnPrimary, btnGhost, cn } from './ui';
 
@@ -17,7 +17,7 @@ function RailSection({ title, sub, children }: { title: string; sub?: string; ch
 }
 
 export function Rail({
-  courses, courseCode, onCourse, onNewCourse, onDeleteCourse, onCloneCourse, detail, qualityOverall,
+  courses, courseCode, onCourse, onNewCourse, onDeleteCourse, onCloneCourse, onImportCourse, detail, qualityOverall,
   onUpload, onIndex, license,
 }: {
   courses: CourseSummary[];
@@ -26,6 +26,7 @@ export function Rail({
   onNewCourse: () => void;
   onDeleteCourse: (code: string) => void;
   onCloneCourse: () => void;
+  onImportCourse: (file: File) => void;
   detail: CourseDetail | null;
   qualityOverall: number | null;
   onUpload: (files: File[], subdir: string) => Promise<void>;
@@ -36,6 +37,7 @@ export function Rail({
   const [drag, setDrag] = useState(false);
   const [book, setBook] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const importRef = useRef<HTMLInputElement>(null);
 
   const books = detail?.sources?.supporting_books || [];
   const allSources = detail ? Object.entries(detail.sources).flatMap(([g, names]) => names.map((n) => `${g}/${n}`)) : [];
@@ -95,6 +97,12 @@ export function Rail({
               <button type="button" onClick={onNewCourse} className={cn(btnGhost, 'shrink-0 px-2.5 py-1.5 text-xs')} title="Start a new course in a fresh folder and clean pipeline">
                 <Plus className="h-3.5 w-3.5" /> New
               </button>
+              <button type="button" onClick={() => importRef.current?.click()}
+                className={cn(btnGhost, 'shrink-0 px-2.5 py-1.5 text-xs')} title="Import a course backup/template (.zip) into this workspace">
+                <Upload className="h-3.5 w-3.5" /> Import
+              </button>
+              <input ref={importRef} type="file" accept=".zip,application/zip" hidden
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) onImportCourse(f); e.target.value = ''; }} />
             </div>
           </div>
           {license && (

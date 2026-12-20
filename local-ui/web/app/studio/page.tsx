@@ -290,6 +290,33 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseCode]);
 
+  const importCourseFile = useCallback(async (file: File) => {
+    try {
+      const dataBase64 = await new Promise<string>((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || '').split(',')[1] || '');
+        r.onerror = () => reject(new Error('Could not read the selected file'));
+        r.readAsDataURL(file);
+      });
+      const doImport = (overwrite: boolean) => postJson<{ code: string; files: number; booksIncluded?: number; created?: boolean; overwritten?: boolean }>('/api/courses/import', { dataBase64, overwrite, filename: file.name });
+      let out;
+      try {
+        out = await doImport(false);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : '';
+        if (/already has files/i.test(msg) && window.confirm(`${msg}\n\nOverwrite the existing course files with this backup?`)) {
+          out = await doImport(true);
+        } else throw e;
+      }
+      toast(`Imported ${out.code} — ${out.files} files${out.booksIncluded ? `, incl. ${out.booksIncluded} textbook file(s)` : ''}${out.overwritten ? ' (overwrote existing)' : ''}.`);
+      setView('studio');
+      setCourseCode(out.code);
+      await loadCourses(out.code);
+      void loadLicense();
+    } catch (e) { toast(e instanceof Error ? e.message : 'Import failed', true); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const askDeleteCourse = useCallback((code: string) => {
     const c = courses.find((x) => x.code === code);
     if (c) setDeleteTarget({ code: c.code, title: c.title });
@@ -398,6 +425,7 @@ export default function Home() {
               onNewCourse={startNewCourse}
               onDeleteCourse={askDeleteCourse}
               onCloneCourse={() => void cloneActiveCourse()}
+              onImportCourse={(f) => void importCourseFile(f)}
               detail={detail} qualityOverall={quality?.overall ?? null}
               onUpload={upload}
               onIndex={onIndexTextbook}
