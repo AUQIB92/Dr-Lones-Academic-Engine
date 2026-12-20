@@ -1,8 +1,9 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleAlert, CircleCheck, LoaderCircle, Play, Search, Sparkles, Square } from 'lucide-react';
-import type { SkillInfo } from '@/lib/api';
+import { CircleAlert, CircleCheck, History, LoaderCircle, Play, RotateCcw, Search, Sparkles, Square } from 'lucide-react';
+import type { SkillInfo, UsageEntry, UsageReport } from '@/lib/api';
 import { api, postJson } from '@/lib/api';
+import { formatTokens } from '@/lib/usage';
 import { Card, PageHead, Tag, btnPrimary, cn, fieldCls } from './ui';
 
 /** Plain-English labels for the research skills researchers reach for first. */
@@ -37,6 +38,7 @@ export function ResearchView({ courseCode, runnerId, onToast }: {
   const [selected, setSelected] = useState<SkillInfo | null>(null);
   const [args, setArgs] = useState('');
   const [lines, setLines] = useState<RLine[]>([]);
+  const [recent, setRecent] = useState<UsageEntry[]>([]);
   const [running, setRunning] = useState(false);
   const [jobId, setJobId] = useState('');
   const idRef = useRef(0);
@@ -48,10 +50,17 @@ export function ResearchView({ courseCode, runnerId, onToast }: {
     setLines((prev) => [...prev.slice(-299), { id: idRef.current, kind, text }]);
   }, []);
 
+  const loadRecent = useCallback(() => {
+    api<UsageReport>('/api/usage')
+      .then((r) => setRecent((r.entries || []).slice(0, 8)))
+      .catch(() => { /* history is best-effort */ });
+  }, []);
+
   useEffect(() => {
     api<{ skills: SkillInfo[] }>('/api/skills')
       .then((d) => setSkills(d.skills || []))
       .catch(() => onToast('Could not load the skill library — is the local engine running?', true));
+    loadRecent();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -92,20 +101,22 @@ export function ResearchView({ courseCode, runnerId, onToast }: {
         const ok = !ev.cancelled && ev.code === 0;
         push(ok ? 'ok' : 'err', ok ? `✓ ${label} — done. Outputs are in your workspace (check Library / course folders).` : ev.cancelled ? '■ Stopped.' : `✗ Finished with exit code ${ev.code}.`);
         onToast(ok ? `${label} finished.` : `${label} stopped/finished with errors — see the log.`, !ok);
+        loadRecent();
       }
     });
     es.onerror = () => { /* browser retries; done closes the stream */ };
-  }, [push, onToast]);
+  }, [push, onToast, loadRecent]);
 
-  const run = useCallback(async () => {
-    if (!selected || running) return;
-    const command = `/${selected.name}${args.trim() ? ` ${args.trim()}` : ''}`;
+  const run = useCallback(async (override?: string) => {
+    if (running) return;
+    if (!selected && !override) return;
+    const command = override || `/${selected!.name}${args.trim() ? ` ${args.trim()}` : ''}`;
     push('cmd', `$ ${command}${courseCode ? `   (course ${courseCode})` : '   (general workspace)'}`);
     setRunning(true);
     try {
       const { job } = await postJson<{ job: { id: string } }>('/api/command', { command, runner: runnerId, courseCode });
       setJobId(job.id);
-      attach(job.id, `/${selected.name}`);
+      attach(job.id, command.split(/\s+/)[0]);
     } catch (e) {
       setRunning(false);
       push('err', `✗ ${e instanceof Error ? e.message : 'command failed to start'}`);
@@ -201,6 +212,41 @@ export function ResearchView({ courseCode, runnerId, onToast }: {
           </div>
         )}
       </Card>
+
+      {recent.length > 0 && (
+        <Card>
+          <div className="mb-2 flex items-baseline justify-between gap-2">
+            <h3 className="flex items-center gap-2 font-serif text-base font-semibold text-slate-900 dark:text-white"><History className="h-4 w-4 text-slate-400" /> Recent runs</h3>
+            <Tag tone="mut">kept on this machine</Tag>
+          </div>
+          <ul className="divide-y divide-stone-900/[0.06] dark:divide-white/[0.07]">
+            {recent.map((e) => (
+              <li key={e.id} className="flex items-center gap-3 py-2">
+                {e.status === 'done'
+                  ? <CircleCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label="Finished" />
+                  : e.status === 'cancelled'
+                    ? <Square className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-label="Stopped" />
+                    : <CircleAlert className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-label="Failed" />}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-semibold text-slate-800 dark:text-slate-100">{e.label || e.workflow}</p>
+                  <p className="text-[11.5px] text-slate-600 dark:text-slate-400">
+                    {new Date(e.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    {' · '}{e.courseCode && e.courseCode !== 'GENERAL' ? e.courseCode : 'General workspace'}
+                    {' · '}{e.workflow}
+                    {e.tokens?.totalTokens ? ` · ${formatTokens(e.tokens.totalTokens)} tok` : ''}
+                  </p>
+                </div>
+                {typeof e.label === 'string' && e.label.startsWith('/') && !running && (
+                  <button type="button" onClick={() => void run(e.label)} className={cn(btnPrimary, 'shrink-0 px-2.5 py-1 text-[11.5px]')} title={`Run again: ${e.label}`}>
+                    <RotateCcw className="h-3.5 w-3.5" /> Run again
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[11.5px] text-slate-500 dark:text-slate-400">History lives in your local usage ledger and survives restarts. Full list with costs: the usage button in the top bar.</p>
+        </Card>
+      )}
 
       <Card>
         <div className="mb-3 flex items-baseline justify-between gap-2">
