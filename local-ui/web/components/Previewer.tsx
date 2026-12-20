@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Archive, FileCode2, Hammer, Lock, Gauge, PanelRight } from 'lucide-react';
+import { Archive, FileCode2, Hammer, Lock, Gauge, PanelRight, Presentation } from 'lucide-react';
 import type { Lecture } from '@/lib/api';
 import { api, postJson } from '@/lib/api';
 import { Card, Field, IconTile, Tag, fieldCls, btnGhost, cn } from './ui';
@@ -128,6 +128,14 @@ export function Previewer({
             title={`Download this lecture's student PDFs (slides, notes, assignment, exam practice) as one .zip — keys never included`}
             className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11.5px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 transition hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/25 dark:hover:bg-emerald-500/20">
             <Archive className="h-3 w-3" /> Lecture pack (.zip)
+          </a>
+        )}
+        {courseCode && lecture && buttons.some((b) => b.label === 'Slides') && (
+          <a href={`/api/courses/${encodeURIComponent(courseCode)}/pptx?lecture=${encodeURIComponent(lecture.id)}`}
+            download={`${courseCode}-${lecture.id}.pptx`}
+            title="Download this lecture as PowerPoint (.pptx) — text frames converted, diagrams become placeholders (see PDF)"
+            className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11.5px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/25 dark:hover:bg-amber-500/20">
+            <Presentation className="h-3 w-3" /> PowerPoint (.pptx)
           </a>
         )}
       </div>
