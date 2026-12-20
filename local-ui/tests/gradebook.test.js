@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { collectGradebook, gradebookCsv, parseLedger } from '../server/gradebook.js';
+import { collectGradebook, gradebookCsv, parseLedger, importApprovedLedger } from '../server/gradebook.js';
 
 test('parseLedger reads flow-style per_question', () => {
   const scores = parseLedger(`
@@ -82,6 +82,31 @@ scores:
     assert.match(csv, /S01,01-intro,15,20,75,5,10/);
     assert.match(csv, /S02,01-intro,6,20,30,2,4/);
     assert.doesNotMatch(csv, /S99/);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+test('importApprovedLedger writes a ledger collectGradebook can read; overwrite gated', async () => {
+  const root = await tmpRepo();
+  try {
+    const csv = 'student_id,total,total_possible,Conceptual 1,Numerical 2\nS01,15,20,5,10\nS02,6,20,2,4\n';
+    const out = await importApprovedLedger(root, 'CSX', { lecture: '01-intro', csv, approvedBy: 'Prof. Test' });
+    assert.equal(out.students, 2);
+    assert.deepEqual(out.questions, ['Conceptual 1', 'Numerical 2']);
+    const written = await fs.readFile(path.join(root, 'Assignments/CSX/01-intro-scores-approved.yaml'), 'utf8');
+    assert.match(written, /approved_by: "Prof\. Test"/);
+    const book = await collectGradebook(root, 'CSX');
+    assert.equal(book.assignments[0].classPercent.mean, 52.5);
+
+    await assert.rejects(() => importApprovedLedger(root, 'CSX', { lecture: '01-intro', csv, overwrite: false }), /already exists/);
+    const again = await importApprovedLedger(root, 'CSX', { lecture: '01-intro', csv, overwrite: true });
+    assert.equal(again.overwritten, true);
+
+    await assert.rejects(
+      () => importApprovedLedger(root, 'CSX', { lecture: '02-next', csv: 'student,marks\nS01,5\n' }),
+      /student_id, total, total_possible/,
+    );
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }

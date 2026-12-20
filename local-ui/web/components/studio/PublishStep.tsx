@@ -1,7 +1,7 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CourseDetail, PublishPlan, QualityData } from '@/lib/api';
-import { api } from '@/lib/api';
+import { api, postJson } from '@/lib/api';
 import { QualityView } from '@/components/QualityView';
 import { JobProgress, useJobRunner } from './JobProgress';
 import { Archive, Award, ClipboardList, FileUp, ListChecks } from 'lucide-react';
@@ -42,12 +42,38 @@ export function PublishStep({
   }, [courseCode]);
   useEffect(() => { loadAccr(); }, [loadAccr]);
   const [book, setBook] = useState<GradebookBook | null>(null);
-  useEffect(() => {
+  const loadBook = useCallback(() => {
     if (!courseCode) return;
     api<GradebookBook>(`/api/courses/${encodeURIComponent(courseCode)}/gradebook`)
       .then(setBook)
       .catch(() => setBook(null));
   }, [courseCode]);
+  useEffect(() => { loadBook(); }, [loadBook]);
+  const importRef = useRef<HTMLInputElement>(null);
+  const importMarks = useCallback(async (file: File) => {
+    const csv = await file.text().catch(() => '');
+    if (!csv.trim()) { onToast('Could not read that CSV file.', true); return; }
+    const guess = file.name.replace(/\.csv$/i, '').replace(/-scores.*$/i, '').replace(/gradebook.*$/i, '').trim();
+    const lecture = window.prompt('Lecture id for this approved ledger (e.g. 01-intro):', guess);
+    if (!lecture) return;
+    if (!window.confirm(`Write ${file.name} as the APPROVED ledger for ${courseCode}/${lecture}?\n\nThis is the explicit approval step — these scores become official gradebook numbers (the /grade --approve counterpart). Only import marks you have already reviewed.`)) return;
+    const doImport = (overwrite: boolean) => postJson<{ lecture: string; students: number; overwritten?: boolean }>(
+      `/api/courses/${encodeURIComponent(courseCode)}/gradebook/import`, { lecture: lecture.trim(), csv, overwrite });
+    try {
+      const out = await doImport(false);
+      onToast(`Approved ledger written — ${courseCode}/${out.lecture} (${out.students} students).`);
+      loadBook();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Import failed';
+      if (/already exists/i.test(msg) && window.confirm(`${msg}\n\nOverwrite the existing approved ledger for ${lecture}?`)) {
+        try {
+          const out = await doImport(true);
+          onToast(`Approved ledger replaced — ${courseCode}/${out.lecture} (${out.students} students).`);
+          loadBook();
+        } catch (e2) { onToast(e2 instanceof Error ? e2.message : 'Import failed', true); }
+      } else onToast(msg, true);
+    }
+  }, [courseCode, loadBook, onToast]);
   const job = useJobRunner({ runnerId, courseCode, model, variant, onFinished: () => { onRefresh(); loadAccr(); } });
   const [queue, setQueue] = useState<{ i: number; total: number; current: string } | null>(null);
   const missing = (detail?.lectures || []).filter((l) => !(l.artifacts?.slides?.length));
@@ -231,6 +257,12 @@ export function PublishStep({
             <ClipboardList className="h-4 w-4" /> Gradebook CSV
           </a>
         )}
+        <button type="button" onClick={() => importRef.current?.click()} className={btnGhost}
+          title="Import a marks CSV (student_id,total,total_possible + one column per question) as this lecture's APPROVED ledger — the explicit approval step">
+          <ClipboardList className="h-4 w-4" /> Import marks CSV
+        </button>
+        <input ref={importRef} type="file" accept=".csv,text/csv" hidden
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) void importMarks(f); e.target.value = ''; }} />
       </div>
       <JobProgress job={job} />
       <QualityView

@@ -154,6 +154,106 @@ function csvCell(v) {
   return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
+/** Minimal CSV reader (quoted fields, CRLF) for marks imports. */
+export function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  const s = String(text);
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (s[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n') { row.push(field); field = ''; rows.push(row); row = []; }
+    else if (c !== '\r') field += c;
+  }
+  if (inQuotes) throw new Error('Malformed CSV: unterminated quoted field.');
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows.filter((r) => r.some((c) => String(c).trim() !== ''));
+}
+
+const q = (v) => JSON.stringify(String(v));
+
+/**
+ * Write an instructor-confirmed marks CSV into the approved ledger.
+ * This is the UI counterpart of `/grade --approve`: an explicit human
+ * action (the caller confirms in the UI) copying already-held scores
+ * into Assignments/<CODE>/<lecture>-scores-approved.yaml. It never
+ * derives scores itself. Refuses to overwrite an existing ledger unless
+ * overwrite is explicitly set (the UI re-confirms).
+ */
+export async function importApprovedLedger(repoRoot, codeRaw, { lecture, csv, approvedBy = '', overwrite = false } = {}) {
+  const code = assertCourseCode(codeRaw);
+  const lec = String(lecture || '').trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(lec)) {
+    throw Object.assign(new Error('Lecture id is required (letters/digits/-/_ , e.g. 01-intro).'), { status: 400 });
+  }
+  let rows;
+  try {
+    rows = parseCsv(csv || '');
+  } catch (e) {
+    throw Object.assign(new Error(e.message), { status: 400 });
+  }
+  if (rows.length < 2) throw Object.assign(new Error('CSV needs a header row plus at least one student row.'), { status: 400 });
+  const header = rows[0].map((h) => String(h).trim());
+  const idx = (name) => header.findIndex((h) => h.toLowerCase() === name);
+  const iId = idx('student_id');
+  const iTot = idx('total');
+  const iTotP = idx('total_possible');
+  if (iId === -1 || iTot === -1 || iTotP === -1) {
+    throw Object.assign(new Error('CSV header must include student_id, total, total_possible plus one column per question.'), { status: 400 });
+  }
+  const qCols = header.map((h, i) => ({ h, i })).filter(({ i }) => ![iId, iTot, iTotP].includes(i));
+  if (!qCols.length) throw Object.assign(new Error('CSV needs at least one question column besides student_id/total/total_possible.'), { status: 400 });
+
+  const scores = [];
+  for (const r of rows.slice(1)) {
+    const sid = String(r[iId] || '').trim();
+    if (!sid) continue;
+    const total = num(r[iTot]);
+    const totalPossible = num(r[iTotP]);
+    if (total === null || totalPossible === null) {
+      throw Object.assign(new Error(`Non-numeric total/total_possible for student ${sid}.`), { status: 400 });
+    }
+    const perQuestion = {};
+    for (const { h, i } of qCols) {
+      const v = num(r[i]);
+      if (v !== null) perQuestion[h] = v;
+    }
+    scores.push({ student_id: sid, per_question: perQuestion, total, total_possible: totalPossible });
+  }
+  if (!scores.length) throw Object.assign(new Error('No student rows with a student_id were found.'), { status: 400 });
+
+  const rel = path.join('Assignments', code, `${lec}-scores-approved.yaml`);
+  const dest = resolveWithin(repoRoot, rel);
+  const exists = await fs.stat(dest).then(() => true).catch(() => false);
+  if (exists && !overwrite) {
+    throw Object.assign(new Error(`Approved ledger already exists for ${code}/${lec} — import again with overwrite to replace it.`), { status: 409 });
+  }
+  const yaml = [
+    `assignment: ${q(`${code}/${lec}`)}`,
+    `approved_date: ${q(new Date().toISOString().slice(0, 10))}`,
+    `approved_by: ${q(approvedBy || 'instructor (AcadEng import)')}`,
+    'scores:',
+    ...scores.map((s) => [
+      `  - student_id: ${q(s.student_id)}`,
+      `    per_question: { ${Object.entries(s.per_question).map(([k, v]) => `${q(k)}: ${v}`).join(', ')} }`,
+      `    total: ${s.total}`,
+      `    total_possible: ${s.total_possible}`,
+    ].join('\n')),
+    '',
+  ].join('\n');
+  await fs.mkdir(path.dirname(dest), { recursive: true });
+  await fs.writeFile(dest, yaml, 'utf8');
+  return { code, lecture: lec, file: `Assignments/${code}/${lec}-scores-approved.yaml`, students: scores.length, questions: qCols.map((c) => c.h), overwritten: exists };
+}
+
 export function gradebookCsv(book) {
   const questions = book.questions.map((q) => q.question);
   const header = ['student_id', 'assignment', 'total', 'total_possible', 'percent', ...questions];

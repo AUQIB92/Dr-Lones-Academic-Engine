@@ -36,7 +36,7 @@ import { collectQtiPackage } from './qti-export.js';
 import { collectPptx } from './pptx-export.js';
 import { collectDocx } from './docx-export.js';
 import { collectEpub } from './epub-export.js';
-import { collectGradebook, gradebookCsv } from './gradebook.js';
+import { collectGradebook, gradebookCsv, importApprovedLedger } from './gradebook.js';
 
 // This daemon is API-only. The Next.js web app (local-ui/web) is the user-facing
 // server on 127.0.0.1:4310 and proxies /api/* here with the session token
@@ -309,6 +309,15 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
         });
         res.end(buffer);
         return;
+      }
+      if (method === 'POST' && seg[3] === 'gradebook' && seg[4] === 'import') {
+        const body = await readBody(req);
+        return sendJson(res, 201, await importApprovedLedger(repoRoot, code, {
+          lecture: body.lecture,
+          csv: body.csv,
+          approvedBy: body.approvedBy,
+          overwrite: body.overwrite === true,
+        }));
       }
       if (method === 'GET' && seg[3] === 'gradebook') {
         const book = await collectGradebook(repoRoot, code);
