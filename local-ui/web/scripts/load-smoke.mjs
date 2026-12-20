@@ -33,9 +33,10 @@ async function unit(i) {
   const base = bases[i % bases.length];
   const t0 = performance.now();
   const email = `load-${runId}-${i}@university.edu`;
+  const testPassword = crypto.randomBytes(32).toString('base64url');
   const signed = await call(base, '/api/v1/auth/signup', {
     method: 'POST',
-    body: { name: `Load User ${i}`, email, password: 'loadpass123', workspaceName: `Load WS ${runId}-${i}` },
+    body: { name: `Load User ${i}`, email, password: testPassword, workspaceName: `Load WS ${runId}-${i}` },
   });
   const slug = signed.data.workspace.slug;
   const created = await call(base, `/api/v1/workspaces/${slug}/courses`, {

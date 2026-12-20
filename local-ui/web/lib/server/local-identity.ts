@@ -1,15 +1,9 @@
 import { db } from './db';
 import { ensureSchema } from './schema';
-import { getLocalLicense, writeLocalLicense, localWorkspaceRoot } from './local-license.mjs';
 
 /**
- * No-login local identity.
- *
- * The Studio runs entirely on this machine, so there is no sign-in wall:
- * every request resolves to the machine's existing local owner workspace
- * (keeping its courses, API keys and redeemed discount code), or a default
- * "Local Studio" workspace is created on first launch. No password is ever
- * required or checked here.
+ * No-login local identity. The Studio resolves every local request to the
+ * machine's owner workspace; no password is ever required or checked here.
  */
 export const LOCAL_USER_EMAIL = 'local@studio.local';
 export const LOCAL_WORKSPACE_SLUG = 'local-studio';
@@ -50,27 +44,4 @@ async function auditWorkspace(workspaceId: string, actorId: string | null, actio
   try {
     await db.auditEvent.create({ data: { workspaceId, actorId, action, target, meta: '{}' } });
   } catch { /* best-effort */ }
-}
-
-/**
- * Mirror the workspace subscription into the workspace's local license file
- * so the daemon/Next course-creation guards see the same limit as the UI.
- */
-export async function syncLicenseFromSubscription(workspaceId: string) {
-  try {
-    const sub = await db.subscription.findUnique({ where: { workspaceId } });
-    if (!sub) return;
-    const root = localWorkspaceRoot();
-    const lic = getLocalLicense(root);
-    const patch: Record<string, unknown> = {};
-    if (sub.unlimitedCourses && !lic.unlimitedCourses) {
-      patch.unlimitedCourses = true;
-      patch.discountCode = sub.discountCode || lic.discountCode || '';
-      patch.redeemedAt = (sub as any).discountRedeemedAt
-        ? new Date((sub as any).discountRedeemedAt).toISOString()
-        : (lic.redeemedAt || new Date().toISOString());
-    }
-    if ((sub.paidCourses || 0) > (lic.extraCourses || 0)) patch.extraCourses = sub.paidCourses;
-    if (Object.keys(patch).length) writeLocalLicense(patch, root);
-  } catch { /* license sync is best-effort */ }
 }

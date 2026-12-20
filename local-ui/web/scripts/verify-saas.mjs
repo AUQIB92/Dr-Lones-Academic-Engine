@@ -32,6 +32,8 @@ function assert(cond, label, extra = '') {
 console.log(`Verifying SaaS at ${BASE}`);
 const suffix = crypto.randomUUID().slice(0, 8);
 const email = `verify-${suffix}@university.edu`;
+const ownerTestPassword = crypto.randomBytes(32).toString('base64url');
+const memberTestPassword = crypto.randomBytes(32).toString('base64url');
 
 // health + ready (public)
 let r = await call('/api/v1/health', { cookies: false });
@@ -44,7 +46,7 @@ r = await call('/api/v1/auth/me', { cookies: false });
 assert(r.status === 401, 'unauthenticated /auth/me → 401');
 
 // signup (creates owner workspace + free subscription + session cookie)
-r = await call('/api/v1/auth/signup', { method: 'POST', body: { name: 'Verify Faculty', email, password: 'verify12345', workspaceName: 'Verify Dept' } });
+r = await call('/api/v1/auth/signup', { method: 'POST', body: { name: 'Verify Faculty', email, password: ownerTestPassword, workspaceName: 'Verify Dept' } });
 assert(r.status === 201 && r.data.workspace?.slug, 'signup creates user + workspace + session', JSON.stringify(r.data).slice(0, 200));
 const slug = r.data.workspace.slug;
 assert(cookie.startsWith('as_session='), 'session cookie set (httpOnly, local)');
@@ -54,7 +56,7 @@ r = await call(`/api/v1/workspaces/${slug}`);
 assert(r.status === 200 && r.data.workspace.subscription.plan === 'free', 'workspace detail shows free plan');
 assert(r.data.workspace.usage?.courses?.max === 1, 'free plan includes 1 course (course limit = 1)');
 r = await call('/api/v1/billing/plans', { cookies: false });
-assert(r.status === 200 && r.data.coursePriceUsd === 10 && r.data.freeIncludedCourses === 1, 'pricing: 1 free course, $10 per extra course');
+assert(r.status === 200 && r.data.coursePriceUsd === null && r.data.freeIncludedCourses === 1 && r.data.coursePurchaseContact === 'auqib92@gmail.com', 'pricing: one included course, contact developer for more');
 
 // create course + curriculum + publish
 r = await call(`/api/v1/workspaces/${slug}/courses`, { method: 'POST', body: { code: 'CS999', title: 'Verification Course', level: 'B.Tech' } });
@@ -67,9 +69,9 @@ assert(r.status === 200 && r.data.course.status === 'published', 'publish course
 r = await call(`/api/v1/courses/${courseId}/enroll`, { method: 'POST', body: {} });
 assert(r.status === 201, 'enroll (student preview)');
 
-// second course is blocked on the free plan until a $10 course credit is bought
+// second course is blocked on the free plan and directs instructors to contact the developer
 r = await call(`/api/v1/workspaces/${slug}/courses`, { method: 'POST', body: { code: 'CS998', title: 'Second Course (paid)', level: 'B.Tech' } });
-assert(r.status === 403 && /\$10/.test(JSON.stringify(r.data)), 'second course blocked on free plan (buy for $10)', JSON.stringify(r.data).slice(0, 160));
+assert(r.status === 403 && /auqib92@gmail.com/.test(JSON.stringify(r.data)), 'second course blocked and contact email provided', JSON.stringify(r.data).slice(0, 160));
 
 // source upload (local storage) + download round-trip
 const payload = Buffer.from('verify-source-bytes', 'utf8').toString('base64');
@@ -84,7 +86,7 @@ r = await call(`/api/v1/workspaces/${slug}/members`, { method: 'POST', body: { e
 assert(r.status === 201 && r.data.inviteToken, 'invite member (token returned, no email sent — local-first)');
 const inviteToken = r.data.inviteToken;
 const ownerCookie = cookie; cookie = '';
-r = await call('/api/v1/auth/signup', { method: 'POST', body: { name: 'New Researcher', email: inviteEmail, password: 'member12345' } });
+r = await call('/api/v1/auth/signup', { method: 'POST', body: { name: 'New Researcher', email: inviteEmail, password: memberTestPassword } });
 assert(r.status === 201, 'second user signs up');
 r = await call('/api/v1/auth/accept-invite', { method: 'POST', body: { token: inviteToken } });
 assert(r.status === 200, 'accept invite joins workspace as researcher');
@@ -106,16 +108,9 @@ r = await call('/api/v1/jobs', { method: 'POST', body: { courseId, workflow: 'bu
 assert(r.status === 201 && ['queued', 'dispatched', 'done'].includes(r.data.job.status), `queue+dispatch generation job (status=${r.data.job?.status})`);
 if (r.data.dispatch?.dispatched) ok('job dispatched to execution daemon (dry-run)');
 
-// billing: buy one course credit for $10 (local demo mode without Stripe keys)
+// Self-serve checkout is disabled; extra access is arranged by contacting the developer.
 r = await call('/api/v1/billing/checkout', { method: 'POST', body: { workspaceSlug: slug } });
-assert(r.status === 200 && (r.data.mode === 'local-demo' || r.data.mode === 'stripe'), 'billing checkout buys a course credit (local demo mode)', JSON.stringify(r.data).slice(0, 160));
-if (r.data.mode === 'local-demo') assert(r.data.paidCourses >= 1 && r.data.courseLimit >= 2 && r.data.coursePriceUsd === 10, 'paidCourses=1 → course limit 2 at $10/course');
-r = await call(`/api/v1/workspaces/${slug}`);
-assert(r.data.workspace.subscription.plan === 'free' && (r.data.workspace.subscription.paidCourses ?? 0) >= 1, 'subscription shows paid course credit after checkout');
-assert(r.data.workspace.usage?.courses?.max === 2, 'course limit raised to 2 after buying one course');
-// ...and now the second course can be created
-r = await call(`/api/v1/workspaces/${slug}/courses`, { method: 'POST', body: { code: 'CS998', title: 'Second Course (paid)', level: 'B.Tech' } });
-assert(r.status === 201, 'second course created after $10 purchase');
+assert(r.status === 410 && /auqib92@gmail.com/.test(JSON.stringify(r.data)), 'self-serve checkout routes users to developer contact');
 
 // AI connections (per instructor profile): save encrypted, hint-only listing,
 // live test with a fake key fails gracefully, generate errors scrubbed, delete
@@ -132,19 +127,13 @@ r = await call('/api/v1/ai-connections/openai', { method: 'DELETE' });
 r = await call('/api/v1/ai-connections');
 assert(!r.data.connections.some((c) => c.provider === 'openai'), 'delete AI connection removes the saved key');
 
-// syllabus import: preview parses units/lectures; import creates the course
-// (needs a second $10 credit — course limit is 2 and both are used by now)
+// syllabus import preview works without a paid slot; import remains quota-gated.
 const sylMd = ['# Database Systems (CS777)', '', '## Unit 1: ER Modelling', '- Entities and attributes', '- Keys and relationships', '', '## Unit 2: Normalization', '- 1NF to 3NF', '- BCNF and dependencies'].join('\n');
 const sylB64 = Buffer.from(sylMd, 'utf8').toString('base64');
 r = await call(`/api/v1/workspaces/${slug}/syllabus/preview`, { method: 'POST', body: { filename: 'cs777-syllabus.md', mime: 'text/markdown', dataBase64: sylB64 } });
 assert(r.status === 200 && r.data.unitsCount === 2 && r.data.lecturesCount === 4 && r.data.suggestedCode === 'CS777', 'syllabus preview parses units + lectures from .md', JSON.stringify(r.data).slice(0, 200));
-r = await call('/api/v1/billing/checkout', { method: 'POST', body: { workspaceSlug: slug } });
-assert(r.status === 200 && r.data.courseLimit >= 3, 'buy second course credit for syllabus import');
 r = await call(`/api/v1/workspaces/${slug}/syllabus/import`, { method: 'POST', body: { filename: 'cs777-syllabus.md', mime: 'text/markdown', dataBase64: sylB64, code: 'CS777', useAi: true, totalWeeks: 4 } });
-assert(r.status === 201 && r.data.unitsCount === 2 && r.data.lecturesCount === 4, 'syllabus import creates course with units/lectures', JSON.stringify(r.data).slice(0, 200));
-assert(r.data.scheduleSource === 'sequential' && /AI provider/.test(r.data.scheduleError || ''), 'AI schedule without a connected key falls back to sequential');
-r = await call(`/api/v1/courses/${r.data.course?.id || ''}`);
-assert(r.status === 200 && (r.data.course.items || []).length === 6 && r.data.course.items.filter((i) => i.kind === 'unit').length === 2, 'imported course has 2 unit items + 4 lecture items');
+assert(r.status === 403, 'syllabus import cannot create a second course before a confirmed payment');
 
 // discount code → unlimited course creation (optional: set VERIFY_DISCOUNT_CODE
 // to a code created via `npm --prefix web run discount:create -- CODE` or

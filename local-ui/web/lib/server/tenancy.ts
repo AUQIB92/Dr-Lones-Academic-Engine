@@ -4,7 +4,7 @@ import { hashApiKey } from './auth-core.mjs';
 import { getPlan, quotaError } from './plans.mjs';
 import { ensureLocalIdentity } from './local-identity';
 import {
-  getLocalLicense, localWorkspaceRoot, localCourseCodes, licenseQuotaIssue,
+  getLocalLicense, localWorkspaceRoot, localCourseCodes, licenseQuotaIssue, isLocalLicenseMode,
 } from './local-license.mjs';
 
 export type Role = 'owner' | 'admin' | 'faculty' | 'researcher' | 'viewer';
@@ -34,6 +34,11 @@ export async function authenticate(req: Request) {
     if (user && (payload.tv ?? 0) === user.tokenVersion) {
       return { user, viaApiKey: false as const, apiKeyWorkspaceId: null as string | null };
     }
+  }
+  // Never let a public production deployment fall back to the shared local
+  // instructor identity. Packaged/local Studio opts into this explicitly.
+  if (process.env.NODE_ENV === 'production' && process.env.LOCAL_AUTH_FALLBACK !== '1') {
+    throw err(401, 'Login required');
   }
   // No login wall: the local-first Studio always acts as the machine's local
   // owner workspace. Sessions/cookies from the old flow still work if present.
@@ -91,20 +96,15 @@ export async function assertQuota(workspaceId: string, kind: string, extra: { in
   const paidCourses = sub?.paidCourses || 0;
   const unlimitedCourses = Boolean(sub?.unlimitedCourses);
   const usage = await usageFor(workspaceId);
-  if (kind === 'course') {
-    // Hardened single-course free limit: the local workspace's own course set
-    // is authoritative, combined with any paid credits / unlocked discount code.
+  if (kind === 'course' && isLocalLicenseMode()) {
+    // Local entitlements must come from a signed token. SQLite subscription
+    // fields are user-editable on local installations and cannot grant access.
     const root = localWorkspaceRoot();
     const lic = getLocalLicense(root);
-    const merged = {
-      ...lic,
-      unlimitedCourses: Boolean(lic.unlimitedCourses || unlimitedCourses),
-      extraCourses: Math.max(lic.extraCourses || 0, paidCourses || 0),
-    };
     const codes = localCourseCodes(root);
-    const issue = licenseQuotaIssue(merged, { count: codes.size, code: extra.code || '', existingCodes: codes });
+    const issue = licenseQuotaIssue(lic, { count: codes.size, code: extra.code || '', existingCodes: codes });
     if (issue) throw err(403, issue);
-    return { planId: 'free' as const, usage: { ...usage, paidCourses: merged.extraCourses, unlimitedCourses: merged.unlimitedCourses } };
+    return { planId: 'free' as const, usage: { ...usage, paidCourses: lic.extraCourses, unlimitedCourses: lic.unlimitedCourses } };
   }
   const message = quotaError('free', kind, { ...usage, paidCourses, unlimitedCourses, ...extra });
   if (message) throw err(403, message);

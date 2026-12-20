@@ -39,6 +39,7 @@ export default function WorkspaceConsole({ onGenerate, onLicenseChanged }: { onG
   const [sylForm, setSylForm] = useState({ code: '', title: '', level: 'Undergraduate', useAi: false, totalWeeks: '' });
   const [discountInput, setDiscountInput] = useState('');
   const [redeeming, setRedeeming] = useState(false);
+  const [installationId, setInstallationId] = useState('');
 
   const flash = (m: string) => { setMsg(m); setErr(''); };
   const fail = (e: unknown) => { setErr(e instanceof Error ? e.message : 'Something went wrong'); setMsg(''); };
@@ -47,6 +48,10 @@ export default function WorkspaceConsole({ onGenerate, onLicenseChanged }: { onG
     const meData = await api<any>('/api/v1/auth/me').catch(() => null);
     if (!meData) { setMe(null); return; }
     setMe(meData);
+    if (meData.local) {
+      const license = await api<any>('/api/license').catch(() => null);
+      setInstallationId(license?.installationId || '');
+    }
     const active = slug || meData.activeWorkspace;
     if (active) {
       const d = await api<any>(`/api/v1/workspaces/${encodeURIComponent(active)}`);
@@ -162,19 +167,9 @@ export default function WorkspaceConsole({ onGenerate, onLicenseChanged }: { onG
 
   const queueJob = async () => queueGeneration({}, 'course', 'Course');
 
-  const buyCourse = async () => {
-    try {
-      const d = await api<any>('/api/v1/billing/checkout', { method: 'POST', body: JSON.stringify({ workspaceSlug: ws.slug }) });
-      if (d.mode === 'stripe' && d.url) { window.location.href = d.url; return; }
-      flash(`Course credit added — $${d.coursePriceUsd ?? 10} (local demo mode, set STRIPE_SECRET_KEY for live billing). You can now create course #${d.courseLimit} above.`);
-      onLicenseChanged?.();
-      await loadWs();
-    } catch (e) { fail(e); }
-  };
-
   const redeemDiscount = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!discountInput.trim()) { fail(new Error('Enter a discount code.')); return; }
+    if (!discountInput.trim()) { fail(new Error(me?.local ? 'Paste a signed license token.' : 'Enter a discount code.')); return; }
     setRedeeming(true);
     try {
       const d = await api<any>('/api/v1/billing/redeem', { method: 'POST', body: JSON.stringify({ workspaceSlug: ws.slug, code: discountInput.trim() }) });
@@ -182,9 +177,9 @@ export default function WorkspaceConsole({ onGenerate, onLicenseChanged }: { onG
       onLicenseChanged?.();
       if (d.workspace) setWs(d.workspace);
       else await loadWs();
-      flash(d.already
-        ? `Discount code ${d.discount?.code || ''} is already active — unlimited course creation is unlocked.`
-        : `Discount code applied — unlimited course creation is now unlocked${d.discount?.code ? ` (${d.discount.code})` : ''}. Create as many courses as you need.`);
+      flash(me?.local
+        ? 'Signed course license installed and verified.'
+        : d.already ? 'Discount code is already active — unlimited course creation is unlocked.' : 'Discount code applied — unlimited course creation is now unlocked.');
     } catch (ex) { fail(ex); }
     finally { setRedeeming(false); }
   };
@@ -206,7 +201,7 @@ export default function WorkspaceConsole({ onGenerate, onLicenseChanged }: { onG
 
   const usage = ws?.usage;
   const unlimitedCourses = Boolean(usage?.unlimitedCourses);
-  const discountCode = ws?.subscription?.discountCode || '';
+  const discountCodeApplied = Boolean(ws?.subscription?.discountCodeApplied || ws?.subscription?.discountCode);
   const curriculumGroups: Array<{ unit: any | null; items: any[] }> = [];
   for (const it of course?.items || []) {
     if (it.kind === 'unit' || curriculumGroups.length === 0) curriculumGroups.push({ unit: it.kind === 'unit' ? it : null, items: it.kind === 'unit' ? [] : [it] });
@@ -255,7 +250,7 @@ export default function WorkspaceConsole({ onGenerate, onLicenseChanged }: { onG
             </Field>
           </div>
           {ws && (unlimitedCourses
-            ? <Tag tone="ok"><CircleCheck className="h-3 w-3" /> Unlimited courses unlocked{discountCode ? ` · ${discountCode}` : ''}</Tag>
+            ? <Tag tone="ok"><CircleCheck className="h-3 w-3" /> Unlimited courses unlocked{discountCodeApplied ? ' · discount applied' : ''}</Tag>
             : <Tag tone={usage?.courses?.used >= (usage?.courseLimit ?? 1) ? 'warn' : 'mut'}>Free plan · 1 active course included{ws.usage?.paidCourses || ws.subscription?.paidCourses ? ` · ${ws.usage?.paidCourses ?? ws.subscription?.paidCourses} paid credit(s)` : ''}</Tag>)}
         </div>
         {usage && (
@@ -510,38 +505,38 @@ export default function WorkspaceConsole({ onGenerate, onLicenseChanged }: { onG
             <Card className="bg-gradient-to-b from-emerald-50/70 to-white/80 !ring-emerald-600/20 dark:from-emerald-500/[0.06] dark:to-transparent">
               <div className="flex items-baseline justify-between"><h3 className="font-serif text-lg font-semibold">Unlimited courses</h3><Tag tone="ok">unlocked</Tag></div>
               <p className="mt-2 text-sm leading-relaxed text-slate-500">Create as many courses as you need — no per-course purchase, no subscription. Your workspace has unlimited course creation enabled.</p>
-              {discountCode && <p className="mt-3 text-[12.5px] text-slate-500">Discount code: <code className="rounded-md bg-white/80 px-1.5 py-0.5 font-mono text-[11.5px] text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-white/10 dark:text-emerald-300 dark:ring-emerald-400/20">{discountCode}</code></p>}
+              {discountCodeApplied && <p className="mt-3 text-[12.5px] text-slate-500">Discount code applied to this workspace.</p>}
             </Card>
           ) : (
             <Card>
-              <div className="flex items-baseline justify-between"><h3 className="font-serif text-lg font-semibold">Next course</h3><Tag tone="accent">one-time</Tag></div>
-              <div className="mt-1 text-3xl font-bold">$10<span className="text-sm font-medium text-slate-400"> per new course</span></div>
-              <p className="mt-2 text-sm leading-relaxed text-slate-500">No subscription. Delete your active course to reuse the free slot, or buy one course credit to create another. You currently have {ws.usage?.paidCourses ?? ws.subscription?.paidCourses ?? 0} paid course(s).</p>
-              <button type="button" onClick={() => void buyCourse()} className={cn(btnPrimary, 'mt-4 w-full')}>Buy next course — $10</button>
+              <div className="flex items-baseline justify-between"><h3 className="font-serif text-lg font-semibold">Additional courses</h3><Tag tone="accent">contact us</Tag></div>
+              <p className="mt-2 text-sm leading-relaxed text-slate-500">Your plan includes one active course. To arrange paid access for more course creation, contact the developer. You can also delete your active course to reuse the included slot.</p>
+              <a href={`mailto:auqib92@gmail.com?subject=${encodeURIComponent('Additional course creation')}&body=${encodeURIComponent(`Hello, I would like to arrange access for additional courses.\n\nWorkspace: ${ws.slug}\nInstallation ID: ${installationId || 'available in Settings → Workspace & Billing'}\n`)}`} className={cn(btnPrimary, 'mt-4 w-full')}>Email developer</a>
             </Card>
           )}
           <Card className="md:col-span-2">
-            <SectionTitle sub="Redeem a specific discount code from your administrator to unlock unlimited course creation for this workspace. Codes are case-insensitive.">Discount code</SectionTitle>
+          <SectionTitle sub={me?.local ? 'Paste a signed course license provided by AcadEng support. Each license is issued for this installation.' : 'Redeem a specific discount code from your administrator to unlock unlimited course creation for this workspace. Codes are case-insensitive.'}>{me?.local ? 'Course license' : 'Discount code'}</SectionTitle>
             {unlimitedCourses ? (
               <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-emerald-50/80 px-3.5 py-3 text-[13px] text-emerald-900 ring-1 ring-inset ring-emerald-600/15 dark:bg-emerald-500/[0.08] dark:text-emerald-200 dark:ring-emerald-400/20">
                 <CircleCheck className="h-4 w-4 shrink-0" />
-                <span><strong>Unlimited course creation is active.</strong>{discountCode ? <> Discount code <code className="font-mono text-[12px]">{discountCode}</code> is applied to this workspace.</> : null} Create as many courses as you need in the Courses tab.</span>
+                <span><strong>Unlimited course creation is active.</strong>{discountCodeApplied ? ' A discount code is applied to this workspace.' : ''} Create as many courses as you need in the Courses tab.</span>
               </div>
             ) : (
               <form onSubmit={redeemDiscount} className="flex flex-wrap items-end gap-2">
                 <div className="min-w-56 flex-1">
-                  <Field label="Discount code">
-                    <input value={discountInput} onChange={(e) => setDiscountInput(e.target.value.toUpperCase())} placeholder="e.g. FACULTY-CODE-7K2Q" className={cn(fieldCls, 'font-mono uppercase !text-[13px]')} spellCheck={false} autoComplete="off" />
+                  {me?.local && installationId && <p className="mb-2 text-xs text-slate-500">Installation ID: <code className="select-all">{installationId}</code></p>}
+                  <Field label={me?.local ? 'Signed license token' : 'Discount code'}>
+                    <input value={discountInput} onChange={(e) => setDiscountInput(me?.local ? e.target.value : e.target.value.toUpperCase())} placeholder={me?.local ? 'Paste your AE1 signed license token' : 'e.g. FACULTY-CODE-7K2Q'} maxLength={me?.local ? 8192 : 64} className={cn(fieldCls, 'font-mono !text-[13px]')} spellCheck={false} autoComplete="off" />
                   </Field>
                 </div>
                 <button type="submit" disabled={redeeming || !discountInput.trim()} className={btnPrimary}>
                   {redeeming ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <GraduationCap className="h-4 w-4" />}
-                  {redeeming ? 'Redeeming…' : 'Redeem code'}
+                  {redeeming ? 'Verifying…' : me?.local ? 'Install license' : 'Redeem code'}
                 </button>
               </form>
             )}
           </Card>
-          <p className="text-xs text-slate-400 md:col-span-2">Local-first billing: without Stripe keys, the $10 course credit applies instantly in local demo mode. Set <code>STRIPE_SECRET_KEY</code> + <code>STRIPE_PRICE_COURSE</code> + <code>BILLING_WEBHOOK_SECRET</code> for live checkout (see <code>.env.example</code>). Specific unlimited-course codes are created with <code>npm --prefix web run discount:create -- CODE</code> or via <code>UNLIMITED_COURSE_CODES</code>.</p>
+          <p className="text-xs text-slate-400 md:col-span-2">For paid access to additional course creation, email <a className="underline underline-offset-2" href="mailto:auqib92@gmail.com">auqib92@gmail.com</a>. Local course licenses are signed by AcadEng support and tied to the installation shown above.</p>
         </div>
       ) : tab === 'keys' ? (
         <Card>

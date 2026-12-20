@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
 import { signToken, verifyToken } from './auth-core.mjs';
 
@@ -22,12 +23,14 @@ export function authSecret(): string {
     const existing = fs.readFileSync(file, 'utf8').trim();
     if (existing) return existing;
   } catch { /* create below */ }
-  const secret = Array.from({ length: 32 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('')
-    + Date.now().toString(36);
-  // Proper randomness via crypto would need an import cycle-free call; use global crypto if present.
-  const strong = (globalThis as any).crypto?.randomUUID?.().replace(/-/g, '') ?? secret;
-  fs.writeFileSync(file, strong, { mode: 0o600 });
-  return strong;
+  const strong = crypto.randomBytes(32).toString('hex');
+  try {
+    fs.writeFileSync(file, strong, { mode: 0o600, flag: 'wx' });
+    return strong;
+  } catch (e: any) {
+    if (e?.code !== 'EEXIST') throw e;
+    return fs.readFileSync(file, 'utf8').trim() || strong;
+  }
 }
 
 export interface SessionPayload { sub: string; email: string; name: string; tv?: number }
@@ -46,7 +49,7 @@ export async function setSessionCookie(token: string) {
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true, sameSite: 'lax', path: '/',
     maxAge: 7 * 24 * 3600,
-    secure: process.env.NODE_ENV === 'production' && process.env.AUTH_COOKIE_SECURE === '1',
+    secure: process.env.NODE_ENV === 'production' && process.env.LOCAL_AUTH_FALLBACK !== '1',
   });
 }
 

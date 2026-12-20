@@ -126,8 +126,15 @@ workspace API key). Both bind loopback only.
    example, exam escalation, misconceptions, page citations), then the repo
    skills build the pack internally: `/create-lecture`, `/lecture-notes`,
    `/create-assignment`, `/lab-manual`, `/coding-assignment`,
-   `/competitive-exam-questions`, `/render-lecture-video`,
+   `/competitive-exam-questions`, `/course-explainer-video` (Prompt2Render narrated MP4), `/render-lecture-video` (TikZ sequence GIF),
    `/instructor-handout`. Progress streams in a clean card — no terminal.
+   Explainer videos use a compact Prompt2Render engine bundled with the desktop
+   app. The Python environment and voice models install into app data on first
+   use; they stay separate from the course workspace. Provide Python and FFmpeg
+   on PATH, plus a Gemini API key for visual scene generation. Set
+   `PROMPT2RENDER_CODE_HOME` to use another engine checkout. The existing
+   `render-lecture-video` skill remains for short silent GIFs from authored
+   TikZ figure sequences.
 5. **Library** (sidebar) — every material across all lectures in one place with a
    real preview (PDF / video / text), student/private badge, exact workspace path,
    **Reveal in Finder** and a PDF↔Source toggle. Materials are saved in your
@@ -201,44 +208,63 @@ workspace API key). Both bind loopback only.
    AI Connections (local CLI runners + API keys) and Workspace & Billing
    (license, API keys, audit log).
 
-## Pricing (one plan, pay per course)
+## Course access
 
 There are no subscription tiers and no account. Every local workspace gets
-**1 active course free**, hardened across every creation path (Studio syllabus
-import, daemon course scaffolding, Workspace & Billing course creation); the
-second new course is rejected with a clear message until you delete the active
-course or unlock more. Every additional course is **$10 one-time** (a paid
-course credit that raises the course limit by one). Buy it in the Dashboard
-(Workspace & Billing → Billing → “Buy next course — $10”), create the
-course, and generate everything for it from the Dashboard tabs.
+**1 active course included** across every creation path (Studio syllabus
+import, daemon course scaffolding, Workspace & Billing course creation).
+Additional paid course access is arranged directly with the developer. The
+Dashboard links to `auqib92@gmail.com`. Deleting the active course frees the
+included slot.
 
 | | Free (only plan) |
 |---|---|
-| Price | $0 — 1 active course included, then $10 per new course |
+| Price | 1 active course included; contact the developer for more |
 | Workspaces / user | 1 |
 | Seats | 25 |
 | Generation jobs/mo | 5,000 |
 | Storage | 10 GB |
 
-Without Stripe keys, the $10 credit applies instantly in **local demo
-mode**. With `STRIPE_SECRET_KEY` + `STRIPE_PRICE_COURSE` +
-`BILLING_WEBHOOK_SECRET` (see `.env.example`), checkout uses real Stripe
-(one-time payment) and the credit lands via the signed webhook
-(`POST /api/v1/billing/webhook`, `coursePurchase: "1"`).
+Self-serve checkout is disabled. If you arrange payment directly with the
+developer, any operator-issued Stripe payment is fulfilled only after a signed
+`checkout.session.completed` event confirms a positive payment. Stripe event
+IDs are recorded to prevent webhook retries from granting duplicate credits.
 
-### Unlimited courses with specific discount codes
+### Signed licenses for local installs
 
-Instructors can redeem a specific **discount code** in
-**Workspace & Billing → Billing → Discount code** to unlock **unlimited
-course creation** for their workspace — the course limit becomes ∞ for both
-manual course creation and syllabus import (`POST /api/v1/billing/redeem`
-with `{ workspaceSlug, code }`; the code is stored on the subscription and
-shows in usage as `unlimitedCourses: true`, `courseLimit: null`).
+Local course access is authorized by an Ed25519 signed token tied to the
+installation ID shown in **Settings → Workspace & Billing**. Editing the
+local SQLite database or `.studio/license.json` cannot grant extra courses.
+After securely storing the issuer's private key outside this repository,
+issue an entitlement with:
 
-Issue codes in either of two ways:
+```sh
+COURSE_LICENSE_PRIVATE_KEY_FILE=/secure/path/course-license-private.pem \
+  npm --prefix web run license:issue -- --installation-id <UUID> --extra-courses 1
+```
+
+Use `--unlimited` for unlimited course creation, or `--days <n>` for an
+expiration. Give the generated token to the recipient to paste into the
+Course license field in Settings. Never commit, bundle, or email the private
+key. The app contains only the public verification key. Each token is bound to
+one installation ID; a reinstall that removes `.studio/installation-id`
+requires a replacement license.
+
+### Hosted workspace discount codes
+
+Instructors on the hosted SaaS can redeem a **discount code** in
+**Workspace & Billing → Billing → Discount code** to unlock unlimited course
+creation for that hosted workspace. This database-backed flow is separate
+from local signed licenses.
+
+Issue codes in either of two ways. Database codes must be at least 12
+characters. Omitting the code generates a random 128-bit code, and new codes
+are single-use by default; specify `--max N` to grant more redemptions.
 
 ```bash
-# Tracked codes in the database (case-insensitive, optional redemption cap/expiry)
+# Random database code (single-use by default; the printed code is shared with its recipient)
+npm --prefix web run discount:create -- --label "Faculty — unlimited courses" --days 365
+# Or choose a code (12–64 characters), with an explicit redemption cap
 npm --prefix web run discount:create -- FACULTY-CODE-7K2Q --label "Faculty — unlimited courses" --max 1 --days 365
 npm --prefix web run discount:list
 npm --prefix web run discount:deactivate -- FACULTY-CODE-7K2Q
@@ -249,10 +275,8 @@ npm --prefix web run discount:deactivate -- FACULTY-CODE-7K2Q
 # UNLIMITED_COURSE_CODES=FACULTY-CODE-7K2Q,GCET-CODE-3M9X
 ```
 
-For the packaged desktop app, point `DATABASE_URL` at the app database:
-`DATABASE_URL="file:$HOME/Library/Application Support/AcadEng/studio-data/studio.db" npm --prefix web run discount:create -- CODE`.
-Existing local databases are upgraded in place on first API request (additive
-columns + `DiscountCode` table), so user data is preserved.
+Run the discount-code commands against the hosted service's configured
+database. Do not use local SQLite subscription fields to grant desktop access.
 
 ## API for researchers
 
@@ -298,7 +322,7 @@ npm run desktop                    # launch the desktop shell (dev mode)
 npm run pack:mac                   # build the macOS .dmg (or pack:win / pack:linux)
 SAAS_BASE_URL=http://127.0.0.1:4310 npm --prefix web run verify:saas
 BASE_URLS=http://127.0.0.1:4310,http://127.0.0.1:4312 USERS=100 CONCURRENCY=20 npm --prefix web run load:smoke
-curl -s http://127.0.0.1:4310/api/v1/metrics   # Prometheus-style gauges/counters
+curl -s -H "Authorization: Bearer $METRICS_TOKEN" http://127.0.0.1:4310/api/v1/metrics   # Prometheus-style gauges/counters
 ./scripts/backup.sh && ./scripts/restore.sh backups/studio-<ts>.sql <db>  # pg_dump + files; tested restore
 ```
 

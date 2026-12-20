@@ -24,6 +24,11 @@ export async function ensureDiscountSchema(db) {
         "updatedAt" TIMESTAMP(3) NOT NULL
       )`,
       `CREATE UNIQUE INDEX IF NOT EXISTS "DiscountCode_code_key" ON "DiscountCode"("code")`,
+      `CREATE TABLE IF NOT EXISTS "BillingEvent" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "workspaceId" TEXT NOT NULL,
+        "receivedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`,
     ]
     : [
       `ALTER TABLE "Subscription" ADD COLUMN "unlimitedCourses" BOOLEAN NOT NULL DEFAULT 0`,
@@ -42,6 +47,11 @@ export async function ensureDiscountSchema(db) {
         "updatedAt" DATETIME NOT NULL
       )`,
       `CREATE UNIQUE INDEX IF NOT EXISTS "DiscountCode_code_key" ON "DiscountCode"("code")`,
+      `CREATE TABLE IF NOT EXISTS "BillingEvent" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "workspaceId" TEXT NOT NULL,
+        "receivedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`,
     ];
   for (const sql of statements) {
     try { await db.$executeRawUnsafe(sql); } catch { /* column/table already exists or unsupported */ }

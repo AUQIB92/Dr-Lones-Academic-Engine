@@ -2,17 +2,18 @@
  * Manage specific discount codes that unlock unlimited course creation.
  *
  *   npm --prefix web run discount:list
- *   npm --prefix web run discount:create -- FACULTY-UNLIMITED --label "Faculty — unlimited courses" --max 50 --days 365
+ *   npm --prefix web run discount:create -- --label "Faculty — unlimited courses" --days 365
  *   npm --prefix web run discount:deactivate -- FACULTY-UNLIMITED
  *
  * Uses DATABASE_URL when set; otherwise the local SQLite DB
  * (web/prisma/studio.db). For the packaged desktop app point DATABASE_URL at
  * the app database, e.g.:
  *   DATABASE_URL="file:$HOME/Library/Application Support/AcadEng/studio-data/studio.db" \
- *     npm --prefix web run discount:create -- CODE
+ *     npm --prefix web run discount:create -- --label "Unlimited courses"
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,7 +44,8 @@ for (let i = 0; i < rest.length; i++) {
 function usage() {
   console.log(`Usage:
   discount-codes.mjs list
-  discount-codes.mjs create <CODE> [--label "text"] [--max N] [--days N]
+  discount-codes.mjs create [CODE] [--label "text"] [--max N] [--days N]
+    Omitting CODE generates a random one-time code. New codes default to one redemption.
   discount-codes.mjs deactivate <CODE>
 Database: ${process.env.DATABASE_URL}`);
 }
@@ -54,7 +56,7 @@ try {
   if (cmd === 'list') {
     const rows = await db.discountCode.findMany({ orderBy: { createdAt: 'desc' } });
     if (!rows.length) {
-      console.log('No discount codes yet. Create one with: npm --prefix web run discount:create -- CODE --label "Unlimited courses"');
+      console.log('No discount codes yet. Generate one with: npm --prefix web run discount:create -- --label "Unlimited courses"');
     } else {
       for (const r of rows) {
         const max = r.maxRedemptions == null ? '∞' : r.maxRedemptions;
@@ -63,25 +65,32 @@ try {
       }
     }
   } else if (cmd === 'create') {
-    const code = normalizeDiscountCode(positional[0]);
-    if (!code) { usage(); process.exitCode = 1; }
-    else {
-      const label = flags.label && flags.label !== true ? String(flags.label) : '';
-      const maxRedemptions = flags.max !== undefined && flags.max !== true ? Number(flags.max) : undefined;
-      const days = flags.days !== undefined && flags.days !== true ? Number(flags.days) : undefined;
-      const expiresAt = days && Number.isFinite(days) && days > 0 ? new Date(Date.now() + days * 86400_000) : null;
+    const code = normalizeDiscountCode(positional[0] || crypto.randomBytes(16).toString('hex'));
+    if (!/^[A-Z0-9][A-Z0-9_-]{11,63}$/.test(code)) {
+      console.error('Codes must be 12–64 letters, numbers, hyphens or underscores. Omit CODE to generate a secure random code.');
+      process.exitCode = 1;
+    } else {
       const existing = await db.discountCode.findUnique({ where: { code } });
+      const hasMax = flags.max !== undefined;
+      const parsedMax = hasMax ? Number(flags.max) : undefined;
+      const hasDays = flags.days !== undefined;
+      const parsedDays = hasDays ? Number(flags.days) : undefined;
+      if (hasMax && (flags.max === true || !Number.isSafeInteger(parsedMax) || parsedMax < 1)) throw new Error('--max must be a positive whole number.');
+      if (hasDays && (flags.days === true || !Number.isSafeInteger(parsedDays) || parsedDays < 1 || parsedDays > 3650)) throw new Error('--days must be a whole number from 1 to 3650.');
+      const label = flags.label && flags.label !== true ? String(flags.label).slice(0, 120) : (existing?.label || '');
+      const maxRedemptions = hasMax ? parsedMax : (existing ? existing.maxRedemptions : 1);
+      const expiresAt = hasDays ? new Date(Date.now() + parsedDays * 86400_000) : (existing?.expiresAt || null);
       const data = {
         label,
         kind: 'unlimited_courses',
         active: true,
-        maxRedemptions: Number.isFinite(maxRedemptions) ? Math.max(0, Math.trunc(maxRedemptions)) : null,
+        maxRedemptions,
         expiresAt,
       };
       const row = existing
         ? await db.discountCode.update({ where: { code }, data })
         : await db.discountCode.create({ data: { code, ...data } });
-      console.log(`${existing ? 'Updated' : 'Created'} discount code ${row.code} — unlock: unlimited courses${row.maxRedemptions != null ? ` · max ${row.maxRedemptions}` : ''}${row.expiresAt ? ` · expires ${row.expiresAt.toISOString().slice(0, 10)}` : ''}`);
+      console.log(`${existing ? 'Updated' : 'Created'} discount code ${row.code} — unlock: unlimited courses${row.maxRedemptions != null ? ` · max ${row.maxRedemptions}` : ' · unlimited uses'}${row.expiresAt ? ` · expires ${row.expiresAt.toISOString().slice(0, 10)}` : ''}`);
     }
   } else if (cmd === 'deactivate' || cmd === 'revoke') {
     const code = normalizeDiscountCode(positional[0]);

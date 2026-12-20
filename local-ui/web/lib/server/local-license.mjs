@@ -1,54 +1,37 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { emptyCourseEntitlement, getCourseInstallationId, installCourseEntitlement, readInstalledCourseEntitlement } from '../../../shared/course-entitlement.mjs';
+import { isRevokedDiscountCode } from './discount-codes.mjs';
 
 /**
  * Next-side mirror of server/license.js for the local no-login workspace.
- * Tracks the free single-course limit and discount/paid unlocks in
- * <workspace>/.studio/license.json.
+ * Verifies signed course entitlements in <workspace>/.studio/license.json.
  */
 export const BASE_FREE_COURSES = 1;
 const CODE_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{1,11}$/;
 
-// Owner-revoked codes (mirror of discount-codes.mjs): entitlements carrying
-// one no longer grant unlimited courses (1 free, then 10 USD per course).
-const REVOKED_DISCOUNT_CODES = new Set(['FACULTY-UNLIMITED']);
-const normalizeDiscount = (raw) => String(raw ?? '').trim().toUpperCase().replace(/\s+/g, '-').replace(/-+/g, '-');
+/** Local license files are only an entitlement source for local/dev installs. */
+export function isLocalLicenseMode() {
+  return process.env.LOCAL_AUTH_FALLBACK === '1' || process.env.NODE_ENV !== 'production';
+}
 
 export function localWorkspaceRoot() {
   const candidates = [process.env.REPO_ROOT, path.resolve(process.cwd(), '..', '..'), path.resolve(process.cwd(), '..')].filter(Boolean);
   return candidates.find((c) => fs.existsSync(path.join(c, 'syllabi')) || fs.existsSync(path.join(c, 'Slides'))) || candidates[0] || process.cwd();
 }
 
-function normalize(v = {}) {
-  const discountCode = String(v.discountCode || '');
-  const revoked = REVOKED_DISCOUNT_CODES.has(normalizeDiscount(discountCode));
-  return {
-    unlimitedCourses: revoked ? false : Boolean(v.unlimitedCourses),
-    extraCourses: Math.max(0, Math.trunc(Number(v.extraCourses) || 0)),
-    discountCode: revoked ? '' : discountCode,
-    redeemedAt: v.redeemedAt || null,
-    updatedAt: v.updatedAt || null,
-  };
-}
-
-function licensePath(root) { return path.join(root, '.studio', 'license.json'); }
-
 export function getLocalLicense(root = localWorkspaceRoot()) {
-  try { return normalize(JSON.parse(fs.readFileSync(licensePath(root), 'utf8'))); }
-  catch { return normalize(); }
+  const installationId = getCourseInstallationId(root);
+  const lic = readInstalledCourseEntitlement(root) || emptyCourseEntitlement(installationId);
+  // Owner-revoked codes (see discount-codes.mjs) no longer grant unlimited
+  // courses, even if an older signed entitlement still carries them.
+  if (lic.discountCode && isRevokedDiscountCode(lic.discountCode)) {
+    return { ...lic, unlimitedCourses: false, discountCode: '' };
+  }
+  return lic;
 }
 
-export function writeLocalLicense(patch = {}, root = localWorkspaceRoot()) {
-  const next = normalize({ ...getLocalLicense(root), ...patch, updatedAt: new Date().toISOString() });
-  fs.mkdirSync(path.join(root, '.studio'), { recursive: true });
-  fs.writeFileSync(licensePath(root), JSON.stringify(next, null, 2) + '\n', 'utf8');
-  return next;
-}
-
-export function addLocalPaidCourse(root = localWorkspaceRoot()) {
-  const cur = getLocalLicense(root);
-  return writeLocalLicense({ extraCourses: cur.extraCourses + 1 }, root);
-}
+export { getCourseInstallationId, installCourseEntitlement };
 
 export function courseLimitFromLicense(license) {
   return license.unlimitedCourses ? Infinity : BASE_FREE_COURSES + license.extraCourses;
@@ -101,5 +84,5 @@ export function freeCourseLimitMessage({ count, limit }) {
   const head = limit === 1
     ? `Free plan includes 1 course — you already have ${count} active course${count === 1 ? '' : 's'}.`
     : `Your plan allows ${limit} active courses — you already have ${count}.`;
-  return `${head} Delete an active course to free the slot, add an extra course for $10, or unlock unlimited courses with a discount code — Settings → Workspace & Billing.`;
+  return `${head} Delete an active course to reuse the included slot, or add an extra course for $10 in Settings → Workspace & Billing.`;
 }

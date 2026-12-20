@@ -58,8 +58,9 @@ services:
       # S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-engine-dev-password}
       # Optional live billing:
       # STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
-      # STRIPE_PRICE_COURSE: ${STRIPE_PRICE_COURSE:-}   # $10 one-time price per extra course
-      # BILLING_WEBHOOK_SECRET: ${BILLING_WEBHOOK_SECRET:-}
+      # STRIPE_PRICE_COURSE: ${STRIPE_PRICE_COURSE:-}
+      # STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # METRICS_TOKEN: ${METRICS_TOKEN:-}
       # Execution dispatch to the daemon sidecar (generation jobs):
       EXECUTION_DAEMON_URL: ${EXECUTION_DAEMON_URL:-http://daemon:4311}
       EXECUTION_SECRET: ${EXECUTION_SECRET:-}

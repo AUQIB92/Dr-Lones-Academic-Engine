@@ -72,7 +72,7 @@ const daemon = spawn(process.execPath, [path.join(root, 'server', 'index.js')], 
 
 const next = spawn(process.execPath, [path.join(webDir, 'node_modules', 'next', 'dist', 'bin', 'next'), 'start', '-H', '127.0.0.1', '-p', String(uiPort)], {
   cwd: webDir,
-  env: { ...process.env, LOCAL_UI_TOKEN_FILE: tokenFile },
+  env: { ...process.env, LOCAL_UI_TOKEN_FILE: tokenFile, LOCAL_AUTH_FALLBACK: '1' },
   stdio: 'inherit',
 });
 

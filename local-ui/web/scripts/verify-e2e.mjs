@@ -74,6 +74,7 @@ async function pollJob(predicate, label) {
 const suffix = crypto.randomUUID().slice(0, 6).toUpperCase();
 const CODE = `E2E${suffix}`; // e.g. E2EAB12CD — matches daemon course-code pattern
 const email = `e2e-${suffix.toLowerCase()}@university.edu`;
+const testPassword = crypto.randomBytes(32).toString('base64url');
 const SYLLABUS = [
   `# Operating Systems Practice (${CODE})`, '',
   '## Unit 1: Processes and Threads',
@@ -85,7 +86,7 @@ const b64 = Buffer.from(SYLLABUS, 'utf8').toString('base64');
 
 console.log(`E2E generation journey at ${BASE} (course ${CODE}${REAL ? `, REAL runner=${RUNNER}` : ', dry-run dispatch'})`);
 
-let r = await call('/api/v1/auth/signup', { method: 'POST', body: { name: 'E2E Instructor', email, password: 'e2einstructor123', workspaceName: 'E2E Dept' } });
+let r = await call('/api/v1/auth/signup', { method: 'POST', body: { name: 'E2E Instructor', email, password: testPassword, workspaceName: 'E2E Dept' } });
 assert(r.status === 201, 'signup (instructor profile + workspace)');
 const slug = r.data.workspace.slug;
 

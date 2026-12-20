@@ -15,7 +15,8 @@
     "load:smoke": "node scripts/load-smoke.mjs",
     "discount:list": "node scripts/discount-codes.mjs list",
     "discount:create": "node scripts/discount-codes.mjs create",
-    "discount:deactivate": "node scripts/discount-codes.mjs deactivate"
+    "discount:deactivate": "node scripts/discount-codes.mjs deactivate",
+    "license:issue": "node scripts/issue-course-license.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.13",

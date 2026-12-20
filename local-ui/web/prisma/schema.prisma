@@ -235,3 +235,10 @@ model AuditEvent {
 
   @@index([workspaceId, createdAt])
 }
+
+// Stripe webhook event IDs are unique so retries cannot mint duplicate course credits.
+model BillingEvent {
+  id          String   @id
+  workspaceId String
+  receivedAt  DateTime @default(now())
+}

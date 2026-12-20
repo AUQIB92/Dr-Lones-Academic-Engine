@@ -9,14 +9,13 @@ import { encryptSecret, decryptSecret, keyHint } from '@/lib/server/secret-box.m
 import { LLM_PROVIDERS, providerMetaList, getProvider, testProviderKey, generateWithProvider } from '@/lib/server/llm-providers.mjs';
 import { extractSyllabusText, parseSyllabus, assignSchedule, suggestCourseCode, buildRepoSyllabusMarkdown, SYLLABUS_MAX_BYTES } from '@/lib/server/syllabus.mjs';
 import { authenticate, requireWorkspace, requireCourseAccess, audit, usageFor, assertQuota, err, slugify } from '@/lib/server/tenancy';
-import { getPlan, PLANS, usageSummary, quotaError, COURSE_PRICE_USD, FREE_INCLUDED_COURSES, courseLimitFor } from '@/lib/server/plans.mjs';
+import { getPlan, PLANS, usageSummary, quotaError, FREE_INCLUDED_COURSES } from '@/lib/server/plans.mjs';
 import { ensureSchema } from '@/lib/server/schema';
 import { normalizeDiscountCode, isEnvDiscountCode, discountRedemptionIssue, envCodeClaim, UNLIMITED_COURSES } from '@/lib/server/discount-codes.mjs';
 import { putObject, getObject, deleteObject, makeStorageKey, storageKind } from '@/lib/server/storage';
 import { sendInviteEmail } from '@/lib/server/mailer.mjs';
-import { syncLicenseFromSubscription } from '@/lib/server/local-identity';
 import {
-  addLocalPaidCourse, localCourseCodes, localWorkspaceRoot, writeLocalLicense, getLocalLicense,
+  localCourseCodes, localWorkspaceRoot, getLocalLicense, isLocalLicenseMode, installCourseEntitlement,
 } from '@/lib/server/local-license.mjs';
 
 export const runtime = 'nodejs';
@@ -34,6 +33,7 @@ async function uniqueSlug(base: string) {
 async function workspaceDetail(workspaceId: string) {
   const ws = await db.workspace.findUnique({ where: { id: workspaceId } });
   if (!ws) throw err(404, 'Workspace not found');
+  const localMode = isLocalLicenseMode();
   const [members, courses, subscription, invites, apiKeys] = await Promise.all([
     db.membership.findMany({ where: { workspaceId }, include: { user: { select: { id: true, name: true, email: true } } }, orderBy: { createdAt: 'asc' } }),
     db.course.findMany({ where: { workspaceId }, include: { _count: { select: { items: true, sources: true, enrollments: true } } }, orderBy: { createdAt: 'desc' } }),
@@ -41,17 +41,17 @@ async function workspaceDetail(workspaceId: string) {
     db.invite.findMany({ where: { workspaceId, acceptedAt: null }, orderBy: { createdAt: 'desc' } }),
     db.apiKey.findMany({ where: { workspaceId }, orderBy: { createdAt: 'desc' }, select: { id: true, name: true, prefix: true, lastUsedAt: true, revokedAt: true, createdAt: true } }),
   ]);
-  await syncLicenseFromSubscription(workspaceId);
   const usage = await usageFor(workspaceId);
-  const root = localWorkspaceRoot();
-  const lic = getLocalLicense(root);
-  const localCount = localCourseCodes(root).size;
-  const paidCourses = Math.max(subscription?.paidCourses || 0, lic.extraCourses || 0);
-  const unlimitedCourses = Boolean(subscription?.unlimitedCourses || lic.unlimitedCourses);
-  const localUsage = { ...usage, courses: localCount, paidCourses, unlimitedCourses };
+  const root = localMode ? localWorkspaceRoot() : '';
+  const lic = localMode ? getLocalLicense(root) : null;
+  const courseCount = localMode ? localCourseCodes(root).size : usage.courses;
+  const paidCourses = localMode ? (lic?.extraCourses || 0) : (subscription?.paidCourses || 0);
+  const unlimitedCourses = localMode ? Boolean(lic?.unlimitedCourses) : Boolean(subscription?.unlimitedCourses);
+  const discountCodeApplied = localMode ? Boolean(lic?.discountCodeApplied) : Boolean(subscription?.discountCode);
+  const localUsage = { ...usage, courses: courseCount, paidCourses, unlimitedCourses };
   const subOut = subscription
-    ? { ...subscription, paidCourses, unlimitedCourses, discountCode: subscription.discountCode || lic.discountCode || '' }
-    : { plan: 'free', status: 'active', paidCourses, unlimitedCourses, discountCode: lic.discountCode || '' };
+    ? { ...subscription, paidCourses, unlimitedCourses, discountCode: '', discountCodeApplied }
+    : { plan: 'free', status: 'active', paidCourses, unlimitedCourses, discountCode: '', discountCodeApplied };
   return { ...ws, members, invites, courses, apiKeys, subscription: subOut, usage: usageSummary('free', localUsage), plan: getPlan('free') };
 }
 
@@ -67,37 +67,53 @@ async function handle(req: NextRequest, segments: string[]) {
 
   /* ---------- public ---------- */
   if (a === 'health' && method === 'GET') {
-    let demoSeeded = false;
-    try { demoSeeded = !!(await db.user.findUnique({ where: { email: 'demo@university.edu' }, select: { id: true } })); } catch { /* db not ready */ }
-    return json({ ok: true, service: 'academic-engine-saas', storage: storageKind(), demoSeeded, time: new Date().toISOString() });
+    return json({ ok: true, service: 'academic-engine-saas', storage: storageKind(), time: new Date().toISOString() });
   }
   if (a === 'ready' && method === 'GET') {
     try { await db.$queryRaw`SELECT 1`; return json({ ok: true, db: 'up' }); }
-    catch (e) { return json({ ok: false, db: 'down', error: String(e).slice(0, 200) }, 503); }
+    catch { return json({ ok: false, db: 'down' }, 503); }
   }
-  if (a === 'billing' && b === 'plans' && method === 'GET') return json({ plans: Object.values(PLANS), coursePriceUsd: COURSE_PRICE_USD, freeIncludedCourses: FREE_INCLUDED_COURSES });
+  if (a === 'billing' && b === 'plans' && method === 'GET') return json({ plans: Object.values(PLANS), coursePriceUsd: null, coursePurchaseContact: 'auqib92@gmail.com', freeIncludedCourses: FREE_INCLUDED_COURSES });
   if (a === 'billing' && b === 'webhook' && method === 'POST') {
     const raw = await req.text();
-    const secret = process.env.BILLING_WEBHOOK_SECRET || '';
-    if (!secret) return json({ error: 'BILLING_WEBHOOK_SECRET not configured' }, 503);
-    const header = req.headers.get('x-webhook-signature') || '';
-    const expected = crypto.createHmac('sha256', secret).update(raw).digest('hex');
-    const v1 = header.match(/v1=([0-9a-f]+)/)?.[1] || header;
-    if (!constantTimeEqual(v1, expected)) return json({ error: 'invalid webhook signature' }, 401);
-    const evt = JSON.parse(raw || '{}');
-    const slug = evt.workspaceSlug || evt.data?.workspaceSlug;
-    const isCoursePurchase = evt.data?.coursePurchase === '1' || evt.coursePurchase === '1' || evt.coursePurchase === true;
-    if (!slug) return json({ received: true, ignored: 'no workspaceSlug' });
+    const secret = process.env.STRIPE_WEBHOOK_SECRET || '';
+    if (!secret) return json({ error: 'STRIPE_WEBHOOK_SECRET not configured' }, 503);
+    const signature = req.headers.get('stripe-signature') || '';
+    const timestamp = signature.match(/(?:^|,)t=(\d+)/)?.[1] || '';
+    const signatures = [...signature.matchAll(/(?:^|,)v1=([0-9a-f]+)/g)].map((m) => m[1]);
+    const age = Math.abs(Date.now() / 1000 - Number(timestamp));
+    const expected = timestamp ? crypto.createHmac('sha256', secret).update(`${timestamp}.${raw}`).digest('hex') : '';
+    if (!timestamp || !Number.isFinite(age) || age > 300 || !signatures.some((v) => constantTimeEqual(v, expected))) {
+      return json({ error: 'invalid or expired Stripe webhook signature' }, 401);
+    }
+    let evt: any;
+    try { evt = JSON.parse(raw || '{}'); } catch { return json({ error: 'invalid webhook JSON' }, 400); }
+    if (evt.type !== 'checkout.session.completed' || evt.data?.object?.payment_status !== 'paid') {
+      return json({ received: true, ignored: 'payment not completed' });
+    }
+    const session = evt.data.object;
+    const slug = session.metadata?.workspaceSlug;
+    const isCoursePurchase = session.metadata?.coursePurchase === '1';
+    if (!slug || !isCoursePurchase || typeof evt.id !== 'string' || evt.id.length > 255) return json({ received: true, ignored: 'not a course purchase' });
+    const paidCents = Number(session.amount_total);
+    if (session.mode !== 'payment' || !Number.isSafeInteger(paidCents) || paidCents <= 0 || String(session.currency || '').toLowerCase() !== 'usd') {
+      return json({ received: true, ignored: 'payment amount or currency is invalid' });
+    }
     const ws = await db.workspace.findUnique({ where: { slug } });
     if (!ws) return json({ received: true, ignored: 'unknown workspace' });
-    if (isCoursePurchase) {
-      const sub = await db.subscription.upsert({
-        where: { workspaceId: ws.id },
-        create: { workspaceId: ws.id, plan: 'free', status: 'active', paidCourses: 1 },
-        update: { plan: 'free', status: 'active', paidCourses: { increment: 1 } },
+    try {
+      await db.$transaction(async (tx: any) => {
+        await tx.billingEvent.create({ data: { id: String(evt.id), workspaceId: ws.id } });
+        const sub = await tx.subscription.upsert({
+          where: { workspaceId: ws.id },
+          create: { workspaceId: ws.id, plan: 'free', status: 'active', paidCourses: 1 },
+          update: { plan: 'free', status: 'active', paidCourses: { increment: 1 } },
+        });
+        await audit(ws.id, null, 'billing.course_purchased', slug, { amountUsd: paidCents / 100, paidCourses: sub.paidCourses, via: 'stripe', eventId: String(evt.id) });
       });
-      addLocalPaidCourse(localWorkspaceRoot());
-      await audit(ws.id, null, 'billing.course_purchased', slug, { amountUsd: COURSE_PRICE_USD, paidCourses: sub.paidCourses, via: 'webhook' });
+    } catch (e: any) {
+      if (e?.code === 'P2002') return json({ received: true, duplicate: true });
+      throw e;
     }
     return json({ received: true });
   }
@@ -106,7 +122,9 @@ async function handle(req: NextRequest, segments: string[]) {
   if (a === 'auth' && b === 'signup' && method === 'POST') {
     const { name, email, password, workspaceName } = await bodyJson(req);
     const normEmail = String(email || '').trim().toLowerCase();
-    if (!normEmail.includes('@') || !name || !password) throw err(400, 'Name, a valid email and a password (8+ chars) are required');
+    if (!normEmail.includes('@') || normEmail.length > 254 || !name || String(name).trim().length > 100 || !password || String(password).length < 8 || String(password).length > 128) {
+      throw err(400, 'Enter a valid email, a name up to 100 characters, and a password between 8 and 128 characters.');
+    }
     if (await db.user.findUnique({ where: { email: normEmail } })) throw err(409, 'An account with this email already exists — log in instead');
     const user = await db.user.create({ data: { name: String(name).trim(), email: normEmail, passwordHash: hashPassword(String(password)) } });
     const slug = await uniqueSlug(workspaceName || `${name} workspace`);
@@ -120,6 +138,7 @@ async function handle(req: NextRequest, segments: string[]) {
   }
   if (a === 'auth' && b === 'login' && method === 'POST') {
     const { email, password } = await bodyJson(req);
+    if (String(email || '').length > 254 || String(password || '').length > 128) throw err(401, 'Invalid email or password');
     const user = await db.user.findUnique({ where: { email: String(email || '').trim().toLowerCase() } });
     if (!user || !verifyPassword(String(password || ''), user.passwordHash)) throw err(401, 'Invalid email or password');
     await setSessionCookie(createSessionToken(user));
@@ -137,8 +156,7 @@ async function handle(req: NextRequest, segments: string[]) {
       ? cookieSlug
       : (memberships[0]?.workspace.slug || null);
     const activeMember = memberships.find((m: any) => m.workspace.slug === activeSlug);
-    if (activeMember?.workspace?.id) await syncLicenseFromSubscription(activeMember.workspace.id);
-    return json({ user: { id: user.id, name: user.name, email: user.email }, workspaces: memberships, activeWorkspace: activeSlug, local: true });
+    return json({ user: { id: user.id, name: user.name, email: user.email }, workspaces: memberships, activeWorkspace: activeSlug, local: isLocalLicenseMode() });
   }
   if (a === 'auth' && b === 'accept-invite' && method === 'POST') {
     const { user } = await authenticate(req);
@@ -273,11 +291,15 @@ async function handle(req: NextRequest, segments: string[]) {
     return json({ invite: { id: invite.id, email: norm, role, expiresAt: invite.expiresAt }, inviteToken: token, mail }, 201);
   }
   if (a === 'workspaces' && b && c === 'members' && d && method === 'PATCH') {
-    const { workspace } = await requireWorkspace(req, b, 'admin');
+    const { user, workspace, membership: actorMembership } = await requireWorkspace(req, b, 'admin');
     const { role } = await bodyJson(req);
-    if (!['admin', 'faculty', 'researcher', 'viewer', 'owner'].includes(role)) throw err(400, 'Invalid role');
-    const updated = await db.membership.update({ where: { id: d }, data: { role } }).catch(() => null);
-    if (!updated || updated.workspaceId !== workspace.id) throw err(404, 'Member not found');
+    if (!['admin', 'faculty', 'researcher', 'viewer'].includes(role)) throw err(400, 'Invalid role');
+    const target = await db.membership.findUnique({ where: { id: d } });
+    if (!target || target.workspaceId !== workspace.id) throw err(404, 'Member not found');
+    if (target.role === 'owner') throw err(400, 'Workspace ownership cannot be changed here');
+    if (actorMembership.role !== 'owner' && role === 'admin') throw err(403, 'Only the owner can assign admin access');
+    if (target.userId === user.id && target.role === 'owner') throw err(400, 'The owner role cannot be changed here');
+    const updated = await db.membership.update({ where: { id: d }, data: { role } });
     return json({ member: updated });
   }
   if (a === 'workspaces' && b && c === 'members' && d && method === 'DELETE') {
@@ -392,7 +414,8 @@ async function handle(req: NextRequest, segments: string[]) {
   }
   if (a === 'workspaces' && b && c === 'audit' && method === 'GET') {
     const { workspace } = await requireWorkspace(req, b, 'admin');
-    const events = await db.auditEvent.findMany({ where: { workspaceId: workspace.id }, include: { actor: { select: { name: true, email: true } } }, orderBy: { createdAt: 'desc' }, take: 100 });
+    const rows = await db.auditEvent.findMany({ where: { workspaceId: workspace.id }, include: { actor: { select: { name: true, email: true } } }, orderBy: { createdAt: 'desc' }, take: 100 });
+    const events = rows.map((event: any) => event.action === 'billing.discount_redeemed' ? { ...event, target: 'discount-code' } : event);
     return json({ events });
   }
   if (a === 'workspaces' && b && c === 'api-keys' && method === 'GET') {
@@ -523,13 +546,25 @@ async function handle(req: NextRequest, segments: string[]) {
   /* ---------- billing / jobs / keys ---------- */
   if (a === 'billing' && b === 'redeem' && method === 'POST') {
     // Redeem a specific discount code → unlimited course creation for this workspace.
-    const { user } = await authenticate(req);
+    const { user, viaApiKey } = await authenticate(req);
+    if (viaApiKey) throw err(403, 'Redeem discount codes from a signed-in owner session.');
     const { workspaceSlug, code: rawCode } = await bodyJson(req);
-    const code = normalizeDiscountCode(rawCode);
-    if (!code) throw err(400, 'Enter a discount code.');
     const slug = workspaceSlug || (await activeWorkspaceSlug());
     if (!slug) throw err(400, 'workspaceSlug is required');
     const { workspace } = await requireWorkspace(req, slug, 'owner');
+    if (isLocalLicenseMode()) {
+      let entitlement;
+      try { entitlement = installCourseEntitlement(rawCode, localWorkspaceRoot()); }
+      catch (e: any) { throw err(400, e?.message || 'This signed license is invalid.'); }
+      await audit(workspace.id, user.id, 'billing.license_installed', entitlement.licenseId || '', { source: 'signed-license' });
+      return json({
+        ok: true, already: false,
+        discount: { label: 'Signed course license', kind: UNLIMITED_COURSES, unlimitedCourses: entitlement.unlimitedCourses },
+        workspace: await workspaceDetail(workspace.id),
+      });
+    }
+    const code = normalizeDiscountCode(rawCode);
+    if (!/^[A-Z0-9][A-Z0-9_-]{11,63}$/.test(code)) throw err(400, 'Enter a valid discount code (12–64 letters, numbers, hyphens or underscores).');
     let sub = await db.subscription.findUnique({ where: { workspaceId: workspace.id } });
     if (!sub) sub = await db.subscription.create({ data: { workspaceId: workspace.id, plan: 'free', status: 'active' } });
 
@@ -537,21 +572,41 @@ async function handle(req: NextRequest, segments: string[]) {
     if (row) {
       const issue = discountRedemptionIssue(row, sub, { now: new Date() });
       if (issue) throw err(issue.status, issue.message);
-      const already = Boolean(sub.unlimitedCourses) && normalizeDiscountCode(sub.discountCode) === code;
+      let already = false;
+      await db.$transaction(async (tx: any) => {
+        const currentRow = await tx.discountCode.findUnique({ where: { id: row.id } });
+        const currentSub = await tx.subscription.findUnique({ where: { workspaceId: workspace.id } });
+        const currentIssue = discountRedemptionIssue(currentRow, currentSub, { now: new Date() });
+        if (currentIssue) throw err(currentIssue.status, currentIssue.message);
+        already = Boolean(currentSub?.unlimitedCourses) && normalizeDiscountCode(currentSub?.discountCode) === code;
+        if (already) return;
+
+        const claimWhere: any = { id: row.id, active: true };
+        if (currentRow.maxRedemptions != null) claimWhere.redemptions = { lt: Number(currentRow.maxRedemptions) };
+        if (currentRow.expiresAt) claimWhere.expiresAt = { gte: new Date() };
+        const claim = await tx.discountCode.updateMany({ where: claimWhere, data: { redemptions: { increment: 1 } } });
+        if (claim.count !== 1) throw err(409, 'This discount code has expired or reached its redemption limit.');
+
+        const grant = await tx.subscription.updateMany({
+          where: { workspaceId: workspace.id, OR: [{ unlimitedCourses: false }, { unlimitedCourses: true, discountCode: '' }] },
+          data: { unlimitedCourses: true, discountCode: code, discountRedeemedAt: new Date() },
+        });
+        if (grant.count !== 1) {
+          const latest = await tx.subscription.findUnique({ where: { workspaceId: workspace.id } });
+          if (latest?.unlimitedCourses && normalizeDiscountCode(latest.discountCode) === code) {
+            await tx.discountCode.update({ where: { id: row.id }, data: { redemptions: { decrement: 1 } } });
+            already = true;
+            return;
+          }
+          throw err(409, 'Unlimited course creation is already active with another discount code.');
+        }
+      });
       if (!already) {
-        await db.$transaction([
-          db.discountCode.update({ where: { id: row.id }, data: { redemptions: { increment: 1 } } }),
-          db.subscription.update({
-            where: { workspaceId: workspace.id },
-            data: { unlimitedCourses: true, discountCode: code, discountRedeemedAt: new Date() },
-          }),
-        ]);
-        await audit(workspace.id, user.id, 'billing.discount_redeemed', code, { kind: row.kind, label: row.label, source: 'discount-code' });
+        await audit(workspace.id, user.id, 'billing.discount_redeemed', row.id, { kind: row.kind, label: row.label, source: 'discount-code' });
       }
-      writeLocalLicense({ unlimitedCourses: true, discountCode: code, redeemedAt: new Date().toISOString() }, localWorkspaceRoot());
       return json({
         ok: true, already,
-        discount: { code: row.code, label: row.label, kind: UNLIMITED_COURSES, unlimitedCourses: true },
+        discount: { label: row.label, kind: UNLIMITED_COURSES, unlimitedCourses: true },
         workspace: await workspaceDetail(workspace.id),
       });
     }
@@ -566,7 +621,7 @@ async function handle(req: NextRequest, segments: string[]) {
       if (sub.unlimitedCourses && currentCode && currentCode !== code) {
         throw err(409, 'Unlimited course creation is already active with another discount code.');
       }
-      const already = Boolean(sub.unlimitedCourses) && currentCode === code;
+      let already = Boolean(sub.unlimitedCourses) && currentCode === code;
       if (!already) {
         try {
           await db.$transaction([
@@ -578,20 +633,24 @@ async function handle(req: NextRequest, segments: string[]) {
           ]);
         } catch (e: any) {
           if (e?.code === 'P2002') {
-            // Code row already exists: claimed by another workspace (or a
-            // pre-existing DB code) — enforce its redemption limit.
-            const claimed = await db.discountCode.findUnique({ where: { code } });
-            const issue = claimed ? discountRedemptionIssue(claimed, sub, { now: new Date() }) : null;
-            throw err(issue?.status ?? 409, issue?.message ?? 'This discount code has already been redeemed.');
+            const latest = await db.subscription.findUnique({ where: { workspaceId: workspace.id } });
+            if (latest?.unlimitedCourses && normalizeDiscountCode(latest.discountCode) === code) {
+              already = true;
+            } else {
+              // Code row already exists: claimed by another workspace (or a
+              // pre-existing DB code) — enforce its redemption limit.
+              const claimed = await db.discountCode.findUnique({ where: { code } });
+              const issue = claimed ? discountRedemptionIssue(claimed, latest || sub, { now: new Date() }) : null;
+              throw err(issue?.status ?? 409, issue?.message ?? 'This discount code has already been redeemed.');
+            }
           }
-          throw e;
+          else throw e;
         }
-        await audit(workspace.id, user.id, 'billing.discount_redeemed', code, { kind: UNLIMITED_COURSES, source: 'env' });
+        if (!already) await audit(workspace.id, user.id, 'billing.discount_redeemed', 'env-code', { kind: UNLIMITED_COURSES, source: 'env' });
       }
-      writeLocalLicense({ unlimitedCourses: true, discountCode: code, redeemedAt: new Date().toISOString() }, localWorkspaceRoot());
       return json({
         ok: true, already,
-        discount: { code, label: 'Unlimited courses', kind: UNLIMITED_COURSES, unlimitedCourses: true },
+        discount: { label: 'Unlimited courses', kind: UNLIMITED_COURSES, unlimitedCourses: true },
         workspace: await workspaceDetail(workspace.id),
       });
     }
@@ -599,36 +658,7 @@ async function handle(req: NextRequest, segments: string[]) {
     throw err(400, 'That discount code is not valid.');
   }
   if (a === 'billing' && b === 'checkout' && method === 'POST') {
-    // Buy ONE more course for $10 (one-time). No subscription tiers.
-    const { user } = await authenticate(req);
-    const { workspaceSlug } = await bodyJson(req);
-    const slug = workspaceSlug || (await activeWorkspaceSlug());
-    if (!slug) throw err(400, 'workspaceSlug is required');
-    const { workspace } = await requireWorkspace(req, slug, 'owner');
-    if (!process.env.STRIPE_SECRET_KEY) {
-      const sub = await db.subscription.upsert({
-        where: { workspaceId: workspace.id },
-        create: { workspaceId: workspace.id, plan: 'free', status: 'active', paidCourses: 1, providerCustomerId: 'local-demo' },
-        update: { plan: 'free', status: 'active', paidCourses: { increment: 1 } },
-      });
-      addLocalPaidCourse(localWorkspaceRoot());
-      await audit(workspace.id, user.id, 'billing.course_purchased', workspace.slug, { amountUsd: COURSE_PRICE_USD, paidCourses: sub.paidCourses, mode: 'local-demo' });
-      return json({ mode: 'local-demo', coursePriceUsd: COURSE_PRICE_USD, paidCourses: sub.paidCourses, courseLimit: courseLimitFor(sub.paidCourses) });
-    }
-    const form = new URLSearchParams({
-      'line_items[0][quantity]': '1', mode: 'payment',
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL || 'http://127.0.0.1:4310'}/?billing=ok`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL || 'http://127.0.0.1:4310'}/?billing=cancelled`,
-      'metadata[workspaceSlug]': workspace.slug, 'metadata[coursePurchase]': '1',
-    });
-    const priceEnv = process.env.STRIPE_PRICE_COURSE || process.env.STRIPE_PRICE_PRO;
-    if (priceEnv) form.set('line_items[0][price]', priceEnv);
-    const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-      method: 'POST', headers: { authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, 'content-type': 'application/x-www-form-urlencoded' }, body: form,
-    });
-    const session = await res.json().catch(() => ({}));
-    if (!res.ok) throw err(502, `Stripe checkout failed: ${session.error?.message || res.status}`);
-    return json({ mode: 'stripe', url: session.url, sessionId: session.id });
+    throw err(410, 'Additional course access is arranged by contacting auqib92@gmail.com.');
   }
   if (a === 'api-keys' && b && method === 'DELETE') {
     const { user, viaApiKey } = await authenticate(req);
@@ -770,6 +800,9 @@ async function handle(req: NextRequest, segments: string[]) {
     return json({ job: updated });
   }
   if (a === 'metrics' && method === 'GET') {
+    const metricsToken = process.env.METRICS_TOKEN || '';
+    const suppliedToken = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    if (!metricsToken || !constantTimeEqual(suppliedToken, metricsToken)) throw err(404, 'Not found');
     const [users, workspaces, courses, jobsTotal, sources, storageAgg] = await Promise.all([
       db.user.count(), db.workspace.count(), db.course.count(), db.jobRun.count(),
       db.sourceFile.count(), db.sourceFile.aggregate({ _sum: { sizeBytes: true } }),
@@ -818,6 +851,6 @@ async function route(req: NextRequest, ctx: { params: Promise<{ path: string[] }
   } catch (e: any) {
     const status = e?.status || 500;
     if (status >= 500) console.error('[saas]', e);
-    return json({ error: e?.message || 'internal error' }, status);
+    return json({ error: status >= 500 ? 'Internal server error' : (e?.message || 'Request failed') }, status);
   }
 }
