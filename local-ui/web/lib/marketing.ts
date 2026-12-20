@@ -9,7 +9,10 @@
  *   NEXT_PUBLIC_DOWNLOAD_MAC_URL=https://github.com/<owner>/<repo>/releases/download/v1.0.0-beta.2/AcadEng-1.0.0-arm64.dmg
  *   NEXT_PUBLIC_DOWNLOAD_WIN_URL=https://github.com/<owner>/<repo>/releases/download/v1.0.0-beta.2/AcadEng.Setup.1.0.0.exe
  *
- * Update version, sizes and hashes when you cut a new beta build:
+ * Values below are synced (2026-12-20) to the public v1.0.0-beta.2 GitHub
+ * Release assets — the files the live homepage actually serves. The local
+ * desktop/dist/ builds may differ; resync sizes/hashes from the release
+ * digests whenever a new beta is published:
  *   shasum -a 256 desktop/dist/AcadEng-1.0.0-arm64.dmg desktop/dist/AcadEng-1.0.0-x64.dmg "desktop/dist/AcadEng Setup 1.0.0.exe"
  */
 export const BETA_VERSION = '1.0.0';

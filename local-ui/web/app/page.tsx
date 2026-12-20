@@ -4,7 +4,9 @@ import MarketingHome from '@/components/marketing/MarketingHome';
 import { BETA_LABEL, DOWNLOADS } from '@/lib/marketing';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://acadeng.app'),
+  // Live deploy: https://acadeng.netlify.app (Netlify project "acadeng").
+  // Override with NEXT_PUBLIC_SITE_URL if a custom domain is attached later.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://acadeng.netlify.app'),
   title: `AcadEng ${BETA_LABEL} — Download for macOS & Windows`,
   description:
     'AcadEng Beta is open. Download the local-first academic studio for macOS or Windows, turn one syllabus into a complete, quality-gated course, and share beta feedback. No account required.',

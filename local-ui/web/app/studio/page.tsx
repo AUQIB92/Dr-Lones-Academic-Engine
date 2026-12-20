@@ -144,8 +144,8 @@ export default function Home() {
       setQuality(q.value);
       if (det) {
         for (const l of det.lectures) {
-          const mine = q.value.reports.filter((r): r is typeof r & { score: number } => r.score !== null && (r.file.toLowerCase().includes(l.slug) || r.file.toLowerCase().includes(l.id)));
-          l.qualityScore = mine.length ? Math.round(mine.reduce((a, r) => a + r.score, 0) / mine.length) : null;
+          const mine = q.value.currentReports.filter((r): r is typeof r & { score: number } => r.score !== null && ((!!l.slug && r.file.toLowerCase().includes(l.slug)) || r.file.toLowerCase().includes(l.id)));
+          l.qualityScore = mine.length ? Math.min(...mine.map(r => r.score)) : null;
         }
         setDetail({ ...det });
       }
@@ -181,7 +181,7 @@ export default function Home() {
         const first = d.courses[0]?.code;
         if (first) { setCourseCode(first); await loadCourse(first); }
       } catch (e) {
-        toast(e instanceof Error ? e.message : 'Could not reach the local daemon. Start the studio with npm start (in local-ui).', true);
+        toast(e instanceof Error ? e.message : 'Could not reach the local engine. Use “Check my setup” (top right), or restart AcadEng.', true);
       } finally { if (live) setLoading(false); }
     })();
     return () => { live = false; };

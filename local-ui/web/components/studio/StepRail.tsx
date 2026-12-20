@@ -38,7 +38,7 @@ export function StepRail({ steps, current, onStep }: { steps: StepDef[]; current
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-[12.5px] font-semibold leading-tight tracking-[-0.003em]">{s.id}. {s.label}</span>
-                <span className={cn('mt-0.5 block truncate text-[10.5px]', active ? 'text-slate-300/90 dark:text-slate-500' : 'text-slate-400')}>{s.hint}</span>
+                <span className={cn('mt-0.5 block text-[11px] leading-snug', active ? 'text-slate-300/90 dark:text-slate-500' : 'text-slate-600 dark:text-slate-400')}>{s.hint}</span>
               </span>
             </button>
           </li>

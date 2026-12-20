@@ -19,7 +19,7 @@ const FAQS = [
   { q: 'Which operating systems are supported?', a: 'macOS on Apple Silicon (macOS 12+) and Windows 10/11 64-bit, with the same Studio on both. Builds are not yet code-signed: on macOS right-click AcadEng → Open on first launch; on Windows choose “More info → Run anyway” if SmartScreen appears.' },
   { q: 'What is free in the Beta?', a: 'One active course, with the complete workflow and all six material types. Extra credits or a faculty discount code (Settings → Workspace & Billing, inside the app) unlock more active courses. No credit card.' },
   { q: 'What should I include in feedback?', a: 'What you tried (steps), what happened, what you expected, your platform and AI runner, and your course level/subject. Use the form on this page, or email with screenshots attached.' },
-  { q: 'Where do my files live?', a: 'In a workspace folder on your machine — by default ~/Documents/AcademicEngine. App settings live in ~/Library/Application Support/AcadEng (macOS) or %APPDATA%\\AcadEng (Windows). Textbooks, drafts and answer keys are never uploaded.' },
+  { q: 'Where do my files live?', a: 'In a workspace folder on your machine — by default ~/Documents/AcadEng. App settings live in ~/Library/Application Support/AcadEng (macOS) or %APPDATA%\\AcadEng (Windows). Textbooks, drafts and answer keys are never uploaded.' },
 ];
 
 function DownloadCard({ item, current, intel }: { item: PlatformDownload; current: boolean; intel?: PlatformDownload }) {
@@ -198,8 +198,8 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                 </a>
                 <dl className="axm-specs">
                   <div><dt>Version</dt><dd>{BETA_VERSION} · {BETA_LABEL}</dd></div>
-                  <div><dt>macOS</dt><dd>203 MB · Apple Silicon</dd></div>
-                  <div><dt>Windows</dt><dd>193 MB · Win 10/11 64-bit</dd></div>
+                  <div><dt>macOS</dt><dd>{downloads.mac.size} · Apple Silicon</dd></div>
+                  <div><dt>Windows</dt><dd>{downloads.win.size} · Win 10/11 64-bit</dd></div>
                   <div><dt>Account</dt><dd>None · 1 course free</dd></div>
                 </dl>
                 <a className="axm-textlink" href="#feedback">Send beta feedback</a>
@@ -217,6 +217,19 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                   height={1050}
                   fetchPriority="high"
                 />
+              </figure>
+              <figure className="axm-shotframe" style={{ marginTop: 20 }}>
+                <video
+                  className="axm-shot"
+                  controls
+                  preload="none"
+                  poster="/marketing/studio.jpg"
+                  src="/marketing/acadeng-beta-launch.mp4"
+                  aria-label="AcadEng Beta launch film (96 seconds): syllabus in, complete course out"
+                />
+                <figcaption style={{ marginTop: 8, fontSize: 13 }}>
+                  Watch the 96-second launch film — syllabus in, complete course out.
+                </figcaption>
               </figure>
             </div>
           </div>

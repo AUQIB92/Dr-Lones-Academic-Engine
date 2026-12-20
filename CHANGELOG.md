@@ -6,6 +6,20 @@ If you have forked this template, see the **Upgrading** section at the bottom fo
 
 ---
 
+## AcadEng Beta 1.0 — 2026-12-15
+
+### Added
+
+- **AcadEng desktop apps (Beta 1.0):** macOS DMGs (Apple Silicon + Intel) and a Windows NSIS installer, built natively per-OS by `.github/workflows/desktop.yml` and published as GitHub Release `v1.0.0-beta.2`. Local-first Electron shell (`local-ui/desktop/`) over the Next.js Studio (`local-ui/web/`, :4310) and loopback daemon (`local-ui/server/`, :4311) — no account, files stay on the instructor's machine.
+- **Beta homepage** (`local-ui/web/app/page.tsx`, live at https://acadeng.netlify.app): OS-aware downloads with live download counter (country-tracked via Netlify Blobs, GitHub Release totals as fallback), beta feedback form, and the 96-second launch film.
+- **Course hub publishing from the app:** CV-driven instructor homepage + per-course hubs (`docs/` → GitHub Pages), fail-closed so answer keys, handouts and minor papers are never published.
+
+### Fixed
+
+- Homepage metadata pointed at the undeployed `acadeng.app` domain; canonical URL now resolves to the live Netlify deploy, and installer sizes/SHA-256 checksums are synced to the `v1.0.0-beta.2` release assets from a single source (`local-ui/web/lib/marketing.ts`).
+
+---
+
 ## Unreleased — 2026-12-06
 
 ### Fixed — **NBA GAPC v4.0: 11 POs, not 12**

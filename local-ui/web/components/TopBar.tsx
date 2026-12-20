@@ -57,7 +57,7 @@ export function TopBar({
           {/* Unified Agent & model control — one stable pill, no layout shift */}
           {onOpenModel && (
             <button type="button" onClick={onOpenModel}
-              title={`Agent & model (${current?.installed === false ? `${current?.label || 'runner'} not installed` : 'choose runner, model & variant'})`}
+              title={`AI assistant & model (${current?.installed === false ? `${current?.label || 'assistant'} not installed` : 'choose AI assistant, model & advanced options'})`}
               className="inline-flex h-8 w-[232px] max-w-[46vw] items-center gap-2 rounded-full bg-white/75 px-3 text-[12px] font-semibold text-slate-700 ring-1 ring-stone-900/[0.09] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur transition-all duration-150 hover:-translate-y-px hover:bg-white hover:shadow-[0_8px_18px_-14px_rgba(15,23,42,0.3)] dark:bg-white/[0.05] dark:text-slate-200 dark:ring-white/10 dark:hover:bg-white/[0.09]">
               <span className={cn('h-2 w-2 shrink-0 rounded-full', current?.installed === false ? 'bg-red-500' : 'bg-emerald-500 shadow-[0_0_0_2.5px_rgba(16,185,129,0.16)]')} aria-hidden />
               <span className="shrink-0 whitespace-nowrap">{current?.label || runnerId}</span>
@@ -71,8 +71,8 @@ export function TopBar({
             </button>
           )}
 
-          {onOpenUsage && (
-            <button type="button" onClick={onOpenUsage} title="Token & cost usage — click for details"
+          {onOpenUsage && (usage?.total.totalTokens ?? 0) > 0 && (
+            <button type="button" onClick={onOpenUsage} title="AI usage this month — click for details"
               className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-amber-50/90 to-amber-100/60 px-3 py-1.5 text-[12px] font-semibold text-amber-900 ring-1 ring-amber-700/15 shadow-[0_1px_2px_rgba(120,74,16,0.05)] transition-all duration-150 hover:-translate-y-px hover:from-amber-100 hover:to-amber-100/80 dark:from-amber-500/10 dark:to-amber-500/[0.06] dark:text-amber-200 dark:ring-amber-400/20">
               <Coins className="h-3.5 w-3.5" />
               <span className="hidden font-mono tabular-nums sm:inline">{formatTokens(usage?.total.totalTokens ?? 0)} tok</span>
@@ -83,7 +83,7 @@ export function TopBar({
 
           {onOpenPalette && (
             <button type="button" onClick={onOpenPalette} title="Command palette (Ctrl/⌘+K)"
-              className="hidden items-center gap-2 rounded-full bg-white/62 px-3 py-1.5 text-[12.5px] text-slate-500 ring-1 ring-stone-900/[0.08] backdrop-blur transition-colors hover:bg-white hover:text-slate-700 dark:bg-white/[0.04] dark:text-slate-400 dark:ring-white/10 dark:hover:bg-white/[0.08] md:inline-flex">
+              className="inline-flex items-center gap-2 rounded-full bg-white/62 px-3 py-1.5 text-[12.5px] text-slate-500 ring-1 ring-stone-900/[0.08] backdrop-blur transition-colors hover:bg-white hover:text-slate-700 dark:bg-white/[0.04] dark:text-slate-400 dark:ring-white/10 dark:hover:bg-white/[0.08]">
               <Search className="h-3.5 w-3.5" />
               <span className="hidden lg:inline">Search or command…</span>
               <kbd className="hidden rounded-md bg-white/80 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-slate-500 ring-1 ring-stone-900/[0.09] sm:inline dark:bg-white/10 dark:text-slate-300 dark:ring-white/10">⌘K</kbd>
@@ -93,7 +93,7 @@ export function TopBar({
           {/* Grouped icon actions */}
           <div className="flex items-center gap-0.5 rounded-full bg-white/66 p-1 ring-1 ring-stone-900/[0.09] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.04] dark:ring-white/10">
             {onTogglePreview && (
-              <button type="button" onClick={onTogglePreview} aria-pressed={previewOpen} title="Show/hide preview panel (Ctrl/⌘+J)"
+              <button type="button" onClick={onTogglePreview} aria-pressed={previewOpen} aria-label="Toggle preview panel" title="Show/hide preview panel (Ctrl/⌘+J)"
                 className={cn('grid h-8 w-8 place-items-center rounded-full transition-all duration-150',
                   previewOpen
                     ? 'bg-gradient-to-b from-[#125362] to-[#0b3441] text-white shadow-sm dark:bg-none dark:bg-white dark:text-slate-900'
@@ -101,7 +101,7 @@ export function TopBar({
                 <PanelRight className="h-4 w-4" />
               </button>
             )}
-            <button type="button" onClick={onDoctor} title="Doctor — check XeLaTeX & AI tools" aria-label="Doctor"
+            <button type="button" onClick={onDoctor} title="Check my setup — PDF & AI tools" aria-label="Check my setup"
               className={iconBtn}>
               <Stethoscope className="h-4 w-4" />
             </button>

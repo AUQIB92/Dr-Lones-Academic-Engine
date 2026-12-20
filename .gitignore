@@ -39,6 +39,8 @@ Thumbs.db
 # Local secrets / scratch (never commit)
 .env
 _cv.txt
+.studio/license.json
+.studio/installation-id
 
 # Assignment solution keys — never commit or publish. Keeps the public
 # GitHub Pages site (docs/) and the source tree (Assignments/) free of
@@ -191,6 +193,9 @@ Videos/marketing/my-voice/
 *.mp4
 *.mov
 docs/videos/*.mp4
+# Exception: the single 96s AcadEng beta launch promo served by the beta
+# homepage (local-ui/web/public/marketing/). Keep lecture videos out of git.
+!local-ui/web/public/marketing/acadeng-beta-launch.mp4
 
 # Local Netlify folder
 .netlify

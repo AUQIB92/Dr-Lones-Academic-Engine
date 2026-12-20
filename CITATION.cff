@@ -1,29 +1,43 @@
 cff-version: 1.2.0
-message: "If this template contributed to your research workflow, please cite it as below."
-title: "Claude Code Academic Workflow: a verification-gated research template for economists"
+message: "If AcadEng / Dr. Lone's Academic Engine contributed to your teaching or research workflow, please cite it as below."
+title: "AcadEng — The Intelligence Behind Great Teaching (Dr. Lone's Academic Engine)"
 type: software
 authors:
-  - family-names: "Sant'Anna"
-    given-names: "Pedro H. C."
-    website: "https://psantanna.com"
-repository-code: "https://github.com/pedrohcgs/claude-code-my-workflow"
-url: "https://psantanna.com/claude-code-my-workflow/"
+  - family-names: "Lone"
+    given-names: "Auqib Hamid"
+    affiliation: "Government College of Engineering & Technology, Kashmir"
+repository-code: "https://github.com/AUQIB92/Dr-Lones-Academic-Engine"
+url: "https://acadeng.netlify.app"
 license: MIT
-version: 2.1.0
-date-released: 2026-06-10
+version: 1.0.0
+date-released: 2026-12-15
 keywords:
-  - claude-code
-  - economics
-  - econometrics
-  - reproducible-research
-  - causal-inference
-  - difference-in-differences
   - academic-writing
-  - research-workflow
+  - claude-code
+  - course-generation
+  - electron
+  - gate-exam
+  - latex
+  - beamer
+  - local-first
+  - nba-accreditation
+  - teaching
 abstract: >-
-  A ready-to-fork Claude Code template for academic research — slides, papers,
-  data analysis, and Monte Carlo simulation studies. Verification-gated by
-  design: fan-out review fleets with hallucination gates, numeric-claim
-  reproducibility audits against code, an enforcing pre-commit quality gate,
-  and a validated difference-in-differences / event-study workflow built on
-  the Callaway–Sant'Anna ecosystem.
+  AcadEng is a local-first desktop studio (macOS & Windows) for university
+  instructors and researchers: a syllabus and textbooks in, a complete
+  quality-gated course out — slides, lecture notes, assignments with answer
+  keys, labs, exam practice, instructor handouts and a publishable course
+  website, generated on the instructor's own machine with verification
+  gates (nothing below 80/100 ships) and page-checked citations. Built on
+  Pedro H. C. Sant'Anna's Claude Code Academic Workflow template (see
+  ACKNOWLEDGMENTS.md), extended with the AcadEng Studio desktop app
+  (Next.js + Electron), a loopback daemon, and an NBA GAPC outcome-based
+  accreditation workflow.
+references:
+  - type: software
+    title: "Claude Code Academic Workflow (upstream template)"
+    authors:
+      - family-names: "Sant'Anna"
+        given-names: "Pedro H. C."
+    repository-code: "https://github.com/pedrohcgs/claude-code-my-workflow"
+    license: MIT
