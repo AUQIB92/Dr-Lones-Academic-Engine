@@ -77,7 +77,7 @@ export function Rail({
                   <Tag tone={qualityOverall >= 80 ? 'ok' : 'warn'}>{qualityOverall >= 80 ? '≥80 PASS' : 'below gate'}</Tag>
                 </span>
               )}
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex max-w-[172px] flex-wrap items-center justify-end gap-1">
               <button type="button" onClick={() => onDeleteCourse(courseCode)} disabled={!courseCode}
                 aria-label="Delete active course" title={courseCode ? `Delete active course ${courseCode}` : 'No active course to delete'}
                 className="grid h-8 w-8 place-items-center rounded-[10px] text-slate-600 dark:text-slate-400 ring-1 ring-inset ring-stone-900/10 transition hover:bg-red-50 hover:text-red-600 hover:ring-red-600/20 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:hover:ring-stone-900/10 dark:ring-white/10 dark:hover:bg-red-950/40 dark:hover:text-red-300">

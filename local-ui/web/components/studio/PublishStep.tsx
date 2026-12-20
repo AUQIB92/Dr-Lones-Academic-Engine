@@ -148,7 +148,7 @@ export function PublishStep({
           <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20">
             <FileUp className="h-4 w-4" />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_280px]">
             <p className="text-[13px] font-semibold text-slate-900 dark:text-white">Instructor homepage on GitHub Pages</p>
             <p className="text-[12px] leading-relaxed text-slate-500 dark:text-slate-400">Upload your CV and build the homepage from <strong>Settings → Instructor</strong>. Course materials publish from this step.</p>
           </div>
@@ -159,7 +159,7 @@ export function PublishStep({
         <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/15 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20">
           <Archive className="h-4 w-4" />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_280px]">
           <p className="text-[13px] font-semibold text-slate-900 dark:text-white">Student pack (.zip) for your LMS</p>
           <p className="text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
             Every student-safe PDF in one file — upload it to Moodle, Classroom or Canvas in one go,
@@ -243,7 +243,7 @@ export function PublishStep({
         <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20">
           <Award className="h-4 w-4" />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_280px]">
           <p className="text-[13px] font-semibold text-slate-900 dark:text-white">NBA accreditation file (CO–PO mapping)</p>
           <p className="text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
             {accr?.hasMatrix ? (
@@ -276,7 +276,7 @@ export function PublishStep({
         <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-teal-50 text-teal-700 ring-1 ring-teal-600/15 dark:bg-teal-500/10 dark:text-teal-300 dark:ring-teal-400/20">
           <ListChecks className="h-4 w-4" />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_280px]">
           <p className="text-[13px] font-semibold text-slate-900 dark:text-white">Build queue — finish the course while you work</p>
           <p className="text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
             {queue
@@ -305,7 +305,7 @@ export function PublishStep({
         <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-sky-50 text-sky-700 ring-1 ring-sky-600/15 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-400/20">
           <ClipboardList className="h-4 w-4" />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_280px]">
           <p className="text-[13px] font-semibold text-slate-900 dark:text-white">Gradebook — approved scores only</p>
           {book && book.assignments.length > 0 ? (
             <p className="text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
