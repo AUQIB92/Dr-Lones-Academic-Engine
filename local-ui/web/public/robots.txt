@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://acadeng.netlify.app/sitemap.xml
