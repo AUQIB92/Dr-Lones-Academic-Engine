@@ -230,7 +230,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                       <span className="axm-statcard-num">{(displayTotal ?? dlCount).toLocaleString()}</span>
                       <span className="axm-statcard-label">downloads so far</span>
                       {dlByOs && dlByOs.mac + dlByOs.win + dlByOs.linux > 0 && (
-                        <span className="axm-statcard-os"><span className="axm-statcard-os-seg">🍎 macOS ×{dlByOs.mac}</span> · <span className="axm-statcard-os-seg">🪟 Windows ×{dlByOs.win}</span>{dlByOs.linux > 0 && <span className="axm-statcard-os-seg"> · 🐧 Linux ×{dlByOs.linux}</span>}</span>
+                        <span className="axm-statcard-os"><span className="axm-statcard-os-seg"><AppleIcon size={11} /> macOS ×{dlByOs.mac}</span> · <span className="axm-statcard-os-seg"><WindowsIcon size={11} /> Windows ×{dlByOs.win}</span>{dlByOs.linux > 0 && <span className="axm-statcard-os-seg"> · <LinuxIcon size={11} /> Linux ×{dlByOs.linux}</span>}</span>
                       )}
                     </div>
                     {dlByCountry.length > 0 && (
@@ -252,7 +252,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                     )}
                     <p className="axm-statcard-thanks">
                       Thank you for trying the Beta — every download shapes the next build.{' '}
-                      <a href="https://github.com/AUQIB92/Dr-Lones-Academic-Engine" target="_blank" rel="noreferrer">⭐ Star the repo</a>{' '}
+                      <a href="https://github.com/AUQIB92/Dr-Lones-Academic-Engine" target="_blank" rel="noreferrer"><span className="axm-star-glyph" aria-hidden="true">★</span> Star the repo</a>{' '}
                       to help other teachers find AcadEng.
                     </p>
                   </div>

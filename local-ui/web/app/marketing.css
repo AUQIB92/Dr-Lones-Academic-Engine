@@ -256,7 +256,8 @@
   font-family: var(--display); font-size: 14px; font-weight: 600; color: var(--ink-2);
 }
 .axm-statcard-thanks a { color: var(--teal); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-.axm-statcard-os-seg { white-space: nowrap; }
+.axm-statcard-os-seg { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
+.axm-star-glyph { color: var(--brass-ink); }
 /* Parallel hero cards: the downloads card mirrors the release card (same
    width, border, offset shadow), both reduced to fit side by side. */
 .axm-hero .axm-statcard {
