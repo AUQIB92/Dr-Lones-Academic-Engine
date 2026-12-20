@@ -98,7 +98,11 @@ test('resolveCommand maps wrapped skills and passes other skills through as type
   assert.equal(syl.options.examAlignment, 'GATE');
 
   await assert.rejects(() => resolveCommand(root, '/nope CS401/01', 'CS401'), (e) => e.status === 400 && /Unknown skill/.test(e.message));
-  await assert.rejects(() => resolveCommand(root, '/qa-notes 01-intro', ''), (e) => e.status === 400 && /Course code/.test(e.message));
+  // Non-teaching skills may run course-less (Research view, general workspace);
+  // teaching workflows still require a course code (see research-command.test.js).
+  const general = await resolveCommand(root, '/qa-notes 01-intro', '');
+  assert.equal(general.workflow, 'skill-command');
+  assert.equal(general.courseCode, '');
 });
 
 test('API: /api/skills and /api/courses/:code/progress', async () => {

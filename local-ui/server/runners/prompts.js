@@ -172,18 +172,12 @@ ${ctxLines(ctx)}
 ${CONVENTIONS}`,
   },
   'explainer-video': {
-    id: 'explainer-video', label: 'Explainer Video', skill: '/render-lecture-video', mode: 'single',
+    id: 'explainer-video', label: 'Explainer Video', skill: '/course-explainer-video', mode: 'single',
     buildPrompt: (ctx) => {
       const o = ctx.options || {};
-      const track = o.videoTrack || 'Hybrid';
-      const duration = o.duration || '60-90s micro-explainer';
-      return `Create an explainer video for this lecture/concept.
+      return `/course-explainer-video ${ctx.courseCode}/${ctx.lecture || '<lecture>'}
 
-Visual track: ${track} (${track === 'Manim' ? 'math/algorithm animation' : track === 'Blender' ? '3D/spatial concepts' : track === 'React/Motion' ? 'diagrams and flows' : 'choose per beat: Manim + diagram scenes'})
-Target duration: ${duration}
-
-STAGE 1 — SCRIPT FIRST: write the narration script and a beat-by-beat storyboard to Videos/${ctx.courseCode}/<lecture>-explainer-script.md.
-STAGE 2 — in the SAME run, render the .mp4 into Videos/${ctx.courseCode}/, verify duration and audio, and report file size. If a rendering tool is unavailable on this machine, keep the saved script/storyboard and state exactly what is missing.
+Use the installed Prompt2Render-code video engine. Create a course-grounded narration and animation script from the lecture plan, slides, notes, syllabus and indexed textbooks, then render a narrated and captioned MP4. Save the script/storyboard and verified final video in Videos/${ctx.courseCode}/. Use the locally configured voice profile and the course language. Never include private answer keys in the student video.
 
 ${ctxLines(ctx)}
 
@@ -276,7 +270,9 @@ ${CONVENTIONS}`,
     id: 'skill-command', label: 'Terminal skill', skill: '', mode: 'terminal',
     buildPrompt: (ctx) => `${ctx.options?.command || ''}
 
-Course: ${ctx.courseCode}${ctx.lecture ? `/${ctx.lecture}` : ''}
+${ctx.courseCode
+      ? `Course: ${ctx.courseCode}${ctx.lecture ? `/${ctx.lecture}` : ''}`
+      : 'Context: general workspace — no specific course selected. Work with the files and paths named in the command above; ask no course-relative questions.'}
 
 ${CONVENTIONS}`,
   },
@@ -301,7 +297,7 @@ export function listWorkflows() {
 export function buildPrompt(workflowId, ctx = {}) {
   const wf = WORKFLOWS[workflowId];
   if (!wf) throw new HttpError(400, `Unknown workflow "${workflowId}". Known: ${Object.keys(WORKFLOWS).join(', ')}`);
-  if (!ctx.courseCode) throw new HttpError(400, 'courseCode is required');
+  if (!ctx.courseCode && workflowId !== 'skill-command') throw new HttpError(400, 'courseCode is required');
   if (wf.mode === 'build-week' || wf.id === 'create-lecture' || wf.id === 'lecture-notes') {
     // lecture slug is expected but tolerated missing (prompt keeps the placeholder)
   }

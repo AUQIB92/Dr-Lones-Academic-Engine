@@ -55,7 +55,7 @@ export class JobManager {
 
     const id = crypto.randomUUID();
     if (!this.lock.tryAcquire(courseCode, id)) {
-      throw new HttpError(409, `A job (${this.lock.holder(courseCode)}) is already running for ${courseCode}. Wait for it to finish or cancel it — two writers must never touch the same course/week tree.`);
+      throw new HttpError(409, `A job (${this.lock.holder(courseCode)}) is already running for ${courseCode || 'the general workspace (no course)'}. Wait for it to finish or cancel it — two writers must never touch the same course/week tree.`);
     }
     const adapter = createRunner(runnerId, this.repoRoot);
     const job = {

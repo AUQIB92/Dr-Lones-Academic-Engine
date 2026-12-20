@@ -11,7 +11,8 @@ const WORKFLOW_FOR_SKILL = {
   'coding-assignment': 'coding-assignment',
   'lab-manual': 'lab-manual',
   'competitive-exam-questions': 'competitive-exam-questions',
-  'render-lecture-video': 'explainer-video',
+  'course-explainer-video': 'explainer-video',
+  'render-lecture-video': 'diagram-animation',
   'syllabus': 'syllabus',
   'lecture-schedule': 'lecture-schedule',
   'index-textbook': 'index-textbook',
@@ -98,7 +99,12 @@ export async function resolveCommand(repoRoot, command, fallbackCourseCode = '')
   if (!workflow && !hasSkillFile) {
     throw new HttpError(400, `Unknown skill "/${skill}". Type / to pick from the available skills.`);
   }
-  if (!courseCode) throw new HttpError(400, 'Course code is required — select a course or pass it like COURSE101/03.');
+  // Teaching workflows operate on a course tree and require a course code.
+  // Any other repo skill (the Research view: lit-review, review-paper,
+  // grant-proposal, …) may run course-less in the general workspace.
+  if (!courseCode && workflow) {
+    throw new HttpError(400, 'Course code is required for teaching workflows — select a course or pass it like COURSE101/03.');
+  }
 
   switch (workflow) {
     case 'build-week':

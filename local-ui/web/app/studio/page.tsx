@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Building2, CircleAlert, CircleCheck, Coins, Github, LayoutDashboard, LibraryBig, PanelRight, PlugZap, Plus, RefreshCw, Rocket,
+  Building2, CircleAlert, CircleCheck, Coins, FlaskConical, Github, LayoutDashboard, LibraryBig, PanelRight, PlugZap, Plus, RefreshCw, Rocket,
   Settings2, SlidersHorizontal, Stethoscope, UserRound, Wrench,
 } from 'lucide-react';
 import type { CourseDetail, CourseSummary, DoctorData, LocalLicenseInfo, ModelChoice, PublishPlan, QualityData, RunnerInfo, RunnerOptionsResponse, UsageReport } from '@/lib/api';
@@ -9,6 +9,7 @@ import { api, desktopBridge, fmtBytes, postJson } from '@/lib/api';
 import { UsageDialog } from '@/components/UsageDialog';
 import { ModelDialog } from '@/components/ModelDialog';
 import { LibraryView } from '@/components/LibraryView';
+import { ResearchView } from '@/components/ResearchView';
 import { GitHubPanel } from '@/components/GitHubPanel';
 import { ToolchainSetup } from '@/components/ToolchainSetup';
 import { CommandPalette } from '@/components/CommandPalette';
@@ -24,7 +25,7 @@ import { Skeleton } from '@/components/ui';
 import { cn } from '@/components/ui';
 
 /** Guided Studio (syllabus → structure → materials → publish), Materials Library + settings. */
-type View = 'studio' | 'library' | 'settings';
+type View = 'studio' | 'library' | 'research' | 'settings';
 type SettingsTab = 'instructor' | 'ai' | 'github' | 'workspace';
 interface Toast { id: number; msg: string; err?: boolean }
 
@@ -338,6 +339,7 @@ export default function Home() {
             {([
               { id: 'studio', label: 'Studio', icon: LayoutDashboard, title: 'Syllabus → structure → materials → publish' },
               { id: 'library', label: 'Library', icon: LibraryBig, title: 'All lecture materials — preview, paths & Reveal in Finder' },
+              { id: 'research', label: 'Research', icon: FlaskConical, title: 'Skill library — lit reviews, paper review, grants, accreditation & more' },
             ] as const).map(({ id, label, icon: Icon, title }) => {
               const active = view === id;
               return (
@@ -390,6 +392,8 @@ export default function Home() {
             </div>
           ) : view === 'library' ? (
             <LibraryView courseCode={courseCode} refreshNonce={refreshTick} onToast={toast} />
+          ) : view === 'research' ? (
+            <ResearchView courseCode={courseCode} runnerId={runnerId} onToast={toast} />
           ) : view === 'studio' ? (
             <StudioFlow
               key={`${detail?.code || 'new-draft'}-${newCourseNonce}`}
@@ -436,7 +440,7 @@ export default function Home() {
           )}
         </div>
 
-        <div id="previewer-panel" className={cn('min-w-0 lg:col-span-2 xl:col-span-1', (!previewOpen || view === 'library') && 'hidden')}>
+        <div id="previewer-panel" className={cn('min-w-0 lg:col-span-2 xl:col-span-1', (!previewOpen || view === 'library' || view === 'research') && 'hidden')}>
           <Previewer lectures={detail?.lectures || []} selectedId={previewId} onSelect={setPreviewId}
             onToast={toast} onCompiled={refresh} />
         </div>
@@ -452,6 +456,7 @@ export default function Home() {
         commands={[
           { id: 'go-studio', label: 'Go to Studio — syllabus → structure → materials → publish', hint: 'View', icon: <LayoutDashboard className="h-4 w-4" />, run: () => setView('studio') },
           { id: 'go-library', label: 'Go to Library — preview all lecture materials', hint: 'View', icon: <LibraryBig className="h-4 w-4" />, run: () => setView('library') },
+          { id: 'go-research', label: 'Go to Research — skill library for papers, grants & accreditation', hint: 'View', icon: <FlaskConical className="h-4 w-4" />, run: () => setView('research') },
           { id: 'new-course', label: 'New course — upload a syllabus…', hint: 'Create', icon: <Plus className="h-4 w-4" />, run: startNewCourse },
           { id: 'doctor', label: 'Doctor — check XeLaTeX & AI tools', hint: 'Tools', icon: <Stethoscope className="h-4 w-4" />, run: () => setDoctorOpen(true) },
           { id: 'preview', label: previewOpen ? 'Hide preview panel' : 'Show preview panel', hint: 'Ctrl/⌘ J', icon: <PanelRight className="h-4 w-4" />, run: () => setPreviewOpen((p) => !p) },
