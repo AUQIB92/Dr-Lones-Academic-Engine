@@ -1,0 +1,56 @@
+# Prompt2Render — what the code actually imports.
+# Verify after installing with:  python prompt2render.py doctor
+
+# --- core ---
+numpy>=2.0
+matplotlib>=3.8          # the scenekit renderer draws every frame
+python-dotenv>=1.1       # optional; cfg.load_env works without it
+
+# --- voice (local, offline, deterministic) ---
+kokoro-onnx>=0.5.0
+onnxruntime>=1.20        # CPU EP is the right choice here — see docs/VOICE.md
+
+# --- scene generation ---
+openai>=1.90             # Gemini over its OpenAI-compatible endpoint
+
+# --- web dashboard (`prompt2render serve`) ---
+fastapi>=0.115
+uvicorn>=0.32            # deliberately not uvicorn[standard]: uvloop isn't
+                         # available on Windows and isn't needed for SSE
+python-multipart>=0.0.9  # required by Starlette's UploadFile (audio upload)
+Jinja2>=3.1              # already a transitive dep elsewhere; used directly here
+
+# --- optional ---
+edge-tts>=6.1.9          # online, keyless voice; best Hindi/Hinglish/Urdu
+                         # coverage (`--backend edge`). Kokoro stays the
+                         # offline default.
+
+# --- Manim scene backend (`--manim`, and the `prompt2render manim` escape hatch) ---
+# Pinned, not commented out: with this line absent, `pip install -r
+# requirements.txt` produced a venv where --manim simply did not work.
+# manimver.py is the single source of truth for this version; keep the two
+# in step. `P2R_MANIM_VERSION=0.19.0` re-targets the build at 0.19.0 for the
+# Code2Video comparison (docs/MANIM_EXPERIMENT_PROTOCOL.md).
+manim==0.21.0
+# manim[typst]==0.21.0   # optional: adds Typst/TypstMath. NOT required --
+#                        # MathTex over a LaTeX install is the supported
+#                        # math path. MathTex/Tex still need LaTeX either way.
+
+# Forced alignment needs NO Python package: it uses the whisper filter built
+# into ffmpeg. Fetch the model once with:  python prompt2render.py models --asr base.en
+
+# --- Prompt2Render harness (prompt2render/harness/, tools/harness_run.py, tools/ablation_runner.py) ---
+PyYAML>=6.0               # plugin config
+pytest>=8.0                # tests/harness/
+
+# --- optional: Semantic Object Registry plugin adapters (prompt2render/objects/) ---
+# Every semantic object (GalaxyField, Wave, BlochSphere, ...) works with none
+# of these installed -- each has a native numpy/Manim fallback. Installing one
+# lets its adapters lean on it for a nicer result. Verify what's active with
+# `python prompt2render.py plugins list`, or install a whole group with
+# `pip install -e ".[physics|astronomy|science|all]"` (see pyproject.toml).
+# scipy>=1.11             # smoother Wave envelopes; physics.py
+# sympy>=1.12             # nicer FunctionPlot labels; mathematics.py
+# networkx>=3.2           # graph/tree layout; computer_science.py, astronomy.py
+# astropy>=6.0            # physically-motivated Orbit/CosmicExpansion scale factors
+# manim-physics>=0.4      # future plugin-backed field visualizations; physics.py

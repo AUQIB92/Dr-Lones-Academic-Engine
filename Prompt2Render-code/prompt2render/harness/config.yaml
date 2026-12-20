@@ -1,0 +1,338 @@
+# Default harness plugin configuration.
+#
+# Any plugin can be disabled here with no code change (the loader's whole point). `gate_override`
+# is null by default, meaning "use the plugin's own is_gate() default" — set true/false here to
+# override it per run without touching code, e.g. for the ablation runner's ON/OFF matrix
+# (docs/MIGRATION_INVENTORY.md Stage 5).
+
+generator_voice:
+  enabled: true
+  gate_override: null
+  backend: chatterbox         # chatterbox (default; local TTS in .chatterbox-venv,
+                              # clones MyVoice.wav when present) | kokoro |
+                              # kokoclone (Kokoro re-voiced in your
+                              # voice from MyVoice.wav via Kanade) | own |
+                              # estimate (silent word-count timing for
+                              # render-first; record + retime afterwards) |
+                              # voicebox (local Voicebox server, ProfLone by
+                              # default — set P2R_TTS_BACKEND=voicebox)
+  kokoro_voice: bm_george    # kokoro voice name | chatterbox "default" |
+                             # voicebox profile name/id (ProfLone by default)
+  kokoro_speed: 1.0
+  jobs: null                  # parallel Kokoro synthesis (ProcessPool). null = P2R_VOICE_JOBS env, else 1
+
+generator_align:
+  enabled: true
+  gate_override: null
+  jobs: 3                     # parallel ASR transcription (ThreadPool; was 1 -- median 331 s on a cache miss). P2R_ASR_JOBS overrides. Trades a little cross-section context for wall-clock.
+
+planner_script:
+  enabled: true
+  gate_override: true
+  force: false
+
+chunker_scene:
+  enabled: true
+  gate_override: true
+
+planner_pedagogy:
+  enabled: true
+  gate_override: true
+
+reviser_script:
+  enabled: true
+  gate_override: true
+  max_revisions: 1
+
+verifier_pedagogy:
+  enabled: true
+  gate_override: true
+
+verifier_storyboard:
+  enabled: true
+  gate_override: true
+
+verifier_animation_ir:
+  enabled: true
+  gate_override: true
+
+planner_semantic:
+  enabled: true
+  gate_override: false   # advisory -- see planner_semantic/__init__.py's docstring
+                          # (fixed after a production run showed a hard gate here
+                          # could halt the default stills path over unenriched-only
+                          # semantic content nothing on that path even reads)
+
+planner_temporal:
+  enabled: true
+  gate_override: false   # advisory -- see planner_temporal.py's docstring
+
+planner_llm:
+  enabled: true           # one video-level LLM storyboard call
+  gate_override: true
+
+planner_visual:
+  enabled: true           # deterministic topic-agnostic animation contract
+  gate_override: true
+
+planner_audio:
+  enabled: true           # real: ingests already-produced voice/align timing
+  gate_override: null
+
+retriever_manim_rag:
+  enabled: true            # Tier 2 Phase 7: real Manim-relevant patterns, wired into
+                            # GeneratorManimPlugin's prompts (renderer_manim._pattern_hints).
+                            # Deterministic/free (no LLM, no embeddings) and scoped entirely to
+                            # the already-experimental --manim path -- safe to default on.
+  gate_override: null
+
+# Visual Asset & Animation Registry (prompt2render/visual_registry/): the
+# master feature flag for the whole subsystem. Deterministic, no LLM call --
+# scans each scene's brief/narration for concepts a real capability/asset
+# already exists for and resolves them via visual_registry.resolve(...),
+# storing only verified resolutions for GeneratorManimPlugin's prompt to
+# inject (renderer_manim/generator.py's _pattern_hints). Off by default
+# (unlike retriever_manim_rag) since this is a new, larger subsystem's
+# first pass -- flip on deliberately, not as a side effect of enabling
+# generator_manim. See docs/VISUAL_REGISTRY.md.
+planner_visual_requirements:
+  enabled: false
+  gate_override: null
+
+# Identify-then-fetch (prompt2render/assetplan.py + freefetch.py): right
+# after the script is ready, suggest concrete real-world visuals with one
+# cheap LLM call (front matter `assets: auto`, the default, capped) or
+# fetch pinned queries verbatim (`assets: {icons: [...], photos: [...]}`),
+# and download top hits into build/assets/free/ with a manifest +
+# attribution. `assets: off` skips. Advisory only -- fetch failures, empty
+# suggestions, and missing network never break a build; scenes simply
+# render without fetched imagery. GeneratorManimPlugin injects the
+# manifest keys into generation prompts (see freefetch.prompt_block),
+# everything else stays hand-authored Manim.
+fetcher_assets:
+  enabled: true
+  gate_override: null
+
+generator_code:
+  enabled: false            # SceneKit/matplotlib scene generator. Retired with
+                            # the stills renderer below -- Manim is the only
+                            # code generator now. Kept as a registry entry so a
+                            # saved config that enables it still resolves.
+  gate_override: null
+  jobs: 6
+
+# Manim is the DEFAULT code generator and renderer. It was previously the
+# opt-in alternative to generator_code/renderer_stills (the SceneKit/matplotlib
+# pair), which produced one static PNG per beat joined by cross-dissolves.
+# generator_manim and generator_code both declare code_artifacts, so exactly one
+# may be enabled at a time; the loader's effect-collision check enforces that.
+generator_manim:
+  enabled: true
+  gate_override: null
+  jobs: 4                     # parallel section generation (LLM-bound, no cross-section continuity)
+  use_motion_compiler: false   # Tier 2 Phase 4: opt in to the deterministic
+                                # motion compiler instead of freehand LLM
+                                # choreography. Default off.
+  use_construction_dsl: false  # Tier 2 Phase 6: opt in to the schema-validated
+                                # construction DSL instead of freehand LLM object
+                                # construction. Only takes effect when
+                                # use_motion_compiler is also true. Default off.
+
+verifier_semantic:
+  enabled: true              # real: LLM pedagogical critic for domain logic (e.g. Hanoi rules)
+  gate_override: true
+
+verifier_execution:
+  enabled: true              # real: deterministic AST-based execution verifier
+  gate_override: true
+
+# Semantic Object Registry (prompt2render/objects/): advisory static checker for
+# build_object(...) calls in generated Manim code -- surfaces
+# OBJECT_RESOLUTION_FAILURE/COMPLEXITY_WARNING/missing_dependency_fallback
+# findings and populates SceneContext.object_table. Never blocks a run: the
+# registry's own runtime resolver (resolve_object) is the actual safety net,
+# this is pre-render visibility only. See docs/EXTENSIBILITY.md.
+verifier_object_registry:
+  enabled: true
+  gate_override: false
+
+# Advisory static checker for load_visual_asset(...) calls -- see
+# harness/plugins/verifier_visual_registry/__init__.py (structural mirror
+# of verifier_object_registry above, for the Visual Asset & Animation
+# Registry instead of the Semantic Object Registry). Harmless to leave
+# enabled even when planner_visual_requirements is off: it only finds
+# something to check when generated code actually calls
+# load_visual_asset(...), which cannot happen while the master flag above
+# is disabled.
+verifier_visual_registry:
+  enabled: true
+  gate_override: false
+
+# Tier 3 Phase 11 (F3/F4): deterministic-CV-only visual grounding, no VLM.
+# Samples the rendered Manim clip at each state's settled timestamp (from
+# temporal_ir when available, evenly-spaced fallback otherwise) and measures
+# non-background pixel coverage via cv2 -- populates RenderArtifact.audit for
+# Manim stems so verifier_spatial (below) stops unconditionally reporting
+# skip there (F4). No-op on the stills path (scenekit already sets .audit
+# there). Only meaningful in --manim mode; disabled by default like the
+# other Manim-only plugins, flipped on by the --manim CLI flag.
+observer_visual:
+  enabled: false
+  gate_override: null    # advisory -- see observer_visual/__init__.py's docstring
+  min_ink_fraction: 0.002
+  sample_fallback_count: 5
+
+verifier_spatial:
+  enabled: true              # real: wraps RenderArtifact.audit's recorded verdict
+                              # (SceneKit on stills, observer_visual on Manim)
+  gate_override: null
+
+verifier_layout:
+  enabled: true              # deterministic layout gate: caption collision, crowding, out_of_bounds
+  gate_override: true        # BLOCKING for layout violations, WARNING for near margin
+
+# Tier 3 Phase 12 ("motion traces"): the first producer of quality_report.py's
+# "motion" dimension (zero producers since Phase 10 shipped that dimension).
+# Reads RenderArtifact.motion (observer_visual's raw per-state frame deltas)
+# and decides warn/pass itself, suppressing hold-flagged states. Only
+# meaningful in --manim mode; disabled by default like observer_visual,
+# flipped on by the --manim CLI flag.
+verifier_motion:
+  enabled: false
+  gate_override: true    # BLOCKING on the --manim path: a non-hold state with
+                         # near-zero pixel change is a static freeze, not an
+                         # animation. Threshold raised 0.001 -> 0.003 so
+                         # subtle-but-real motion (recolors, small shifts)
+                         # still passes; only genuinely frozen stretches fail.
+  min_motion_delta: 0.003
+
+# Temporal coverage + static-scene detection (product spec sections 18-20):
+# planned motion ops vs narration budget, plus ffmpeg frame sampling of the
+# finished clip. Disabled by default like verifier_motion; flip on
+# deliberately (it needs rendered clips to say anything beyond planning).
+verifier_temporal_coverage:
+  enabled: false
+  gate_override: null    # advisory -- see verifier_temporal_coverage docstring
+  min_coverage: 0.80
+  min_frame_activity: 0.004
+
+verifier_lifecycle:
+  enabled: true               # always-[] shell, per the migration brief
+  gate_override: false
+
+verifier_temporal:
+  enabled: true               # real: ffprobe'd clip duration vs narration span
+  gate_override: true         # a clip that does not match its narration is a
+                              # hard failure -- this was the plugin's own
+                              # _default_gate() all along, but the entry was
+                              # missing from this file entirely, so the gate
+                              # was invisible here and the ablation runner
+                              # could not neutralise it.
+  tolerance_seconds: 1.0      # tightened from the 1.5 default: rendered
+                              # duration must earn its narration span with
+                              # real beats, not padded waits
+
+verifier_audio:
+  enabled: true                # real: wraps qc.py's caption-drift gate (whole-video scoped)
+  gate_override: null
+
+renderer_stills:
+  enabled: false                # SceneKit/matplotlib renderer. RETIRED: it drew
+                                # one static PNG per beat and joined them with
+                                # cross-dissolves, so every "animation" was a
+                                # whole-frame cut. Manim (below) is the default
+                                # and the only live renderer.
+  gate_override: null
+
+renderer_manim:
+  enabled: true           # the default renderer; renderer_stills above is retired
+  gate_override: true
+  jobs: 4                 # parallel Manim subprocesses; 6 ran the 16 GB box out of memory on 1080p + LaTeX scenes
+  repair_quality: m       # repair candidates render at 720p (most are rolled back);
+                          # an accepted one is re-rendered at `quality` (render_final)
+  quality: h              # l/m/h -> 480p15 / 720p30 / 1080p30. Was `m`, which
+                          # rendered 720p and upscaled it to a "1080p" delivery
+                          # -- soft text on the finished upload. `h` is the
+                          # honest default now that this is the only renderer.
+
+# Tier 2 Phase 8-9 (F12): assembles Manim's per-section clips straight into
+# out/final.mp4 via finish.finish_manim -- bypasses generator_timeline/
+# renderer_encode entirely (those are stills-only: they plan/encode one clip
+# per still-image transition, a shape Manim's own renderer never produces).
+# Declares final_video, same as renderer_finish -- exactly one of the two
+# may be enabled at a time, same effect-collision mechanism as above.
+renderer_manim_finish:
+  enabled: true
+  gate_override: null
+  # Off by default: this channel ships no captions -- the on-screen explanation
+  # is carried by the short English labels drawn inside each scene, not by a
+  # subtitle track. Set true (or pass `--burn`) to burn a subtitle track into
+  # the picture; that also needs P2R_WRITE_CAPTIONS=1 so an SRT exists to burn.
+  burn: false
+
+# Superseded by verifier_final_qc, which now runs on the Manim path too (its
+# only renderer-specific gate, `layout`, SKIPs cleanly without scene modules).
+# This plugin's run() delegates to qc.check() so a saved config that still
+# enables it behaves identically; both declare the `final_qc` effect, so they
+# must never be enabled together.
+verifier_manim_final_qc:
+  enabled: false
+  gate_override: true
+
+
+feedback_hitl:
+  enabled: true                   # manual/async — never blocks an automated run
+  gate_override: false
+
+# Tier 4 (HUMAN_APPROVAL mode): disabled by default -- toggled on by
+# --hitl-mode human_approval (prompt2render.py's cmd_harness). Reuses
+# hitl_feedback.json's existing "accept" semantics (harness/hitl.py); no new
+# file, no new schema. gate_override left null so the plugin's own
+# _default_gate() (True -- deliberate exception, see its docstring) governs
+# whenever this mode is actually selected.
+verifier_hitl_approval:
+  enabled: false
+  gate_override: null
+
+# Still-image timeline/encode/finish tail. Retired with renderer_stills: it
+# plans and encodes one clip per still-image transition, a shape Manim's own
+# renderer never produces (renderer_manim_finish assembles sections directly).
+# Each also declares an effect that renderer_manim_finish owns
+# (`clips`/`final_video`), so leaving any of them enabled collides.
+generator_timeline:
+  enabled: false
+  gate_override: null
+
+renderer_encode:
+  enabled: false
+  gate_override: null
+  jobs: null
+
+renderer_finish:
+  enabled: false
+  gate_override: null
+  # See renderer_manim_finish above: no captions by default (this renderer is
+  # retired with the stills pipeline anyway).
+  burn: false
+
+verifier_final_qc:
+  enabled: true
+  gate_override: true
+  # Strict: warnings become failures, matching `prompt2render check` (which is
+  # strict by default). A warning that cannot fail is a warning nobody acts on,
+  # and this gate is the last thing between the pipeline and a published video.
+  # The warnings it promotes are all real quality signals -- frozen picture,
+  # black frames, pacing outside 3-9s mean shot, caption over-length/over-CPS,
+  # an incomplete caption-drift check, low delivery bitrate, mono audio.
+  # Set false (or run `check --no-strict`) for an advisory-only report.
+  strict: true
+
+generator_publish:
+  enabled: true
+  gate_override: true
+
+repair_router:
+  enabled: true                    # event subscriber, not a pipeline stage — see its own docstring
+  gate_override: false
+  max_repairs_per_scene: 2         # read by harness/loader.py -> RepairController. Was 3/12:
+  max_total_repairs: 6             # 76 of 2,938 repair decisions were ever accepted, mostly on the first try

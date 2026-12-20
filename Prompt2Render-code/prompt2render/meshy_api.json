@@ -1,0 +1,77 @@
+{
+  "version": "2026-09",
+  "doc": "Meshy API wire spec. ALL provider- and version-specific details live here: endpoint paths, request field names, status tokens, response field names, caps. Code reads this file only. Update this JSON (or point MESHY_API_SPEC at a replacement) when Meshy's API changes; nothing else needs to move. No assumption about pricing, models or free-tier allowances.",
+  "base_url_default": "https://api.meshy.ai",
+  "model_default": null,
+  "auth": {
+    "header": "Authorization",
+    "scheme": "Bearer {key}"
+  },
+  "endpoints": {
+    "text_to_3d": {
+      "method": "POST",
+      "path": "/openapi/v2/text-to-3d",
+      "fields": {
+        "prompt": "prompt",
+        "model": "model_version",
+        "format": "artifacts_format",
+        "topology": "topology",
+        "enable_pbr": "enable_pbr"
+      },
+      "task_id_field": "result"
+    },
+    "image_to_3d": {
+      "method": "POST",
+      "path": "/openapi/v2/image-to-3d",
+      "fields": {
+        "image_url_b64": "image_urls",
+        "image_base64_field": "image_base64",
+        "model": "model_version",
+        "format": "artifacts_format",
+        "enable_pbr": "enable_pbr"
+      },
+      "task_id_field": "result"
+    },
+    "status": {
+      "method": "GET",
+      "path": "/openapi/v2/text-to-3d/{task_id}",
+      "status_field": "status",
+      "progress_field": "progress",
+      "model_field": "model_url",
+      "error_field": "error"
+    }
+  },
+  "formats": {
+    "glb": {
+      "request_value": "glb",
+      "magic": "glTF",
+      "extension": ".glb",
+      "max_bytes": 200000000
+    },
+    "obj": {
+      "request_value": "obj",
+      "magic": null,
+      "extension": ".zip",
+      "max_bytes": 200000000
+    },
+    "fbx": {
+      "request_value": "fbx",
+      "magic": "Kaydara FBX",
+      "extension": ".fbx",
+      "max_bytes": 200000000
+    }
+  },
+  "status_tokens": {
+    "pending": ["PENDING", "QUEUED", "IN_PROGRESS"],
+    "processing": ["PROCESSING", "RUNNING"],
+    "succeeded": ["SUCCEEDED", "COMPLETED", "SUCCESS"],
+    "failed": ["FAILED", "CANCELED", "CANCELLED", "EXPIRED"]
+  },
+  "http": {
+    "retry_statuses": [429, 500, 502, 503, 504],
+    "fatal_statuses": [401, 403],
+    "budget_markers": ["credit", "insufficient balance", "quota exceeded", "not enough"],
+    "poll_interval_seconds": 5,
+    "poll_interval_env": "MESHY_POLL_INTERVAL_SECONDS"
+  }
+}

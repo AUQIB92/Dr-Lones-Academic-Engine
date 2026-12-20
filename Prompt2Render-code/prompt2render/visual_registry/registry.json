@@ -1,0 +1,2428 @@
+{
+  "assets": [
+    {
+      "id": "telescope_svg_001",
+      "type": "svg",
+      "path": "assets/telescope.svg",
+      "semantic_tags": [
+        "telescope",
+        "astronomy",
+        "observatory",
+        "optics"
+      ],
+      "subjects": [
+        "telescope"
+      ],
+      "actions": [
+        "observe",
+        "point",
+        "zoom"
+      ],
+      "style": "flat",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": true,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "astronomy"
+      ],
+      "adapter": "svg",
+      "quality": {
+        "visual_quality": 0.7,
+        "reliability": 0.95
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "galaxy_field_manim_001",
+      "type": "manim_object",
+      "capability": "GalaxyField",
+      "semantic_tags": [
+        "galaxy",
+        "galaxy_field",
+        "space",
+        "background",
+        "astronomy"
+      ],
+      "subjects": [
+        "galaxy",
+        "galaxy field"
+      ],
+      "actions": [
+        "reveal",
+        "background"
+      ],
+      "style": "cinematic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": true,
+        "animation": true,
+        "position": true
+      },
+      "domains": [
+        "astronomy"
+      ],
+      "adapter": "manim",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.97
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/objects",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "gravitational_lens_manim_001",
+      "type": "manim_object",
+      "capability": "GravitationalLens",
+      "semantic_tags": [
+        "gravitational_lensing",
+        "lensing",
+        "einstein_ring",
+        "astronomy",
+        "physics"
+      ],
+      "subjects": [
+        "gravitational lensing",
+        "einstein ring"
+      ],
+      "actions": [
+        "demonstrate",
+        "reveal"
+      ],
+      "style": "illustrative",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": true,
+        "animation": true,
+        "position": true
+      },
+      "domains": [
+        "astronomy",
+        "physics"
+      ],
+      "adapter": "manim",
+      "quality": {
+        "visual_quality": 0.75,
+        "reliability": 0.95
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/objects",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "gravitational_lensing_deflection_procedural_001",
+      "type": "procedural",
+      "capability": "gravitational_lensing_deflection",
+      "semantic_tags": [
+        "gravitational_lensing",
+        "lensing",
+        "einstein_radius",
+        "dark_matter",
+        "astronomy",
+        "physically_based"
+      ],
+      "subjects": [
+        "gravitational lensing",
+        "einstein radius",
+        "dark matter"
+      ],
+      "actions": [
+        "demonstrate",
+        "compute",
+        "reveal"
+      ],
+      "style": "cinematic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": false,
+        "animation": true,
+        "position": true
+      },
+      "domains": [
+        "astronomy",
+        "physics"
+      ],
+      "adapter": "procedural",
+      "quality": {
+        "visual_quality": 0.8,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/visual_registry",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "dark_matter_map_manim_001",
+      "type": "manim_object",
+      "capability": "DarkMatterMap",
+      "semantic_tags": [
+        "dark_matter",
+        "dark_matter_map",
+        "astronomy",
+        "cosmology"
+      ],
+      "subjects": [
+        "dark matter",
+        "dark matter map"
+      ],
+      "actions": [
+        "reveal",
+        "map"
+      ],
+      "style": "cinematic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": true,
+        "animation": true,
+        "position": true
+      },
+      "domains": [
+        "astronomy"
+      ],
+      "adapter": "manim",
+      "quality": {
+        "visual_quality": 0.8,
+        "reliability": 0.95
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/objects",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "black_hole_manim_001",
+      "type": "manim_object",
+      "capability": "BlackHole",
+      "semantic_tags": [
+        "black_hole",
+        "astronomy",
+        "space"
+      ],
+      "subjects": [
+        "black hole"
+      ],
+      "actions": [
+        "reveal"
+      ],
+      "style": "cinematic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": true,
+        "animation": true,
+        "position": true
+      },
+      "domains": [
+        "astronomy"
+      ],
+      "adapter": "manim",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.96
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/objects",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "redshift_distance_procedural_001",
+      "type": "procedural",
+      "capability": "redshift_distance",
+      "semantic_tags": [
+        "redshift",
+        "distance",
+        "cosmology",
+        "hubble",
+        "expansion"
+      ],
+      "subjects": [
+        "redshift",
+        "cosmological distance"
+      ],
+      "actions": [
+        "compute",
+        "demonstrate"
+      ],
+      "style": "cinematic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "astronomy"
+      ],
+      "adapter": "procedural",
+      "quality": {
+        "visual_quality": 0.7,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/visual_registry",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "angular_separation_procedural_001",
+      "type": "procedural",
+      "capability": "angular_separation",
+      "semantic_tags": [
+        "angular_separation",
+        "celestial_coordinates",
+        "astrometry",
+        "coordinate_transformation"
+      ],
+      "subjects": [
+        "angular separation",
+        "celestial coordinates"
+      ],
+      "actions": [
+        "compute",
+        "demonstrate"
+      ],
+      "style": "cinematic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "astronomy"
+      ],
+      "adapter": "procedural",
+      "quality": {
+        "visual_quality": 0.7,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/visual_registry",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "orbit_manim_001",
+      "type": "manim_object",
+      "capability": "Orbit",
+      "semantic_tags": [
+        "orbit",
+        "physics",
+        "astronomy",
+        "kepler"
+      ],
+      "subjects": [
+        "orbit",
+        "orbital motion"
+      ],
+      "actions": [
+        "revolve",
+        "demonstrate"
+      ],
+      "style": "illustrative",
+      "duration": null,
+      "loop": true,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": true,
+        "animation": true,
+        "position": true
+      },
+      "domains": [
+        "astronomy",
+        "physics"
+      ],
+      "adapter": "manim",
+      "quality": {
+        "visual_quality": 0.75,
+        "reliability": 0.95
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/objects",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "wave_manim_001",
+      "type": "manim_object",
+      "capability": "Wave",
+      "semantic_tags": [
+        "wave",
+        "physics",
+        "oscillation",
+        "field_lines"
+      ],
+      "subjects": [
+        "wave"
+      ],
+      "actions": [
+        "propagate",
+        "demonstrate"
+      ],
+      "style": "illustrative",
+      "duration": null,
+      "loop": true,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": true,
+        "animation": true,
+        "position": true
+      },
+      "domains": [
+        "physics"
+      ],
+      "adapter": "manim",
+      "quality": {
+        "visual_quality": 0.75,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/objects",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "function_plot_manim_001",
+      "type": "manim_object",
+      "capability": "FunctionPlot",
+      "semantic_tags": [
+        "function_graph",
+        "mathematics",
+        "coordinate_system",
+        "plot"
+      ],
+      "subjects": [
+        "function graph",
+        "coordinate system"
+      ],
+      "actions": [
+        "plot",
+        "demonstrate"
+      ],
+      "style": "clean",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": true,
+        "animation": true,
+        "position": true
+      },
+      "domains": [
+        "mathematics"
+      ],
+      "adapter": "manim",
+      "quality": {
+        "visual_quality": 0.8,
+        "reliability": 0.95
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/objects",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "neural_network_manim_001",
+      "type": "manim_object",
+      "capability": "NeuralNetwork",
+      "semantic_tags": [
+        "neural_network",
+        "ai",
+        "cs",
+        "computer_science",
+        "network"
+      ],
+      "subjects": [
+        "neural network"
+      ],
+      "actions": [
+        "demonstrate",
+        "reveal"
+      ],
+      "style": "clean",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": true,
+        "animation": true,
+        "position": true
+      },
+      "domains": [
+        "computer_science"
+      ],
+      "adapter": "manim",
+      "quality": {
+        "visual_quality": 0.8,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/objects",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "bloch_sphere_manim_001",
+      "type": "manim_object",
+      "capability": "BlochSphere",
+      "semantic_tags": [
+        "bloch_sphere",
+        "qubit",
+        "quantum",
+        "quantum_circuit"
+      ],
+      "subjects": [
+        "bloch sphere",
+        "qubit"
+      ],
+      "actions": [
+        "demonstrate",
+        "rotate"
+      ],
+      "style": "clean",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": true,
+        "animation": true,
+        "position": true
+      },
+      "domains": [
+        "quantum"
+      ],
+      "adapter": "manim",
+      "quality": {
+        "visual_quality": 0.8,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/objects",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "liver_manim_001",
+      "type": "manim_object",
+      "capability": "Liver",
+      "semantic_tags": [
+        "liver",
+        "hepatic",
+        "biology",
+        "organ",
+        "disease_progression",
+        "cirrhosis",
+        "fibrosis",
+        "steatosis"
+      ],
+      "subjects": [
+        "liver",
+        "liver disease",
+        "fatty liver",
+        "cirrhosis",
+        "liver fibrosis",
+        "liver failure",
+        "chronic liver injury",
+        "steatosis",
+        "hepatitis",
+        "liver cell",
+        "scar tissue"
+      ],
+      "actions": [
+        "reveal",
+        "progression",
+        "transform"
+      ],
+      "style": "illustrative",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": true,
+        "animation": true,
+        "position": true
+      },
+      "domains": [
+        "biology"
+      ],
+      "adapter": "manim",
+      "quality": {
+        "visual_quality": 0.8,
+        "reliability": 0.95
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/objects",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "hepatocyte_manim_001",
+      "type": "manim_object",
+      "capability": "Hepatocyte",
+      "semantic_tags": [
+        "hepatocyte",
+        "liver",
+        "biology",
+        "cell"
+      ],
+      "subjects": [
+        "hepatocyte",
+        "hepatocytes",
+        "liver cell",
+        "liver cells"
+      ],
+      "actions": [
+        "reveal"
+      ],
+      "style": "illustrative",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": true,
+        "animation": true,
+        "position": true
+      },
+      "domains": [
+        "biology"
+      ],
+      "adapter": "manim",
+      "quality": {
+        "visual_quality": 0.75,
+        "reliability": 0.97
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/objects",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "stellate_cell_manim_001",
+      "type": "manim_object",
+      "capability": "StellateCell",
+      "semantic_tags": [
+        "stellate_cell",
+        "liver",
+        "fibrosis",
+        "biology",
+        "cell"
+      ],
+      "subjects": [
+        "hepatic stellate cell",
+        "hepatic stellate cells",
+        "stellate cell",
+        "stellate cells",
+        "myofibroblast"
+      ],
+      "actions": [
+        "reveal"
+      ],
+      "style": "illustrative",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": false,
+        "color_override": true,
+        "animation": true,
+        "position": true
+      },
+      "domains": [
+        "biology"
+      ],
+      "adapter": "manim",
+      "quality": {
+        "visual_quality": 0.75,
+        "reliability": 0.97
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/objects",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "column_steel_straight",
+      "type": "image",
+      "path": "assets/blender/column_steel_straight.png",
+      "semantic_tags": [
+        "column",
+        "steel_column",
+        "compression",
+        "pinned_pinned",
+        "straight",
+        "buckling"
+      ],
+      "subjects": [
+        "steel column",
+        "slender column",
+        "compression member"
+      ],
+      "actions": [
+        "compress",
+        "reveal",
+        "support"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "engineering",
+        "mechanics"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.9,
+        "reliability": 0.99
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "column_steel_buckled",
+      "type": "image",
+      "path": "assets/blender/column_steel_buckled.png",
+      "semantic_tags": [
+        "column",
+        "steel_column",
+        "buckled",
+        "eigenmode",
+        "first_mode",
+        "buckling",
+        "instability"
+      ],
+      "subjects": [
+        "buckled column",
+        "first eigenmode",
+        "column failure"
+      ],
+      "actions": [
+        "buckle",
+        "bend",
+        "reveal"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "engineering",
+        "mechanics"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.9,
+        "reliability": 0.99
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "support_pin",
+      "type": "image",
+      "path": "assets/blender/support_pin.png",
+      "semantic_tags": [
+        "support",
+        "pin",
+        "pinned",
+        "hinge",
+        "boundary_condition",
+        "column_base"
+      ],
+      "subjects": [
+        "pin support",
+        "hinged support",
+        "pinned end"
+      ],
+      "actions": [
+        "support",
+        "reveal"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "engineering",
+        "mechanics"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.9,
+        "reliability": 0.99
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "support_fixed",
+      "type": "image",
+      "path": "assets/blender/support_fixed.png",
+      "semantic_tags": [
+        "support",
+        "fixed",
+        "clamp",
+        "cantilever",
+        "boundary_condition",
+        "column_base"
+      ],
+      "subjects": [
+        "fixed support",
+        "clamp",
+        "fixed end"
+      ],
+      "actions": [
+        "support",
+        "clamp",
+        "reveal"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "engineering",
+        "mechanics"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.9,
+        "reliability": 0.99
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "loading_platen",
+      "type": "image",
+      "path": "assets/blender/platen.png",
+      "semantic_tags": [
+        "platen",
+        "loading",
+        "compression",
+        "press",
+        "axial_load"
+      ],
+      "subjects": [
+        "loading platen",
+        "press plate",
+        "axial load"
+      ],
+      "actions": [
+        "compress",
+        "load",
+        "reveal"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "engineering",
+        "mechanics"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.9,
+        "reliability": 0.99
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "column_imperfect",
+      "type": "image",
+      "path": "assets/blender/column_imperfect.png",
+      "semantic_tags": [
+        "column",
+        "imperfect",
+        "crooked",
+        "eccentric",
+        "p_delta",
+        "imperfection",
+        "buckling"
+      ],
+      "subjects": [
+        "imperfect column",
+        "crooked column",
+        "eccentric loading"
+      ],
+      "actions": [
+        "bend",
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "engineering",
+        "mechanics"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.9,
+        "reliability": 0.99
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "plate_buckled",
+      "type": "image",
+      "path": "assets/blender/plate_buckled.png",
+      "semantic_tags": [
+        "plate",
+        "thin_plate",
+        "buckled",
+        "ripple",
+        "2d_buckling",
+        "post_buckling"
+      ],
+      "subjects": [
+        "buckled plate",
+        "thin plate",
+        "plate buckling"
+      ],
+      "actions": [
+        "buckle",
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "engineering",
+        "mechanics"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.9,
+        "reliability": 0.99
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "shell_buckled",
+      "type": "image",
+      "path": "assets/blender/shell_buckled.png",
+      "semantic_tags": [
+        "shell",
+        "cylinder",
+        "cylindrical_shell",
+        "dimpled",
+        "snap_through",
+        "buckling",
+        "imperfection_sensitive"
+      ],
+      "subjects": [
+        "buckled shell",
+        "cylindrical shell",
+        "shell buckling"
+      ],
+      "actions": [
+        "buckle",
+        "collapse",
+        "reveal"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "engineering",
+        "mechanics"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.9,
+        "reliability": 0.99
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "dilution_refrigerator",
+      "type": "image",
+      "path": "assets/blender/dilution_refrigerator.png",
+      "semantic_tags": [
+        "copper",
+        "cryostat",
+        "generated",
+        "gold",
+        "laboratory",
+        "physics",
+        "quantum"
+      ],
+      "subjects": [
+        "dilution refrigerator",
+        "cryostat",
+        "dilution fridge",
+        "quantum refrigerator",
+        "quantum cooling",
+        "mixing chamber",
+        "millikelvin refrigerator"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "superconducting_qubit_chip",
+      "type": "image",
+      "path": "assets/blender/superconducting_qubit_chip.png",
+      "semantic_tags": [
+        "computing",
+        "electronics",
+        "generated",
+        "microchip",
+        "quantum",
+        "sci-fi",
+        "technology"
+      ],
+      "subjects": [
+        "superconducting qubit chip",
+        "quantum chip",
+        "qubit chip",
+        "superconducting chip",
+        "quantum processor",
+        "chip",
+        "superconducting circuit",
+        "qubit",
+        "qubits",
+        "quantum bit",
+        "quantum computer",
+        "quantum computers",
+        "quantum computing",
+        "quantum circuit",
+        "quantum hardware"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "workstation_monitor",
+      "type": "image",
+      "path": "assets/blender/workstation_monitor.png",
+      "semantic_tags": [
+        "electronics",
+        "generated",
+        "monitor",
+        "studio",
+        "workstation"
+      ],
+      "subjects": [
+        "workstation monitor",
+        "developer workstation",
+        "workstation",
+        "monitor",
+        "code editor",
+        "computer screen",
+        "keyboard"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "robotic_arm",
+      "type": "image",
+      "path": "assets/blender/robotic_arm.png",
+      "semantic_tags": [
+        "automation",
+        "generated",
+        "gripper",
+        "industrial",
+        "mechanical",
+        "robot"
+      ],
+      "subjects": [
+        "robotic arm",
+        "industrial robotic arm",
+        "robot",
+        "robotics",
+        "robot arm",
+        "industrial robot"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "transistor_c7eaa302",
+      "type": "image",
+      "path": "assets/blender/transistor_c7eaa302.png",
+      "semantic_tags": [
+        "blender",
+        "generated",
+        "transistor"
+      ],
+      "subjects": [
+        "transistor"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "star_4e3e01b9",
+      "type": "image",
+      "path": "assets/blender/star_4e3e01b9.png",
+      "semantic_tags": [
+        "blender",
+        "generated",
+        "star"
+      ],
+      "subjects": [
+        "star"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "microchip_e0cc80fd",
+      "type": "image",
+      "path": "assets/blender/microchip_e0cc80fd.png",
+      "semantic_tags": [
+        "blender",
+        "die",
+        "generated",
+        "microchip"
+      ],
+      "subjects": [
+        "microchip"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "cache_b0359280",
+      "type": "image",
+      "path": "assets/blender/cache_b0359280.png",
+      "semantic_tags": [
+        "blender",
+        "cache",
+        "generated"
+      ],
+      "subjects": [
+        "cache"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "actuator_9b92d9ba",
+      "type": "image",
+      "path": "assets/blender/actuator_9b92d9ba.png",
+      "semantic_tags": [
+        "actuator",
+        "blender",
+        "cylinder",
+        "generated"
+      ],
+      "subjects": [
+        "actuator"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "3d_printer",
+      "type": "image",
+      "path": "assets/blender/3d_printer.png",
+      "semantic_tags": [
+        "3d_printing",
+        "engineering",
+        "generated",
+        "machinery",
+        "manufacturing",
+        "technology"
+      ],
+      "subjects": [
+        "3D printer"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "fuser_unit",
+      "type": "image",
+      "path": "assets/blender/fuser_unit.png",
+      "semantic_tags": [
+        "educational",
+        "fuser",
+        "generated",
+        "mechanical",
+        "printer"
+      ],
+      "subjects": [
+        "laser printer fuser unit"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "oled_pixel_layer",
+      "type": "image",
+      "path": "assets/blender/oled_pixel_layer.png",
+      "semantic_tags": [
+        "cross-section",
+        "display",
+        "electronics",
+        "generated",
+        "oled",
+        "pixel"
+      ],
+      "subjects": [
+        "OLED pixel layer"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "hard_drive_48dbfc44",
+      "type": "image",
+      "path": "assets/blender/hard_drive_48dbfc44.png",
+      "semantic_tags": [
+        "blender",
+        "box",
+        "drive",
+        "generated",
+        "hard",
+        "hard_drive"
+      ],
+      "subjects": [
+        "hard drive",
+        "hard_drive"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "magnetic_tape_reel",
+      "type": "image",
+      "path": "assets/blender/magnetic_tape_reel.png",
+      "semantic_tags": [
+        "generated",
+        "hardware",
+        "product",
+        "retro",
+        "still",
+        "studio"
+      ],
+      "subjects": [
+        "magnetic tape reel"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "optical_disc_stack",
+      "type": "image",
+      "path": "assets/blender/optical_disc_stack.png",
+      "semantic_tags": [
+        "blu-ray",
+        "cd",
+        "dvd",
+        "educational",
+        "generated",
+        "iridescent",
+        "macro",
+        "optical_disc",
+        "polycarbonate",
+        "studio"
+      ],
+      "subjects": [
+        "optical disc stack",
+        "optical disc stack (CD",
+        "DVD",
+        "Blu-ray)"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "flash_memory_chip",
+      "type": "image",
+      "path": "assets/blender/flash_memory_chip.png",
+      "semantic_tags": [
+        "electronics",
+        "generated",
+        "hardware",
+        "macro",
+        "semiconductor",
+        "storage"
+      ],
+      "subjects": [
+        "flash memory chip",
+        "exposed NAND flash die on PCB with bond wires and transistor array"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "vintage_vacuum_tube",
+      "type": "image",
+      "path": "assets/blender/vintage_vacuum_tube.png",
+      "semantic_tags": [
+        "computer_history",
+        "electronics",
+        "filament",
+        "generated",
+        "glass",
+        "hardware",
+        "vacuum_tube",
+        "vintage"
+      ],
+      "subjects": [
+        "vintage vacuum tube"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "server_3de4f901",
+      "type": "image",
+      "path": "assets/blender/server_3de4f901.png",
+      "semantic_tags": [
+        "blender",
+        "generated",
+        "server"
+      ],
+      "subjects": [
+        "server"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "rack_f036d3de",
+      "type": "image",
+      "path": "assets/blender/rack_f036d3de.png",
+      "semantic_tags": [
+        "blender",
+        "generated",
+        "rack"
+      ],
+      "subjects": [
+        "rack"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "laser_printer",
+      "type": "image",
+      "path": "assets/blender/laser_printer.png",
+      "semantic_tags": [
+        "device",
+        "generated",
+        "hardware",
+        "office",
+        "output",
+        "printer"
+      ],
+      "subjects": [
+        "desktop laser printer"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "ram_77c7960e",
+      "type": "image",
+      "path": "assets/blender/ram_77c7960e.png",
+      "semantic_tags": [
+        "blender",
+        "generated",
+        "ram"
+      ],
+      "subjects": [
+        "ram"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "motherboard_efa4d976",
+      "type": "image",
+      "path": "assets/blender/motherboard_efa4d976.png",
+      "semantic_tags": [
+        "blender",
+        "generated",
+        "motherboard"
+      ],
+      "subjects": [
+        "motherboard"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "cpu_ca49ca4b",
+      "type": "image",
+      "path": "assets/blender/cpu_ca49ca4b.png",
+      "semantic_tags": [
+        "blender",
+        "chip",
+        "cpu",
+        "generated"
+      ],
+      "subjects": [
+        "cpu"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "smartphone_laptop_os",
+      "type": "image",
+      "path": "assets/blender/smartphone_laptop_os.png",
+      "semantic_tags": [
+        "devices",
+        "generated",
+        "os",
+        "photorealistic",
+        "studio",
+        "technology"
+      ],
+      "subjects": [
+        "smartphone and laptop with OS layer",
+        "smartphone",
+        "laptop",
+        "glowing translucent OS layer",
+        "app icons",
+        "hardware components"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "nic",
+      "type": "image",
+      "path": "assets/blender/nic.png",
+      "semantic_tags": [
+        "generated",
+        "hardware",
+        "networking",
+        "pcb",
+        "studio"
+      ],
+      "subjects": [
+        "network interface card (NIC)",
+        "network interface card"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_kit/generated",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "memory_module_7ee8fc5b",
+      "type": "image",
+      "path": "assets/blender/memory_module_7ee8fc5b.png",
+      "semantic_tags": [
+        "blender",
+        "generated",
+        "memory",
+        "memory_module",
+        "module"
+      ],
+      "subjects": [
+        "memory module",
+        "memory_module"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "processor_8eab5a6d",
+      "type": "image",
+      "path": "assets/blender/processor_8eab5a6d.png",
+      "semantic_tags": [
+        "blender",
+        "chip",
+        "generated",
+        "processor"
+      ],
+      "subjects": [
+        "processor"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "gear_d0e14302",
+      "type": "image",
+      "path": "assets/blender/gear_d0e14302.png",
+      "semantic_tags": [
+        "blender",
+        "gear",
+        "generated"
+      ],
+      "subjects": [
+        "gear"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    },
+    {
+      "id": "gears_aadb5463",
+      "type": "image",
+      "path": "assets/blender/gears_aadb5463.png",
+      "semantic_tags": [
+        "blender",
+        "gear",
+        "gears",
+        "generated"
+      ],
+      "subjects": [
+        "gears"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "style": "photorealistic",
+      "duration": null,
+      "loop": false,
+      "supports": {
+        "transparent_background": true,
+        "scaling": true,
+        "rotation": true,
+        "color_override": false,
+        "animation": false,
+        "position": true
+      },
+      "domains": [
+        "general"
+      ],
+      "adapter": "image",
+      "quality": {
+        "visual_quality": 0.85,
+        "reliability": 0.9
+      },
+      "license": {
+        "type": "original",
+        "source": "prompt2render/blender_assets",
+        "creator": "prompt2render",
+        "attribution_required": false
+      }
+    }
+  ]
+}

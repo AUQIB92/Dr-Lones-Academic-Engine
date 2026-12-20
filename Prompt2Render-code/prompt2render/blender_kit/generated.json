@@ -1,0 +1,384 @@
+{
+  "scripts": {
+    "build_gen_dilution_refrigerator.py": [
+      "dilution_refrigerator.png"
+    ],
+    "build_gen_superconducting_qubit_chip.py": [
+      "superconducting_qubit_chip.png"
+    ],
+    "build_gen_workstation_monitor.py": [
+      "workstation_monitor.png"
+    ],
+    "build_gen_printed_circuit_board.py": [
+      "pcb.png"
+    ],
+    "build_gen_server_rack.py": [
+      "server_rack.png"
+    ],
+    "build_gen_robotic_arm.py": [
+      "robotic_arm.png"
+    ],
+    "build_gen_microcontroller_circuit_board.py": [
+      "microcontroller_board.png"
+    ],
+    "build_gen_3d_printer.py": [
+      "3d_printer.png"
+    ],
+    "build_gen_laser_printer_fuser_unit.py": [
+      "fuser_unit.png"
+    ],
+    "build_gen_oled_pixel_layer.py": [
+      "oled_pixel_layer.png"
+    ],
+    "build_gen_magnetic_tape_reel.py": [
+      "magnetic_tape_reel.png"
+    ],
+    "build_gen_optical_disc_stack.py": [
+      "optical_disc_stack.png"
+    ],
+    "build_gen_flash_memory_chip.py": [
+      "flash_memory_chip.png"
+    ],
+    "build_gen_vintage_vacuum_tube.py": [
+      "vintage_vacuum_tube.png"
+    ],
+    "build_gen_desktop_laser_printer.py": [
+      "laser_printer.png"
+    ],
+    "build_gen_smartphone_and_laptop_with_os_layer.py": [
+      "smartphone_laptop_os.png"
+    ],
+    "build_gen_network_interface_card_nic.py": [
+      "nic.png"
+    ]
+  },
+  "meta": {
+    "dilution_refrigerator.png": {
+      "id": "dilution_refrigerator",
+      "subjects": [
+        "dilution refrigerator"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "copper",
+        "cryostat",
+        "generated",
+        "gold",
+        "laboratory",
+        "physics",
+        "quantum"
+      ]
+    },
+    "superconducting_qubit_chip.png": {
+      "id": "superconducting_qubit_chip",
+      "subjects": [
+        "superconducting qubit chip",
+        "quantum chip",
+        "qubit chip",
+        "superconducting chip",
+        "quantum processor",
+        "chip",
+        "superconducting circuit"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "computing",
+        "electronics",
+        "generated",
+        "microchip",
+        "quantum",
+        "sci-fi",
+        "technology"
+      ]
+    },
+    "workstation_monitor.png": {
+      "id": "workstation_monitor",
+      "subjects": [
+        "workstation monitor"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "electronics",
+        "generated",
+        "monitor",
+        "studio",
+        "workstation"
+      ]
+    },
+    "pcb.png": {
+      "id": "pcb",
+      "subjects": [
+        "printed circuit board"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "circuit",
+        "electronics",
+        "generated",
+        "hardware",
+        "microchip",
+        "pcb"
+      ]
+    },
+    "server_rack.png": {
+      "id": "server_rack",
+      "subjects": [
+        "server rack"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "generated",
+        "hardware",
+        "it",
+        "network",
+        "technology"
+      ]
+    },
+    "robotic_arm.png": {
+      "id": "robotic_arm",
+      "subjects": [
+        "robotic arm",
+        "industrial robotic arm"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "automation",
+        "generated",
+        "gripper",
+        "industrial",
+        "mechanical",
+        "robot"
+      ]
+    },
+    "microcontroller_board.png": {
+      "id": "microcontroller_board",
+      "subjects": [
+        "microcontroller circuit board"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "electronics",
+        "embedded_systems",
+        "generated",
+        "hardware",
+        "microchip",
+        "pcb"
+      ]
+    },
+    "3d_printer.png": {
+      "id": "3d_printer",
+      "subjects": [
+        "3D printer"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "3d_printing",
+        "engineering",
+        "generated",
+        "machinery",
+        "manufacturing",
+        "technology"
+      ]
+    },
+    "fuser_unit.png": {
+      "id": "fuser_unit",
+      "subjects": [
+        "laser printer fuser unit"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "educational",
+        "fuser",
+        "generated",
+        "mechanical",
+        "printer"
+      ]
+    },
+    "oled_pixel_layer.png": {
+      "id": "oled_pixel_layer",
+      "subjects": [
+        "OLED pixel layer"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "cross-section",
+        "display",
+        "electronics",
+        "generated",
+        "oled",
+        "pixel"
+      ]
+    },
+    "magnetic_tape_reel.png": {
+      "id": "magnetic_tape_reel",
+      "subjects": [
+        "magnetic tape reel"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "generated",
+        "hardware",
+        "product",
+        "retro",
+        "still",
+        "studio"
+      ]
+    },
+    "optical_disc_stack.png": {
+      "id": "optical_disc_stack",
+      "subjects": [
+        "optical disc stack",
+        "optical disc stack (CD",
+        "DVD",
+        "Blu-ray)"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "blu-ray",
+        "cd",
+        "dvd",
+        "educational",
+        "generated",
+        "iridescent",
+        "macro",
+        "optical_disc",
+        "polycarbonate",
+        "studio"
+      ]
+    },
+    "flash_memory_chip.png": {
+      "id": "flash_memory_chip",
+      "subjects": [
+        "flash memory chip",
+        "exposed NAND flash die on PCB with bond wires and transistor array"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "electronics",
+        "generated",
+        "hardware",
+        "macro",
+        "semiconductor",
+        "storage"
+      ]
+    },
+    "vintage_vacuum_tube.png": {
+      "id": "vintage_vacuum_tube",
+      "subjects": [
+        "vintage vacuum tube"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "computer_history",
+        "electronics",
+        "filament",
+        "generated",
+        "glass",
+        "hardware",
+        "vacuum_tube",
+        "vintage"
+      ]
+    },
+    "laser_printer.png": {
+      "id": "laser_printer",
+      "subjects": [
+        "desktop laser printer"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "device",
+        "generated",
+        "hardware",
+        "office",
+        "output",
+        "printer"
+      ]
+    },
+    "smartphone_laptop_os.png": {
+      "id": "smartphone_laptop_os",
+      "subjects": [
+        "smartphone and laptop with OS layer",
+        "smartphone",
+        "laptop",
+        "glowing translucent OS layer",
+        "app icons",
+        "hardware components"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "devices",
+        "generated",
+        "os",
+        "photorealistic",
+        "studio",
+        "technology"
+      ]
+    },
+    "nic.png": {
+      "id": "nic",
+      "subjects": [
+        "network interface card (NIC)",
+        "network interface card"
+      ],
+      "actions": [
+        "reveal",
+        "demonstrate"
+      ],
+      "tags": [
+        "generated",
+        "hardware",
+        "networking",
+        "pcb",
+        "studio"
+      ]
+    }
+  }
+}

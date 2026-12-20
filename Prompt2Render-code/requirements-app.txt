@@ -1,0 +1,14 @@
+# Minimal desktop runtime for the Prompt2Render CLI (synced from ~/Prompt2Render).
+# Manim is included: scene rendering for explainer videos needs it.
+# Optional voice backends (edge-tts online; chatterbox-tts heavy/local) are
+# installed on demand by AcadEng voice provisioning.
+numpy>=2.0
+Pillow>=10.0,<13
+python-dotenv>=1.1
+kokoro-onnx>=0.5.0
+onnxruntime>=1.20
+openai>=1.90
+anthropic>=2.6
+PyYAML>=6.0
+edge-tts>=6.1.9
+manim==0.22.0
