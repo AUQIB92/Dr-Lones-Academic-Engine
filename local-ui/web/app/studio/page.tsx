@@ -463,7 +463,7 @@ export default function Home() {
 
         <div id="previewer-panel" className={cn('min-w-0 lg:col-span-2 xl:col-span-1', (!previewOpen || view === 'library' || view === 'research') && 'hidden')}>
           <Previewer lectures={detail?.lectures || []} selectedId={previewId} onSelect={setPreviewId}
-            onToast={toast} onCompiled={refresh} />
+            onToast={toast} onCompiled={refresh} courseCode={detail?.code || courseCode} />
         </div>
       </main>
 

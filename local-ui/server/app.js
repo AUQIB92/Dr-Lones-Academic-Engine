@@ -308,7 +308,7 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
         return;
       }
       if (method === 'GET' && seg[3] === 'student-zip') {
-        const { buffer, filename } = await collectStudentZip(repoRoot, code);
+        const { buffer, filename } = await collectStudentZip(repoRoot, code, { lecture: url.searchParams.get('lecture') || undefined });
         res.writeHead(200, {
           'Content-Type': 'application/zip',
           'Content-Disposition': `attachment; filename="${filename}"`,

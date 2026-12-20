@@ -56,6 +56,30 @@ test('collectStudentZip packs student PDFs only (keys excluded), zip lists corre
   }
 });
 
+test('collectStudentZip with lecture filter packs only that lecture', async () => {
+  const root = await tmpRepo();
+  try {
+    for (const [n, slug] of [['01', 'intro'], ['02', 'scheduling']]) {
+      await fs.mkdir(path.join(root, `Slides/CSX`), { recursive: true });
+      await fs.writeFile(path.join(root, `Slides/CSX/${n}-${slug}.tex`), '\\documentclass{beamer}');
+      await fs.writeFile(path.join(root, `Slides/CSX/${n}-${slug}.pdf`), `%PDF-${n}`);
+    }
+    const out = await collectStudentZip(root, 'CSX', { lecture: '02' });
+    assert.equal(out.files, 1);
+    assert.equal(out.filename, 'CSX-02-scheduling-pack.zip');
+    const zipPath = path.join(root, 'lec.zip');
+    await fs.writeFile(zipPath, out.buffer);
+    let listing = '';
+    try { listing = execFileSync('unzip', ['-l', zipPath], { encoding: 'utf8' }); } catch { /* unzip unavailable */ }
+    if (listing) {
+      assert.match(listing, /02-scheduling\.pdf/);
+      assert.doesNotMatch(listing, /01-intro\.pdf/);
+    }
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
 test('collectStudentZip rejects a course with no built student files', async () => {
   const root = await tmpRepo();
   try {

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { FileCode2, Hammer, Lock, Gauge, PanelRight } from 'lucide-react';
+import { Archive, FileCode2, Hammer, Lock, Gauge, PanelRight } from 'lucide-react';
 import type { Lecture } from '@/lib/api';
 import { api, postJson } from '@/lib/api';
 import { Card, Field, IconTile, Tag, fieldCls, btnGhost, cn } from './ui';
@@ -23,13 +23,14 @@ function artifactsFor(l: Lecture): ArtifactBtn[] {
 }
 
 export function Previewer({
-  lectures, selectedId, onSelect, onToast, onCompiled,
+  lectures, selectedId, onSelect, onToast, onCompiled, courseCode,
 }: {
   lectures: Lecture[];
   selectedId: string;
   onSelect: (id: string) => void;
   onToast: (msg: string, err?: boolean) => void;
   onCompiled: () => void;
+  courseCode?: string;
 }) {
   // Stay on the requested lecture even before it has artifacts ("Not built yet"),
   // so a lecture being built fills the preview as soon as its files appear.
@@ -121,6 +122,14 @@ export function Previewer({
             </button>
           );
         })}
+        {courseCode && lecture && buttons.length > 0 && (
+          <a href={`/api/courses/${encodeURIComponent(courseCode)}/student-zip?lecture=${encodeURIComponent(lecture.id)}`}
+            download={`${courseCode}-${lecture.id}-pack.zip`}
+            title={`Download this lecture's student PDFs (slides, notes, assignment, exam practice) as one .zip — keys never included`}
+            className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11.5px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 transition hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/25 dark:hover:bg-emerald-500/20">
+            <Archive className="h-3 w-3" /> Lecture pack (.zip)
+          </a>
+        )}
       </div>
       {buttons.length === 0 && (
         <div className="mb-3 rounded-[14px] border border-dashed border-stone-900/15 bg-white/40 px-3 py-6 text-center text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-400 dark:border-white/10 dark:bg-white/[0.02]">

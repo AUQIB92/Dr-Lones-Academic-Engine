@@ -83,8 +83,8 @@ export function buildZip(entries) {
   return Buffer.concat([...chunks, centralBuf, end]);
 }
 
-export async function collectStudentZip(repoRoot, codeRaw) {
-  const plan = await publishPlan(repoRoot, codeRaw);
+export async function collectStudentZip(repoRoot, codeRaw, { lecture } = {}) {
+  const plan = await publishPlan(repoRoot, codeRaw, { lecture });
   if (!plan.planned.length) {
     throw new HttpError(409, 'No student files to pack yet — build materials in step 3 first (compiled PDFs are packed).');
   }
@@ -107,7 +107,7 @@ export async function collectStudentZip(repoRoot, codeRaw) {
   }
   return {
     buffer: buildZip(entries),
-    filename: `${plan.code}-student-pack.zip`,
+    filename: plan.lecture ? `${plan.code}-${plan.lecture.id}-pack.zip` : `${plan.code}-student-pack.zip`,
     files: entries.length - 1,
     privateExcluded: plan.privateFiles.length,
   };
