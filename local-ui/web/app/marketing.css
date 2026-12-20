@@ -485,7 +485,8 @@
 }
 
 @media (max-width: 1040px) {
-  .axm-hero .axm-hero-grid { grid-template-columns: 1fr; }
+  .axm-hero .axm-hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .axm-hero-text, .axm-hero .axm-release, .axm-hero .axm-statcard { min-width: 0; }
   .axm-release { max-width: 520px; margin-top: 4px; }
   .axm-hero .axm-statcard { height: auto; max-width: 520px; margin-top: 4px; }
 }
@@ -522,6 +523,8 @@
   .axm-btn-secondary { border-color: var(--line-2); color: var(--ink); }
   .axm-btn-secondary:hover { border-color: var(--ink); }
   .axm-release, .axm-hero .axm-statcard { box-shadow: 12px 12px 0 0 #1d3f1c; }
+  .axm-statcard-num { color: var(--teal-bright); }
+  .axm-faq-item summary:hover { color: var(--teal-bright); }
   .axm-stage::before { background: #1d3f1c; }
   .axm-fb-status.err { color: #f0a08e; border-color: #f0a08e; }
 }
