@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hashPassword, verifyPassword, signToken, verifyToken, generateApiKey, hashApiKey } from '../web/lib/server/auth-core.mjs';
 import { getPlan, quotaError, usageSummary, COURSE_PRICE_USD, FREE_INCLUDED_COURSES, courseLimitFor } from '../web/lib/server/plans.mjs';
-import { normalizeDiscountCode, parseEnvDiscountCodes, isEnvDiscountCode, discountRedemptionIssue, envCodeClaim, ENV_CODE_MAX_REDEMPTIONS, UNLIMITED_COURSES } from '../web/lib/server/discount-codes.mjs';
+import { normalizeDiscountCode, parseEnvDiscountCodes, isEnvDiscountCode, discountRedemptionIssue, envCodeClaim, ENV_CODE_MAX_REDEMPTIONS, UNLIMITED_COURSES, isRevokedDiscountCode } from '../web/lib/server/discount-codes.mjs';
 import { canonicalRequest, signS3Request } from '../web/lib/server/s3sign.mjs';
 import { encryptSecret, decryptSecret, keyHint } from '../web/lib/server/secret-box.mjs';
 import { LLM_PROVIDERS, providerMetaList, testProviderKey, generateWithProvider } from '../web/lib/server/llm-providers.mjs';
@@ -86,14 +86,20 @@ test('discount codes: normalize, env codes, redemption validation', () => {
   assert.equal(isEnvDiscountCode('nope', 'CODE-ONE'), false);
   assert.equal(isEnvDiscountCode('code-one', ''), false);
 
-  const row = { code: 'FACULTY-UNLIMITED', kind: UNLIMITED_COURSES, active: true, maxRedemptions: 2, redemptions: 0, expiresAt: null };
+  const row = { code: 'FACULTY-2026-CODE', kind: UNLIMITED_COURSES, active: true, maxRedemptions: 2, redemptions: 0, expiresAt: null };
   assert.equal(discountRedemptionIssue(row, null), null);
   assert.match(discountRedemptionIssue({ ...row, active: false }, null)?.message || '', /not valid/);
   assert.match(discountRedemptionIssue({ ...row, kind: 'other' }, null)?.message || '', /cannot be applied/);
   assert.match(discountRedemptionIssue({ ...row, expiresAt: new Date(Date.now() - 86400_000) }, null)?.message || '', /expired/);
   assert.match(discountRedemptionIssue({ ...row, redemptions: 2 }, null)?.message || '', /redemption limit/);
-  assert.equal(discountRedemptionIssue(row, { unlimitedCourses: true, discountCode: 'FACULTY-UNLIMITED' }), null); // idempotent
+  assert.equal(discountRedemptionIssue(row, { unlimitedCourses: true, discountCode: 'FACULTY-2026-CODE' }), null); // idempotent
   assert.equal(discountRedemptionIssue(row, { unlimitedCourses: true, discountCode: 'OTHER' })?.status, 409);
+
+  // owner-revoked master code: never redeems, filtered from env parsing
+  assert.equal(isRevokedDiscountCode('faculty unlimited'), true);
+  assert.match(discountRedemptionIssue({ code: 'FACULTY-UNLIMITED', kind: UNLIMITED_COURSES, active: true }, null)?.message || '', /revoked/);
+  assert.equal(isEnvDiscountCode('FACULTY-UNLIMITED', 'FACULTY-UNLIMITED,CODE-ONE'), false);
+  assert.ok(!parseEnvDiscountCodes('FACULTY-UNLIMITED,CODE-ONE').includes('FACULTY-UNLIMITED'));
 
   // env codes are SINGLE-USE: first redemption claims the code as a
   // maxRedemptions=1 row, so every other user/workspace is rejected.

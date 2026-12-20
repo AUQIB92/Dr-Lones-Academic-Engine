@@ -9,16 +9,23 @@ import path from 'node:path';
 export const BASE_FREE_COURSES = 1;
 const CODE_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{1,11}$/;
 
+// Owner-revoked codes (mirror of discount-codes.mjs): entitlements carrying
+// one no longer grant unlimited courses (1 free, then 10 USD per course).
+const REVOKED_DISCOUNT_CODES = new Set(['FACULTY-UNLIMITED']);
+const normalizeDiscount = (raw) => String(raw ?? '').trim().toUpperCase().replace(/\s+/g, '-').replace(/-+/g, '-');
+
 export function localWorkspaceRoot() {
   const candidates = [process.env.REPO_ROOT, path.resolve(process.cwd(), '..', '..'), path.resolve(process.cwd(), '..')].filter(Boolean);
   return candidates.find((c) => fs.existsSync(path.join(c, 'syllabi')) || fs.existsSync(path.join(c, 'Slides'))) || candidates[0] || process.cwd();
 }
 
 function normalize(v = {}) {
+  const discountCode = String(v.discountCode || '');
+  const revoked = REVOKED_DISCOUNT_CODES.has(normalizeDiscount(discountCode));
   return {
-    unlimitedCourses: Boolean(v.unlimitedCourses),
+    unlimitedCourses: revoked ? false : Boolean(v.unlimitedCourses),
     extraCourses: Math.max(0, Math.trunc(Number(v.extraCourses) || 0)),
-    discountCode: String(v.discountCode || ''),
+    discountCode: revoked ? '' : discountCode,
     redeemedAt: v.redeemedAt || null,
     updatedAt: v.updatedAt || null,
   };
@@ -94,5 +101,5 @@ export function freeCourseLimitMessage({ count, limit }) {
   const head = limit === 1
     ? `Free plan includes 1 course — you already have ${count} active course${count === 1 ? '' : 's'}.`
     : `Your plan allows ${limit} active courses — you already have ${count}.`;
-  return `${head} Delete an active course to free the slot, or unlock unlimited courses with a discount code in Settings → Workspace & Billing.`;
+  return `${head} Delete an active course to free the slot, add an extra course for $10, or unlock unlimited courses with a discount code — Settings → Workspace & Billing.`;
 }

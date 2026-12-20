@@ -16,6 +16,19 @@
 export const UNLIMITED_COURSES = 'unlimited_courses';
 export const ENV_CODE_MAX_REDEMPTIONS = 1;
 
+/**
+ * Owner-revoked codes (2026-12-20): FACULTY-UNLIMITED was a shared master
+ * code shipped in demos/docs; the owner revoked it in favor of the standard
+ * pricing (1 course free, $10 per additional course). Revoked codes can
+ * never redeem again, and already-redeemed local entitlements carrying them
+ * are downgraded at read time (see local-license.mjs / server/license.js).
+ */
+export const REVOKED_DISCOUNT_CODES = new Set(['FACULTY-UNLIMITED']);
+
+export function isRevokedDiscountCode(code) {
+  return REVOKED_DISCOUNT_CODES.has(normalizeDiscountCode(code || ''));
+}
+
 /** DiscountCode row that atomically claims an env code's single redemption. */
 export function envCodeClaim(code) {
   return {
@@ -34,7 +47,7 @@ export function normalizeDiscountCode(raw) {
 
 /** Parse UNLIMITED_COURSE_CODES ("CODE1,CODE2;code3") into normalized codes. */
 export function parseEnvDiscountCodes(raw) {
-  return [...new Set(String(raw ?? '').split(/[\s,;]+/).map(normalizeDiscountCode).filter(Boolean))];
+  return [...new Set(String(raw ?? '').split(/[\s,;]+/).map(normalizeDiscountCode).filter(Boolean))].filter((c) => !REVOKED_DISCOUNT_CODES.has(c));
 }
 
 export function isEnvDiscountCode(code, envValue) {
@@ -49,6 +62,7 @@ export function isEnvDiscountCode(code, envValue) {
  * Redeeming the same code twice is allowed (idempotent, handled by caller).
  */
 export function discountRedemptionIssue(row, subscription, { now = new Date() } = {}) {
+  if (row && isRevokedDiscountCode(row.code)) return { status: 400, message: 'That discount code has been revoked.' };
   if (!row || row.active === false) return { status: 400, message: 'That discount code is not valid or is no longer active.' };
   if (row.kind && row.kind !== UNLIMITED_COURSES) return { status: 400, message: 'That discount code cannot be applied to courses.' };
   if (row.expiresAt && new Date(row.expiresAt).getTime() < new Date(now).getTime()) {

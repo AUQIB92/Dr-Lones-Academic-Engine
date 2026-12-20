@@ -54,13 +54,13 @@ test('license upgrades: paid credit adds one course, discount code unlocks unlim
     await createCourse(root, { code: 'CS402', title: 'Paid credit' });
     await assert.rejects(createCourse(root, { code: 'CS403', title: 'Blocked again' }), /Your plan allows 2 active courses/);
 
-    await writeLocalLicense(root, { unlimitedCourses: true, discountCode: 'FACULTY-UNLIMITED' });
+    await writeLocalLicense(root, { unlimitedCourses: true, discountCode: 'VALID-CODE-9' });
     const info2 = await getLocalLicenseInfo(root);
     assert.equal(info2.unlimitedCourses, true);
     assert.equal(info2.limit, null);
     assert.equal(info2.canCreateCourse, true);
     await createCourse(root, { code: 'CS403', title: 'Unlimited' });
-    assert.equal((await getLocalLicense(root)).discountCode, 'FACULTY-UNLIMITED');
+    assert.equal((await getLocalLicense(root)).discountCode, 'VALID-CODE-9');
   } finally { await fs.rm(root, { recursive: true, force: true }); }
 });
 
