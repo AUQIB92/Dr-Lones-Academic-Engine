@@ -175,10 +175,16 @@ if (fs.existsSync(path.join(prompt2renderSrc, 'prompt2render.py'))) {
       && !src.includes(`${path.sep}tests${path.sep}`)
       && !src.includes(`${path.sep}docs${path.sep}`),
   });
-  fs.cpSync(path.join(prompt2renderSrc, 'tools'), path.join(prompt2renderOut, 'tools'), {
-    recursive: true,
-    filter: (src) => !src.includes(`${path.sep}__pycache__${path.sep}`),
-  });
+  // tools/ is optional local utility scripts (not committed vendored engine);
+  // copy only when present so clean checkouts without it still build.
+  const prompt2renderTools = path.join(prompt2renderSrc, 'tools');
+  if (fs.existsSync(prompt2renderTools)) {
+    fs.cpSync(prompt2renderTools, path.join(prompt2renderOut, 'tools'), {
+      recursive: true,
+      filter: (src) => !src.includes(`${path.sep}__pycache__${path.sep}`)
+        && !src.includes(`${path.sep}kokoro${path.sep}`),
+    });
+  }
   console.log('[prepare] Prompt2Render core bundled; models and venv provision on demand');
 }
 
