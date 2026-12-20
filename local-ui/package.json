@@ -15,6 +15,7 @@
     "desktop:install": "npm --prefix desktop install --no-audit --no-fund",
     "desktop:prepare": "node desktop/scripts/prepare-resources.mjs",
     "pack:mac": "npm --prefix desktop run pack:mac",
+    "pack:mac:arm64": "npm --prefix desktop run pack:mac:arm64",
     "pack:mac:x64": "npm --prefix desktop run pack:mac:x64",
     "pack:win": "npm --prefix desktop run pack:win",
     "pack:linux": "npm --prefix desktop run pack:linux",

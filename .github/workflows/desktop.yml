@@ -17,18 +17,18 @@ jobs:
         include:
           - os: macos-latest
             pack: pack:mac:arm64
-            artifact: 'desktop/dist/*.dmg'
+            artifact: 'local-ui/desktop/dist/*.dmg'
           - os: macos-15-intel
             pack: pack:mac:x64
-            artifact: 'desktop/dist/*.dmg'
+            artifact: 'local-ui/desktop/dist/*.dmg'
           - os: windows-latest
             pack: pack:win
-            artifact: 'desktop/dist/*.exe'
+            artifact: 'local-ui/desktop/dist/*.exe'
           - os: ubuntu-latest
             pack: pack:linux
             artifact: |
-              desktop/dist/*.AppImage
-              desktop/dist/*.deb
+              local-ui/desktop/dist/*.AppImage
+              local-ui/desktop/dist/*.deb
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -71,6 +71,13 @@ jobs:
           merge-multiple: true
       - name: Ensure dist directory
         run: mkdir -p dist
+      - name: Require at least one installer
+        run: |
+          if ! ls dist/*.dmg dist/*.exe >/dev/null 2>&1; then
+            echo "::error::No installers were built — refusing to publish an empty release."
+            ls -la dist || true
+            exit 1
+          fi
       - name: Generate checksums
         working-directory: dist
         run: |

@@ -4,6 +4,7 @@
   "private": true,
   "description": "Desktop shell (Electron) for AcadEng \u2014 The Intelligence Behind Great Teaching. A local-first academic studio for instructors. No Docker, no terminal: double-click and teach.",
   "author": "Dr. Lone",
+  "homepage": "https://acadeng.netlify.app",
   "main": "main.cjs",
   "type": "commonjs",
   "scripts": {
@@ -47,6 +48,10 @@
         "to": "server"
       },
       {
+        "from": "resources/shared",
+        "to": "shared"
+      },
+      {
         "from": "resources/prisma",
         "to": "prisma"
       },
@@ -57,6 +62,10 @@
       {
         "from": "resources/preamble-seed",
         "to": "preamble-seed"
+      },
+      {
+        "from": "resources/prompt2render-seed",
+        "to": "prompt2render-seed"
       }
     ],
     "asar": true,

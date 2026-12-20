@@ -25,8 +25,10 @@ const skipBuild = process.argv.includes('--skip-build');
 
 function run(cmd, args, opts = {}) {
   console.log(`[prepare] ${cmd} ${args.join(' ')}`);
-  const r = spawnSync(cmd, args, { stdio: 'inherit', ...opts });
-  if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} failed with ${r.status}`);
+  // Windows: npm is npm.cmd — spawnSync without a shell fails with status
+  // null (ENOENT) there, which broke the CI Windows leg.
+  const r = spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32', ...opts });
+  if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} failed with ${r.status}${r.error ? `: ${r.error.message}` : ''}`);
 }
 
 function copy(src, dest) {
