@@ -4,7 +4,7 @@ import type { CourseDetail, PublishPlan, QualityData } from '@/lib/api';
 import { api } from '@/lib/api';
 import { QualityView } from '@/components/QualityView';
 import { JobProgress, useJobRunner } from './JobProgress';
-import { Archive, Award, FileUp } from 'lucide-react';
+import { Archive, Award, FileUp, ListChecks } from 'lucide-react';
 import { btnGhost, btnPrimary, fieldCls } from '@/components/ui';
 
 interface AccreditationStatus { code: string; hasMatrix: boolean; hasAttainmentData: boolean; programReports: string[] }
@@ -35,6 +35,24 @@ export function PublishStep({
   }, [courseCode]);
   useEffect(() => { loadAccr(); }, [loadAccr]);
   const job = useJobRunner({ runnerId, courseCode, model, variant, onFinished: () => { onRefresh(); loadAccr(); } });
+  const [queue, setQueue] = useState<{ i: number; total: number; current: string } | null>(null);
+  const missing = (detail?.lectures || []).filter((l) => !(l.artifacts?.slides?.length));
+
+  const buildQueue = useCallback(async () => {
+    const todo = (detail?.lectures || []).filter((l) => !(l.artifacts?.slides?.length));
+    if (!todo.length || job.state.running || queue) return;
+    if (!window.confirm(`Build ${todo.length} lecture pack(s) without slides yet, one after another (full build-week pipeline each — AI usage applies)?\n\n${todo.map((l) => `${l.number} — ${l.title}`).join('\n')}`)) return;
+    setQueue({ i: 0, total: todo.length, current: todo[0].id });
+    let failedAt: string | null = null;
+    for (const l of todo) {
+      setQueue((q) => (q ? { ...q, i: q.i + 1, current: l.id } : q));
+      const ok = await job.run({ kind: 'workflow', workflow: 'build-week', lecture: l.id, label: `Build queue — ${l.number} ${l.title}` });
+      onRefresh();
+      if (!ok) { failedAt = `${l.number} — ${l.title}`; break; }
+    }
+    setQueue(null);
+    onToast(failedAt ? `Build queue stopped at ${failedAt} — see the progress log above.` : `Build queue finished — ${todo.length} lecture pack(s) built.`, Boolean(failedAt));
+  }, [detail, job, queue, onRefresh, onToast]);
   return (
     <div className="animate-fade-up space-y-4">
       {onOpenInstructor && (
@@ -125,6 +143,26 @@ export function PublishStep({
             </button>
           </span>
         </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/70 px-4 py-3.5 ring-1 ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
+        <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-teal-50 text-teal-700 ring-1 ring-teal-600/15 dark:bg-teal-500/10 dark:text-teal-300 dark:ring-teal-400/20">
+          <ListChecks className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-semibold text-slate-900 dark:text-white">Build queue — finish the course while you work</p>
+          <p className="text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
+            {queue
+              ? <>Building <strong>{queue.i} of {queue.total}</strong> — current lecture <strong>{queue.current}</strong>. Stop any time from the progress log; finished packs stay built.</>
+              : missing.length > 0
+                ? <><strong>{missing.length}</strong> lecture(s) still have no slides. Queue them for sequential build-week runs — no babysitting between lectures.</>
+                : 'Every lecture has slides. New lectures from the schedule appear here automatically once they lack materials.'}
+          </p>
+        </div>
+        <button type="button" disabled={job.state.running || Boolean(queue) || missing.length === 0}
+          onClick={() => void buildQueue()} className={btnPrimary}
+          title={missing.length === 0 ? 'No lectures are missing slides' : `Build ${missing.length} lecture(s) sequentially`}>
+          <ListChecks className="h-4 w-4" /> {queue ? `Building ${queue.i}/${queue.total}…` : `Build ${missing.length} missing pack${missing.length === 1 ? '' : 's'}`}
+        </button>
       </div>
       <JobProgress job={job} />
       <QualityView
