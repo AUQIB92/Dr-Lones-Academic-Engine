@@ -10,7 +10,7 @@ import { getStore } from '@netlify/blobs';
  */
 export interface DownloadStats {
   total: number;
-  byOs: { mac: number; macX64: number; win: number };
+  byOs: { mac: number; macX64: number; win: number; linux: number };
   byCountry: Record<string, number>;
   updatedAt: string | null;
 }
@@ -20,7 +20,7 @@ const KEY = 'stats-v1';
 
 const emptyStats = (): DownloadStats => ({
   total: 0,
-  byOs: { mac: 0, macX64: 0, win: 0 },
+  byOs: { mac: 0, macX64: 0, win: 0, linux: 0 },
   byCountry: {},
   updatedAt: null,
 });
@@ -60,7 +60,7 @@ export async function getDownloadStats(): Promise<DownloadStats> {
   return memoryStats;
 }
 
-export async function recordDownload(os: 'mac' | 'macX64' | 'win', country: string): Promise<void> {
+export async function recordDownload(os: 'mac' | 'macX64' | 'win' | 'linux', country: string): Promise<void> {
   const cc = (country || 'XX').toUpperCase().slice(0, 2) || 'XX';
   const stored = await readStored();
   if (stored) {

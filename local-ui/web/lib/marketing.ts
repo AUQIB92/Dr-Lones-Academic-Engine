@@ -66,7 +66,7 @@ export const DOWNLOADS: Record<'mac' | 'win' | 'macX64' | 'linux' | 'linuxDeb', 
   linux: {
     os: 'linux',
     file: 'AcadEng-1.0.0.AppImage',
-    url: process.env.NEXT_PUBLIC_DOWNLOAD_LINUX_URL || 'https://github.com/AUQIB92/Dr-Lones-Academic-Engine/releases/download/desktop-v1.0.0-beta.3/AcadEng-1.0.0.AppImage',
+    url: process.env.NEXT_PUBLIC_DOWNLOAD_LINUX_URL || '/downloads/linux',
     size: '190 MB',
     sizeBytes: 199672290,
     sha256: '0b81d42ca6b03904f4357b18612d0e6387c0b429181bddd97d21643afbcce3a2',

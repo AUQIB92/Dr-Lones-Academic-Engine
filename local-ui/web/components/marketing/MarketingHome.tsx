@@ -61,7 +61,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
   const [os, setOs] = useState<'mac' | 'win' | 'linux' | null>(null);
   const [dlCount, setDlCount] = useState<number | null>(null);
   const [dlByCountry, setDlByCountry] = useState<Array<{ code: string; name: string; count: number }>>([]);
-  const [dlByOs, setDlByOs] = useState<{ mac: number; win: number } | null>(null);
+  const [dlByOs, setDlByOs] = useState<{ mac: number; win: number; linux: number } | null>(null);
 
   // Live download counter: tracked stats (with countries) first, GitHub totals as fallback.
   useEffect(() => {
@@ -85,7 +85,8 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
           const byOs = (stats.byOs || {}) as Record<string, number>;
           const mac = Number(byOs.mac || 0) + Number(byOs.macX64 || 0);
           const win = Number(byOs.win || 0);
-          if (mac + win > 0) setDlByOs({ mac, win });
+          const linux = Number(byOs.linux || 0);
+          if (mac + win + linux > 0) setDlByOs({ mac, win, linux });
           const entries = Object.entries(byCountry)
             .filter(([code]) => code && code !== 'XX')
             .sort((a, b) => b[1] - a[1])
@@ -228,8 +229,8 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                     <div className="axm-statcard-main">
                       <span className="axm-statcard-num">{(displayTotal ?? dlCount).toLocaleString()}</span>
                       <span className="axm-statcard-label">downloads so far</span>
-                      {dlByOs && dlByOs.mac + dlByOs.win > 0 && (
-                        <span className="axm-statcard-os"><span className="axm-statcard-os-seg">🍎 macOS ×{dlByOs.mac}</span> · <span className="axm-statcard-os-seg">🪟 Windows ×{dlByOs.win}</span></span>
+                      {dlByOs && dlByOs.mac + dlByOs.win + dlByOs.linux > 0 && (
+                        <span className="axm-statcard-os"><span className="axm-statcard-os-seg">🍎 macOS ×{dlByOs.mac}</span> · <span className="axm-statcard-os-seg">🪟 Windows ×{dlByOs.win}</span>{dlByOs.linux > 0 && <span className="axm-statcard-os-seg"> · 🐧 Linux ×{dlByOs.linux}</span>}</span>
                       )}
                     </div>
                     {dlByCountry.length > 0 && (

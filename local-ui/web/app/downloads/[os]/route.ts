@@ -37,8 +37,8 @@ function installerPath(file: string): string | null {
 
 export async function GET(req: Request, ctx: { params: Promise<{ os: string }> }) {
   const { os } = await ctx.params;
-  if (os !== 'mac' && os !== 'win' && os !== 'mac-x64') {
-    return Response.json({ error: 'Unknown platform. Use /downloads/mac, /downloads/mac-x64 or /downloads/win.' }, { status: 404 });
+  if (os !== 'mac' && os !== 'win' && os !== 'mac-x64' && os !== 'linux') {
+    return Response.json({ error: 'Unknown platform. Use /downloads/mac, /downloads/mac-x64, /downloads/win or /downloads/linux.' }, { status: 404 });
   }
   const item = os === 'mac-x64' ? DOWNLOADS.macX64 : DOWNLOADS[os];
 
@@ -48,14 +48,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ os: string }> }
     await recordDownload(statOs, countryFromHeaders(req.headers));
   } catch { /* tracking is best-effort */ }
 
-  const external = os === 'mac-x64' ? process.env.DOWNLOAD_MAC_X64_URL : os === 'mac' ? process.env.DOWNLOAD_MAC_URL : process.env.DOWNLOAD_WIN_URL;
+  const external = os === 'mac-x64' ? process.env.DOWNLOAD_MAC_X64_URL : os === 'mac' ? process.env.DOWNLOAD_MAC_URL : os === 'linux' ? process.env.DOWNLOAD_LINUX_URL : process.env.DOWNLOAD_WIN_URL;
   if (external) return Response.redirect(external, 302);
 
   const filePath = installerPath(item.file);
   if (!filePath) {
     return Response.json(
       {
-        error: `Installer not found (${item.file}). Build it with npm run pack:${os === 'mac-x64' ? 'mac:x64' : os === 'mac' ? 'mac' : 'win'}, or set ${os === 'mac-x64' ? 'DOWNLOAD_MAC_X64_URL' : os === 'mac' ? 'DOWNLOAD_MAC_URL' : 'DOWNLOAD_WIN_URL'} to a hosted release URL.`,
+        error: `Installer not found (${item.file}). Build it with npm run pack:${os === 'mac-x64' ? 'mac:x64' : os === 'mac' ? 'mac' : os === 'linux' ? 'linux' : 'win'}, or set ${os === 'mac-x64' ? 'DOWNLOAD_MAC_X64_URL' : os === 'mac' ? 'DOWNLOAD_MAC_URL' : os === 'linux' ? 'DOWNLOAD_LINUX_URL' : 'DOWNLOAD_WIN_URL'} to a hosted release URL.`,
       },
       { status: 404 },
     );
