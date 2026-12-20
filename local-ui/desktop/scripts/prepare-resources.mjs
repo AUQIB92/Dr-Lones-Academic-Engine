@@ -97,7 +97,9 @@ if (!skipBuild) {
   if (!fs.existsSync(path.join(webDir, 'node_modules', 'next'))) {
     run('npm', ['install', '--no-audit', '--no-fund'], { cwd: webDir });
   }
-  run('npm', ['run', 'build'], {
+  // The local entitlement verifier is shared with ../shared; Webpack resolves
+  // this workspace module correctly when building the standalone desktop app.
+  run('npm', ['run', 'build', '--', '--webpack'], {
     cwd: webDir,
     // Never let a build machine's UNLIMITED_COURSE_CODES leak into a shipped
     // Mac/Windows build: discount codes are single-use and issued per
@@ -154,6 +156,30 @@ if (fs.existsSync(path.join(seedSrc, 'skills'))) {
   console.log(`[prepare] skills-seed → .claude/skills (${count} skills) + rules/agents bundled`);
 }
 
+// Ship the Prompt2Render engine source, not its demo renders, Git history,
+// developer environment or multi-GB result archive. Python wheels and voice
+// models are provisioned lazily in the user's app-data folder at first use.
+const prompt2renderSrc = path.join(repoRoot, 'Prompt2Render-code');
+const prompt2renderOut = path.join(resourcesDir, 'prompt2render-seed');
+if (fs.existsSync(path.join(prompt2renderSrc, 'prompt2render.py'))) {
+  fs.mkdirSync(prompt2renderOut, { recursive: true });
+  for (const file of ['prompt2render.py', 'requirements-app.txt', 'LICENSE']) {
+    const src = path.join(prompt2renderSrc, file);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(prompt2renderOut, file));
+  }
+  fs.cpSync(path.join(prompt2renderSrc, 'prompt2render'), path.join(prompt2renderOut, 'prompt2render'), {
+    recursive: true,
+    filter: (src) => !src.includes(`${path.sep}__pycache__${path.sep}`)
+      && !src.includes(`${path.sep}tests${path.sep}`)
+      && !src.includes(`${path.sep}docs${path.sep}`),
+  });
+  fs.cpSync(path.join(prompt2renderSrc, 'tools'), path.join(prompt2renderOut, 'tools'), {
+    recursive: true,
+    filter: (src) => !src.includes(`${path.sep}__pycache__${path.sep}`),
+  });
+  console.log('[prepare] Prompt2Render core bundled; models and venv provision on demand');
+}
+
 // Preamble seed: the repo's real Preambles/header.tex (+ CUL.png, README) and
 // Bibliography_base.bib, so slides built in any workspace use the exact same
 // preamble as the terminal repo. main.cjs installs it over the generic scaffold.
@@ -167,6 +193,27 @@ if (fs.existsSync(path.join(repoRoot, 'Preambles', 'header.tex'))) {
   if (fs.existsSync(bib)) fs.copyFileSync(bib, path.join(preambleOut, 'Bibliography_base.bib'));
   console.log('[prepare] preamble-seed → Preambles/header.tex + CUL.png + Bibliography_base.bib bundled');
 }
+
+// Materialize absolute symlinks before the guard: Next standalone tracing
+// emits links such as .next/node_modules/@prisma/client-<hash> ->
+// <build-machine>/.../standalone/node_modules/@prisma/client. Replace each
+// with a real copy of its target so the guard validates shipped content,
+// not build-machine paths (Turbopack builds tripped this in CI, beta.3).
+(function materialize(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isSymbolicLink()) {
+      const target = fs.readlinkSync(p);
+      if (path.isAbsolute(target) && fs.existsSync(target)) {
+        fs.rmSync(p, { recursive: true, force: true });
+        fs.cpSync(target, p, { recursive: true, dereference: true });
+        console.log(`[prepare] materialized symlink ${path.relative(resourcesDir, p)}`);
+      }
+    } else if (e.isDirectory()) {
+      materialize(p);
+    }
+  }
+})(resourcesDir);
 
 // Final guard: no absolute symlinks into the build machine may ship.
 const strays = [];
@@ -187,6 +234,7 @@ copy(path.join(webDir, 'public'), path.join(resourcesDir, 'web', 'public'));
 // daemon (+ ESM marker: the copied server/*.js are ES modules, and the
 // nearest package.json in the packaged layout must say so)
 copy(path.join(localUiDir, 'server'), path.join(resourcesDir, 'server'));
+copy(path.join(localUiDir, 'shared'), path.join(resourcesDir, 'shared'));
 fs.writeFileSync(path.join(resourcesDir, 'server', 'package.json'),
   JSON.stringify({ name: 'acadeng-daemon', private: true, type: 'module' }, null, 2));
 

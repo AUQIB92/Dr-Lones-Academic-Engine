@@ -69,6 +69,8 @@ jobs:
           pattern: acadeng-*
           path: dist
           merge-multiple: true
+      - name: Ensure dist directory
+        run: mkdir -p dist
       - name: Generate checksums
         working-directory: dist
         run: |
