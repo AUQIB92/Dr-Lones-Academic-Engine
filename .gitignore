@@ -41,6 +41,14 @@ Thumbs.db
 _cv.txt
 .studio/license.json
 .studio/installation-id
+# Local workspace runtime state + provisioned toolchains (never commit):
+# the managed Python venv alone is ~14k files and must never be swept in
+# by a blanket `git add -A`.
+.studio/toolchain/
+.studio/trash/
+.studio/voice-settings.json
+.studio/voice-provision.log
+.studio/license-*.bak
 
 # Assignment solution keys — never commit or publish. Keeps the public
 # GitHub Pages site (docs/) and the source tree (Assignments/) free of
