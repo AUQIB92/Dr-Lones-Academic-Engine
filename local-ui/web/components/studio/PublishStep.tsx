@@ -110,6 +110,16 @@ export function PublishStep({
         >
           Moodle quiz (.xml)
         </a>
+        <a
+          href={`/api/courses/${encodeURIComponent(courseCode)}/qti-quiz`}
+          download={`${courseCode}-qti-quiz.zip`}
+          className={btnGhost}
+          aria-disabled={!publish || publish.planned.length === 0}
+          style={!publish || publish.planned.length === 0 ? { pointerEvents: 'none', opacity: 0.45 } : undefined}
+          title="QTI quiz package (.zip) — import into Canvas (Import Course Content → QTI) or Moodle as a question bank"
+        >
+          QTI quiz (.zip)
+        </a>
       </div>
       <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/70 px-4 py-3.5 ring-1 ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
         <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20">

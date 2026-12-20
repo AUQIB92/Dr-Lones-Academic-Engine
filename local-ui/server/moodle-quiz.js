@@ -14,7 +14,7 @@ import { HttpError, resolveWithin } from './security.js';
  * never guessed.
  */
 
-function texToText(s) {
+export function texToText(s) {
   let t = String(s || '');
   t = t.replace(/\\rule\{[^{}]*\}\{[^{}]*\}/g, '_____');
   for (let i = 0; i < 4; i++) {
@@ -35,7 +35,7 @@ function texToText(s) {
   return t;
 }
 
-function splitItems(tex) {
+export function splitItems(tex) {
   const parts = [];
   const re = /\\item\[\s*\\textbf\{Q(\d+)\}\s*\]/g;
   let m;
@@ -48,7 +48,7 @@ function splitItems(tex) {
   return parts;
 }
 
-function parseQuestion(body) {
+export function parseQuestion(body) {
   const typeM = body.match(/\\textbf\{\[(MCQ|MSQ|NAT)[^\]]*\]\}/i);
   const type = typeM ? typeM[1].toUpperCase() : null;
   let stem = body.split(/\\begin\{enumerate\}/)[0];
@@ -65,7 +65,7 @@ function parseQuestion(body) {
   return { type: type || (options.length ? 'MCQ' : 'NAT'), stem: texToText(stem), options };
 }
 
-function parseAnswers(tex) {
+export function parseAnswers(tex) {
   const map = new Map();
   for (const item of splitItems(tex)) {
     const mcq = item.body.match(/\\textbf\{\(\s*([A-D](?:\s*,\s*[A-D])*)\s*\)\.\}/);
