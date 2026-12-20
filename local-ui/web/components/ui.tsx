@@ -100,7 +100,7 @@ export function Badge({ on, warn = false, children }: { on?: boolean; warn?: boo
         ? 'bg-emerald-50/90 text-emerald-700 ring-emerald-700/15 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20'
         : warn
           ? 'bg-amber-50/90 text-amber-700 ring-amber-700/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20'
-          : 'bg-white/60 text-slate-400 ring-stone-900/10 dark:bg-white/[0.04] dark:text-slate-500 dark:ring-white/10',
+          : 'bg-white/60 text-slate-600 dark:text-slate-400 ring-stone-900/10 dark:bg-white/[0.04] dark:text-slate-500 dark:ring-white/10',
     )}>{children}</span>
   );
 }
@@ -153,7 +153,7 @@ export function ScoreRing({ score, size = 132, stroke = 10 }: { score: number | 
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
           <div className="font-serif text-[2rem] font-semibold leading-none tracking-[-0.02em] text-slate-900 dark:text-white">{score ?? '—'}</div>
-          <div className="mt-1 text-[9.5px] font-semibold uppercase tracking-[0.13em] text-slate-400">out of 100</div>
+          <div className="mt-1 text-[9.5px] font-semibold uppercase tracking-[0.13em] text-slate-600 dark:text-slate-400">out of 100</div>
         </div>
       </div>
     </div>
@@ -161,7 +161,7 @@ export function ScoreRing({ score, size = 132, stroke = 10 }: { score: number | 
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-[14px] border border-dashed border-stone-900/15 bg-white/40 px-4 py-6 text-center text-sm text-slate-400 dark:border-white/10 dark:bg-white/[0.02] dark:text-slate-500">{children}</p>;
+  return <p className="rounded-[14px] border border-dashed border-stone-900/15 bg-white/40 px-4 py-6 text-center text-sm text-slate-600 dark:text-slate-400 dark:border-white/10 dark:bg-white/[0.02] dark:text-slate-500">{children}</p>;
 }
 
 export function Skeleton({ className = '' }: { className?: string }) {

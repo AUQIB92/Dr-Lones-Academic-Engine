@@ -148,7 +148,7 @@ export default function InstructorProfile({ onToast, onChanged }: {
                       className={cn(fieldCls, 'mt-1.5')}
                     />
                   </label>
-                  {f.hint && <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-400">{f.hint}</p>}
+                  {f.hint && <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-400">{f.hint}</p>}
                 </div>
               ))}
             </div>
@@ -171,7 +171,7 @@ export default function InstructorProfile({ onToast, onChanged }: {
               <button type="button" disabled={saving || !dirty} onClick={() => { setForm(saved); setErr(''); setMsg(''); }} className={btnGhost}>
                 Reset changes
               </button>
-              <span className="ml-auto inline-flex items-center gap-1.5 text-[11.5px] text-slate-400">
+              <span className="ml-auto inline-flex items-center gap-1.5 text-[11.5px] text-slate-600 dark:text-slate-400">
                 <Sparkles className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
                 Applied automatically to every new generation job
               </span>
@@ -181,7 +181,7 @@ export default function InstructorProfile({ onToast, onChanged }: {
 
         <div className="space-y-4">
           <Card className="overflow-hidden">
-            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.13em] text-slate-400">
+            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.13em] text-slate-600 dark:text-slate-400">
               <GraduationCap className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" /> Title-page preview
             </div>
             <div className="mt-4 text-center">

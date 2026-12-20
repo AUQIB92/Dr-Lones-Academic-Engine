@@ -67,7 +67,7 @@ export function TopBar({
                   ? `${modelConfig.model || 'default'}${modelConfig.variant ? ` · ${modelConfig.variant}` : ''}`
                   : 'model: auto'}
               </span>
-              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-slate-600 dark:text-slate-400" />
             </button>
           )}
 

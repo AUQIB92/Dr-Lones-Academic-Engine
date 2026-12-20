@@ -131,7 +131,7 @@ export function CvPanel({ onToast, onUpdated }: {
     />
   );
 
-  if (loading) return <Card><p className="text-sm text-slate-400">Checking CV profile…</p></Card>;
+  if (loading) return <Card><p className="text-sm text-slate-600 dark:text-slate-400">Checking CV profile…</p></Card>;
 
   return (
     <Card>
@@ -174,7 +174,7 @@ export function CvPanel({ onToast, onUpdated }: {
               <FileText className="h-3.5 w-3.5" /> Choose CV file
             </span>
           </button>
-          <p className="mt-3 text-[12px] leading-relaxed text-slate-400">
+          <p className="mt-3 text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
             The CV is parsed locally on this machine (no AI call) into <code className="font-mono text-[11px]">Courseware/profile.json</code>, a copy is saved under <code className="font-mono text-[11px]">docs/CV/</code> so your homepage links it, and <code className="font-mono text-[11px]">docs/index.html</code> is regenerated from it. A custom hand-written homepage is never overwritten; your existing portfolio repository is not touched.
           </p>
         </div>
@@ -189,7 +189,7 @@ export function CvPanel({ onToast, onUpdated }: {
                 <p className="mt-0.5 text-[13px] text-slate-600 dark:text-slate-300">
                   {profile.role}{profile.affiliation ? <> · <span className="font-medium">{profile.affiliation}</span></> : null}
                 </p>
-                {profile.email && <p className="mt-0.5 font-mono text-[11.5px] text-slate-400">{profile.email}</p>}
+                {profile.email && <p className="mt-0.5 font-mono text-[11.5px] text-slate-600 dark:text-slate-400">{profile.email}</p>}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <Tag tone="mut"><Briefcase className="mr-1 inline h-3 w-3" /> {profile.experience.length} roles</Tag>
@@ -200,7 +200,7 @@ export function CvPanel({ onToast, onUpdated }: {
             </div>
             {profile.tagline && <p className="mt-2 text-[12.5px] italic text-slate-500 dark:text-slate-400">&ldquo;{profile.tagline}&rdquo;</p>}
             {profile.cv?.filename && (
-              <p className="mt-2 text-[11.5px] text-slate-400">
+              <p className="mt-2 text-[11.5px] text-slate-600 dark:text-slate-400">
                 <FileText className="mr-1 inline h-3 w-3" /> <code className="font-mono">{profile.cv.filename}</code> → linked from your homepage as <code className="font-mono">{profile.cv.url}</code>
               </p>
             )}
@@ -227,7 +227,7 @@ export function CvPanel({ onToast, onUpdated }: {
               {busy === 'rebuild' ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <RefreshCcw className="h-4 w-4" />}
               Rebuild homepage
             </button>
-            <span className="text-[11.5px] text-slate-400">Edit name, position, domain &amp; email above · publish <code className="font-mono text-[11px]">docs/</code> in Settings → GitHub Pages.</span>
+            <span className="text-[11.5px] text-slate-600 dark:text-slate-400">Edit name, position, domain &amp; email above · publish <code className="font-mono text-[11px]">docs/</code> in Settings → GitHub Pages.</span>
           </div>
         </div>
       )}

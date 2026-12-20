@@ -138,7 +138,7 @@ export function GitHubPanel({ courseCode, onToast }: {
       </Card>
 
       {loading ? (
-        <Card><p className="text-sm text-slate-400">Checking GitHub connection…</p></Card>
+        <Card><p className="text-sm text-slate-600 dark:text-slate-400">Checking GitHub connection…</p></Card>
       ) : !status?.connected ? (
         <Card>
           {cli?.available && (
@@ -196,7 +196,7 @@ export function GitHubPanel({ courseCode, onToast }: {
                     <li key={key} className={cn('flex items-center gap-2 rounded-xl px-3 py-2 text-[12px] font-semibold ring-1 ring-inset',
                       done ? 'bg-emerald-50 text-emerald-800 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-300'
                         : active ? 'bg-slate-900 text-white ring-slate-900 dark:bg-white dark:text-slate-900'
-                          : 'bg-white/60 text-slate-400 ring-stone-900/[0.075] dark:bg-white/[0.03] dark:ring-white/10')}>
+                          : 'bg-white/60 text-slate-600 dark:text-slate-400 ring-stone-900/[0.075] dark:bg-white/[0.03] dark:ring-white/10')}>
                       {active ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : done ? <CircleCheck className="h-3.5 w-3.5" /> : <span className="h-3.5 w-3.5 rounded-full border border-current opacity-50" />}
                       {label}
                     </li>
@@ -204,7 +204,7 @@ export function GitHubPanel({ courseCode, onToast }: {
                 })}
               </ol>
             )}
-            <div className="mt-3 max-w-2xl space-y-1.5 text-[12px] leading-relaxed text-slate-400">
+            <div className="mt-3 max-w-2xl space-y-1.5 text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
               <p><strong className="font-semibold text-slate-500 dark:text-slate-300">Courseware go-live (best practice):</strong> <strong>1)</strong> the public Courseware repository is created first (main branch, README + .gitignore seeded), <strong>2)</strong> the instructor homepage (from your uploaded CV) and the unit-wise course hubs are generated into <code className="font-mono text-[11px]">docs/</code> from your course data (syllabus, schedule, slides, notes, assignments, labs, practice — never answer keys), <strong>3)</strong> <code className="font-mono text-[11px]">docs/</code> is committed &amp; pushed to <code className="font-mono text-[11px]">main</code>, and <strong>4)</strong> GitHub Pages is enabled with source <strong className="font-medium text-slate-500 dark:text-slate-300">main → /docs</strong> (with <code className="font-mono text-[11px]">.nojekyll</code>) so your courseware goes live.</p>
               <p>The repo is only overlaid under <code className="font-mono text-[11px]">docs/</code> — other repo files are untouched, and a custom <code className="font-mono text-[11px]">docs/index.html</code> already in an existing repo is preserved. A pasted PAT needs the <code className="font-mono text-[11px] text-slate-500 dark:text-slate-300">repo</code> scope; credentials stay on this machine (mode 0600) and are never shown in the UI.</p>
             </div>
@@ -245,7 +245,7 @@ export function GitHubPanel({ courseCode, onToast }: {
 
             {status.pagesUrl && (
               <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-white/70 px-3.5 py-2.5 ring-1 ring-inset ring-stone-900/[0.075] dark:bg-white/[0.03] dark:ring-white/10">
-                <span className="text-[10.5px] font-semibold uppercase tracking-[0.11em] text-slate-400">Site URL</span>
+                <span className="text-[10.5px] font-semibold uppercase tracking-[0.11em] text-slate-600 dark:text-slate-400">Site URL</span>
                 <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-slate-700 dark:text-slate-200">{status.pagesUrl}</code>
                 <button type="button" onClick={() => openExternal(status.pagesUrl as string)} className="text-[12px] font-semibold text-amber-700 hover:underline dark:text-amber-400">Open ↗</button>
               </div>
@@ -262,7 +262,7 @@ export function GitHubPanel({ courseCode, onToast }: {
                 <CloudUpload className="h-4 w-4" /> Publish docs/ as-is
               </button>
             </div>
-            <p className="mt-2.5 max-w-2xl text-[12px] leading-relaxed text-slate-400">
+            <p className="mt-2.5 max-w-2xl text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
               <strong className="font-semibold text-slate-500 dark:text-slate-300">Build hub</strong> copies student-safe PDFs into <code className="font-mono text-[11px]">docs/</code> and generates <code className="font-mono text-[11px]">docs/courses/{courseCode ? courseCode.toLowerCase() : '&lt;code&gt;'}/index.html</code> plus a landing page from your syllabus, lecture schedule and materials — then commits <code className="font-mono text-[11px]">docs/</code> to <code className="font-mono text-[11px]">{status.branch || 'main'}</code> and GitHub Pages serves it from <code className="font-mono text-[11px]">{status.pagesPath || '/docs'}</code>.
             </p>
           </Card>
@@ -292,7 +292,7 @@ export function GitHubPanel({ courseCode, onToast }: {
                 {result.pagesConfigured ? <Tag tone="ok">Pages enabled</Tag> : <Tag tone="warn">Pages manual step</Tag>}
               </div>
               {result.skipped && result.skipped.length > 0 && (
-                <p className="mt-2 text-[12px] text-slate-400">Preserved from remote: {result.skipped.join(', ')}</p>
+                <p className="mt-2 text-[12px] text-slate-600 dark:text-slate-400">Preserved from remote: {result.skipped.join(', ')}</p>
               )}
               {result.pagesUrl && (
                 <div className="mt-3">

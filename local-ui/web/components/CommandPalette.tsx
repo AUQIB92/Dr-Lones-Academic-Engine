@@ -75,7 +75,7 @@ export function CommandPalette({
         </div>
         <ul className="max-h-[46vh] overflow-y-auto p-2" role="listbox">
           {filtered.length === 0 && (
-            <li className="px-3 py-8 text-center text-sm text-slate-400">No command matches &ldquo;{query}&rdquo;.</li>
+            <li className="px-3 py-8 text-center text-sm text-slate-600 dark:text-slate-400">No command matches &ldquo;{query}&rdquo;.</li>
           )}
           {filtered.map((c, i) => (
             <li key={c.id}>
@@ -96,13 +96,13 @@ export function CommandPalette({
                   {c.icon}
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium">{c.label}</span>
-                {c.hint && <span className={cn('shrink-0 text-[11px]', i === active ? 'opacity-70' : 'text-slate-400')}>{c.hint}</span>}
+                {c.hint && <span className={cn('shrink-0 text-[11px]', i === active ? 'opacity-70' : 'text-slate-600 dark:text-slate-400')}>{c.hint}</span>}
                 {i === active && <CornerDownLeft className="h-3.5 w-3.5 shrink-0 opacity-60" />}
               </button>
             </li>
           ))}
         </ul>
-        <div className="flex items-center gap-3 border-t border-stone-900/[0.07] px-4 py-2.5 text-[11px] text-slate-400 dark:border-white/[0.07]">
+        <div className="flex items-center gap-3 border-t border-stone-900/[0.07] px-4 py-2.5 text-[11px] text-slate-600 dark:text-slate-400 dark:border-white/[0.07]">
           <span>↑↓ navigate</span><span>↵ run</span><span>esc close</span>
           <span className="ml-auto font-mono">AcadEng</span>
         </div>

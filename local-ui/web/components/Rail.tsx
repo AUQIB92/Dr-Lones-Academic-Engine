@@ -10,7 +10,7 @@ function RailSection({ title, sub, children }: { title: string; sub?: string; ch
       <h3 className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.13em] text-slate-400/95">
         <span className="h-1 w-1 rounded-full bg-amber-600/75" aria-hidden /> {title}
       </h3>
-      {sub && <p className="mt-1 text-[11.5px] leading-[1.55] text-slate-400">{sub}</p>}
+      {sub && <p className="mt-1 text-[11.5px] leading-[1.55] text-slate-600 dark:text-slate-400">{sub}</p>}
       <div className="mt-2.5">{children}</div>
     </section>
   );
@@ -51,12 +51,12 @@ export function Rail({
       <RailSection title="Course">
         <div className="rounded-[15px] bg-white/72 p-3 ring-1 ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.03),inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/[0.085] dark:shadow-none">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Active course</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">Active course</span>
             {!courseCode
               ? <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-amber-700 dark:text-amber-400"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" />new draft</span>
               : detail?.hasSyllabus
                 ? <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />syllabus loaded</span>
-                : <span className="text-[10.5px] text-slate-400">no syllabus</span>}
+                : <span className="text-[10.5px] text-slate-600 dark:text-slate-400">no syllabus</span>}
           </div>
           <select value={courseCode} onChange={(e) => onCourse(e.target.value)} className={cn(fieldCls, 'mt-2 font-semibold')} aria-label="Active course">
             {courses.length === 0 && <option value="">No courses found</option>}
@@ -65,12 +65,12 @@ export function Rail({
           </select>
           <div className="mt-2 flex items-center justify-between gap-2">
             {!courseCode
-              ? <span className="text-[11.5px] text-slate-400">Fresh folder &amp; pipeline</span>
+              ? <span className="text-[11.5px] text-slate-600 dark:text-slate-400">Fresh folder &amp; pipeline</span>
               : qualityOverall === null
-              ? <span className="text-[11.5px] text-slate-400">Quality not scored yet</span>
+              ? <span className="text-[11.5px] text-slate-600 dark:text-slate-400">Quality not scored yet</span>
               : (
                 <span className="inline-flex items-center gap-1.5 text-[12.5px]">
-                  <Gauge className="h-3.5 w-3.5 text-slate-400" />
+                  <Gauge className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
                   <strong className={qualityOverall >= 80 ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}>{qualityOverall}/100</strong>
                   <Tag tone={qualityOverall >= 80 ? 'ok' : 'warn'}>{qualityOverall >= 80 ? '≥80 PASS' : 'below gate'}</Tag>
                 </span>
@@ -78,7 +78,7 @@ export function Rail({
             <div className="flex shrink-0 items-center gap-1">
               <button type="button" onClick={() => onDeleteCourse(courseCode)} disabled={!courseCode}
                 aria-label="Delete active course" title={courseCode ? `Delete active course ${courseCode}` : 'No active course to delete'}
-                className="grid h-8 w-8 place-items-center rounded-[10px] text-slate-400 ring-1 ring-inset ring-stone-900/10 transition hover:bg-red-50 hover:text-red-600 hover:ring-red-600/20 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:hover:ring-stone-900/10 dark:ring-white/10 dark:hover:bg-red-950/40 dark:hover:text-red-300">
+                className="grid h-8 w-8 place-items-center rounded-[10px] text-slate-600 dark:text-slate-400 ring-1 ring-inset ring-stone-900/10 transition hover:bg-red-50 hover:text-red-600 hover:ring-red-600/20 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:hover:ring-stone-900/10 dark:ring-white/10 dark:hover:bg-red-950/40 dark:hover:text-red-300">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
               <button type="button" onClick={onCloneCourse} disabled={!courseCode}
@@ -132,7 +132,7 @@ export function Rail({
             <FolderUp className="h-4 w-4" />
           </span>
           <span className="block font-semibold text-slate-600 dark:text-slate-300">Drop textbook PDFs here</span>
-          <span className="mt-0.5 block text-[11.5px] text-slate-400">
+          <span className="mt-0.5 block text-[11.5px] text-slate-600 dark:text-slate-400">
             or{' '}
             <button type="button" onClick={() => inputRef.current?.click()} className="font-semibold text-amber-700 underline-offset-2 hover:underline dark:text-amber-400">choose files</button>
           </span>
@@ -147,11 +147,11 @@ export function Rail({
           <ul className="mt-2 max-h-32 space-y-1 overflow-auto pr-0.5">
             {allSources.map((s) => (
               <li key={s} title={s} className="flex items-center gap-1.5 truncate rounded-lg bg-white/60 px-2 py-1 font-mono text-[10.5px] text-slate-500 ring-1 ring-stone-900/[0.07] dark:bg-white/[0.04] dark:text-slate-400 dark:ring-white/10">
-                <FileText className="h-3 w-3 shrink-0 text-slate-400" /> <span className="truncate">{s}</span>
+                <FileText className="h-3 w-3 shrink-0 text-slate-600 dark:text-slate-400" /> <span className="truncate">{s}</span>
               </li>
             ))}
           </ul>
-        ) : <p className="mt-2 text-[12px] text-slate-400">Nothing yet — drop a textbook above.</p>}
+        ) : <p className="mt-2 text-[12px] text-slate-600 dark:text-slate-400">Nothing yet — drop a textbook above.</p>}
 
         {books.length > 0 && (
           <div className="mt-3 rounded-2xl bg-gradient-to-b from-amber-50/80 to-white/70 p-2.5 ring-1 ring-amber-600/15 dark:from-amber-500/[0.07] dark:to-transparent dark:ring-amber-400/15">
@@ -161,7 +161,7 @@ export function Rail({
             <button type="button" onClick={() => onIndex(book || books[0])} className={cn(btnPrimary, 'mt-2 w-full')}>
               <BookOpenCheck className="h-4 w-4" /> Index textbook
             </button>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">Builds a chapter → page map so lectures cite exact pages.</p>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">Builds a chapter → page map so lectures cite exact pages.</p>
           </div>
         )}
       </RailSection>

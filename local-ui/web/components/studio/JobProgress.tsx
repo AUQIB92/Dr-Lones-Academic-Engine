@@ -135,7 +135,7 @@ export function JobProgress({ job, title, className }: { job: JobRunner; title?:
           <p className="mt-0.5 truncate text-[12.5px] text-slate-500 dark:text-slate-400">
             {s.running ? (s.stage ? `${s.stage}…` : 'Starting…') : done ? 'Done — everything is up to date.' : (s.error || 'Something went wrong')}
             {s.usage && s.usage.totalTokens > 0 && (
-              <span className="ml-2 whitespace-nowrap text-slate-400" title={`${formatTokens(s.usage.inputTokens)} in · ${formatTokens(s.usage.outputTokens)} out · ${formatTokens(s.usage.cacheReadTokens)} cache read`}>
+              <span className="ml-2 whitespace-nowrap text-slate-600 dark:text-slate-400" title={`${formatTokens(s.usage.inputTokens)} in · ${formatTokens(s.usage.outputTokens)} out · ${formatTokens(s.usage.cacheReadTokens)} cache read`}>
                 · {formatTokens(s.usage.totalTokens)} tokens · {formatUsd(s.usage.costUsd)}
               </span>
             )}

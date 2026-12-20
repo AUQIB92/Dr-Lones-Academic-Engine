@@ -197,7 +197,7 @@ export function SyllabusStep({
                 <CircleCheck className="h-4 w-4" /> Syllabus on file
               </p>
               <h3 className="mt-1 font-serif text-lg font-semibold text-slate-900 dark:text-white">{detail.syllabus?.title || detail.title}</h3>
-              <p className="mt-0.5 font-mono text-[11.5px] text-slate-400">syllabi/{detail.code}.md</p>
+              <p className="mt-0.5 font-mono text-[11.5px] text-slate-600 dark:text-slate-400">syllabi/{detail.code}.md</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => { setShowUpload((v) => !v); requestAnimationFrame(() => uploadRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })); }} className={btnGhost}>
@@ -210,15 +210,15 @@ export function SyllabusStep({
           </div>
           {syllabusSections.length > 0 && (
             <div className="mt-4">
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.11em] text-slate-400">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.11em] text-slate-600 dark:text-slate-400">
                 Parsed from your syllabus — {syllabusSections.length} sections · {detail.syllabus?.rows.length ?? 0} schedule rows
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {syllabusSections.slice(0, 8).map((s, i) => (
                   <div key={i} className="rounded-2xl bg-white/70 px-3.5 py-2.5 ring-1 ring-inset ring-stone-900/[0.075] transition-all duration-150 hover:bg-white dark:bg-white/[0.03] dark:ring-white/10">
                     <p className="flex items-center gap-2 text-[13px] font-semibold text-slate-800 dark:text-slate-100">
-                      <BookOpen className="h-3.5 w-3.5 text-slate-400" /> {s.heading}
-                      <span className="ml-auto text-[11px] font-normal text-slate-400">{s.rows.length} row{s.rows.length === 1 ? '' : 's'}</span>
+                      <BookOpen className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" /> {s.heading}
+                      <span className="ml-auto text-[11px] font-normal text-slate-600 dark:text-slate-400">{s.rows.length} row{s.rows.length === 1 ? '' : 's'}</span>
                     </p>
                     <ul className="mt-1.5 space-y-0.5">
                       {s.rows.slice(0, 2).map((r, j) => (
@@ -226,7 +226,7 @@ export function SyllabusStep({
                           <span className="mr-1.5 font-mono text-[11px] text-amber-700 dark:text-amber-400">{r.label}</span>{r.topic}
                         </li>
                       ))}
-                      {s.rows.length > 2 && <li className="text-[11px] text-slate-400">…and {s.rows.length - 2} more</li>}
+                      {s.rows.length > 2 && <li className="text-[11px] text-slate-600 dark:text-slate-400">…and {s.rows.length - 2} more</li>}
                     </ul>
                   </div>
                 ))}
@@ -270,7 +270,7 @@ export function SyllabusStep({
                 <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                   {sourceName || 'Drop your syllabus here — PDF, DOCX, MD or TXT'}
                 </span>
-                <span className="text-xs text-slate-400">or click to browse · max 25 MB · parsed on this machine</span>
+                <span className="text-xs text-slate-600 dark:text-slate-400">or click to browse · max 25 MB · parsed on this machine</span>
                 <input type="file" hidden accept=".pdf,.md,.markdown,.txt,.docx" disabled={!!busy} onChange={(e) => { void parseFile(e.target.files?.[0] || null); e.target.value = ''; }} />
               </label>
             ) : (
@@ -297,7 +297,7 @@ export function SyllabusStep({
                   Parsed {preview.unitsCount} unit{preview.unitsCount === 1 ? '' : 's'} · {preview.lecturesCount} topic{preview.lecturesCount === 1 ? '' : 's'}
                 </span>
                 <Tag tone="accent">from {sourceName}</Tag>
-                <button type="button" disabled={!!busy} onClick={() => { setPreview(null); setPayload(null); setSourceName(''); }} className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-slate-400 transition hover:text-red-600">
+                <button type="button" disabled={!!busy} onClick={() => { setPreview(null); setPayload(null); setSourceName(''); }} className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-400 transition hover:text-red-600">
                   <Trash2 className="h-3.5 w-3.5" /> Discard
                 </button>
               </div>
@@ -306,7 +306,7 @@ export function SyllabusStep({
                   <div key={ui} className="rounded-xl bg-white/85 p-3 ring-1 ring-inset ring-stone-900/[0.075] dark:bg-white/[0.04] dark:ring-white/10">
                     <p className="flex items-center gap-2 text-[13px] font-semibold text-slate-800 dark:text-slate-100">
                       <span className="truncate">{u.title}</span>
-                      <span className="ml-auto shrink-0 text-[11px] font-normal text-slate-400">{u.topics.length} topics</span>
+                      <span className="ml-auto shrink-0 text-[11px] font-normal text-slate-600 dark:text-slate-400">{u.topics.length} topics</span>
                     </p>
                     <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12px] text-slate-500 dark:text-slate-400">
                       {u.topics.slice(0, 5).map((t, ti) => <li key={ti}>{t}</li>)}
@@ -357,7 +357,7 @@ export function SyllabusStep({
       )}
 
       {!hasSyllabus && !detail && (
-        <p className="px-1 text-[12.5px] leading-relaxed text-slate-400">
+        <p className="px-1 text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-400">
           <FileText className="mr-1.5 inline h-3.5 w-3.5" />
           Your syllabus becomes <code className="font-mono text-[11.5px]">syllabi/&lt;CODE&gt;.md</code>; the studio creates a new <code className="font-mono text-[11.5px]">Courses/&lt;CODE&gt;/</code> folder and scaffolds <code className="font-mono text-[11.5px]">Slides/</code>, <code className="font-mono text-[11.5px]">Notes/</code>, <code className="font-mono text-[11.5px]">Assignments/</code> and the source folders automatically.
         </p>

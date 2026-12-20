@@ -8,9 +8,9 @@ import { cn } from '@/components/ui';
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-2xl bg-gradient-to-b from-white/80 to-stone-50/70 px-4 py-3 ring-1 ring-inset ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:from-white/[0.05] dark:to-transparent dark:ring-white/10">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.11em] text-slate-400">{label}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.11em] text-slate-600 dark:text-slate-400">{label}</p>
       <p className="mt-1 font-serif text-[1.75rem] font-semibold leading-none tracking-tight text-slate-900 dark:text-white">{value}</p>
-      {sub && <p className="mt-0.5 truncate text-[12px] text-slate-400">{sub}</p>}
+      {sub && <p className="mt-0.5 truncate text-[12px] text-slate-600 dark:text-slate-400">{sub}</p>}
     </div>
   );
 }
@@ -39,7 +39,7 @@ export function UsageDialog({ open, usage, onClose }: { open: boolean; usage: Us
             <h2 className="mt-0.5 font-serif text-lg font-semibold text-slate-900 dark:text-white">Token &amp; cost tracker</h2>
             <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">Every AI run is recorded from the runner&rsquo;s own usage output — stored locally in <code className="font-mono text-[11.5px]">.studio/usage.json</code>.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-stone-100 dark:hover:bg-slate-800">
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-600 dark:text-slate-400 transition hover:bg-stone-100 dark:hover:bg-slate-800">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -55,7 +55,7 @@ export function UsageDialog({ open, usage, onClose }: { open: boolean; usage: Us
                 <Stat label="Estimated cost" value={formatUsd(total.costUsd)} sub={`${total.jobs} tracked run${total.jobs === 1 ? '' : 's'}`} />
                 <Stat label="Total tokens" value={formatTokens(total.totalTokens)} sub={`${formatExact(total.totalTokens)} tokens`} />
                 <div className="rounded-2xl bg-gradient-to-b from-white/80 to-stone-50/70 px-4 py-3 ring-1 ring-inset ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:from-white/[0.05] dark:to-transparent dark:ring-white/10">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.11em] text-slate-400">Token breakdown</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.11em] text-slate-600 dark:text-slate-400">Token breakdown</p>
                   <ul className="mt-1.5 space-y-0.5 text-[12.5px] text-slate-600 dark:text-slate-300">
                     <li className="flex justify-between gap-2"><span>Input</span><span className="font-mono">{formatTokens(total.inputTokens)}</span></li>
                     <li className="flex justify-between gap-2"><span>Output</span><span className="font-mono">{formatTokens(total.outputTokens)}</span></li>
@@ -67,7 +67,7 @@ export function UsageDialog({ open, usage, onClose }: { open: boolean; usage: Us
 
               {courses.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.11em] text-slate-400">By course</h3>
+                  <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.11em] text-slate-600 dark:text-slate-400">By course</h3>
                   <div className="overflow-hidden rounded-2xl ring-1 ring-stone-900/10 dark:ring-slate-700">
                     <ul className="divide-y divide-stone-100 dark:divide-slate-800">
                       {courses.map(([code, v]) => (
@@ -84,20 +84,20 @@ export function UsageDialog({ open, usage, onClose }: { open: boolean; usage: Us
               )}
 
               <div>
-                <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.11em] text-slate-400">Recent runs</h3>
+                <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.11em] text-slate-600 dark:text-slate-400">Recent runs</h3>
                 <div className="max-h-64 overflow-y-auto rounded-2xl ring-1 ring-stone-900/10 dark:ring-slate-700">
                   <table className="w-full text-left text-[12.5px]">
-                    <thead className="sticky top-0 bg-stone-50 text-[10.5px] uppercase tracking-wide text-slate-400 dark:bg-slate-800">
+                    <thead className="sticky top-0 bg-stone-50 text-[10.5px] uppercase tracking-wide text-slate-600 dark:text-slate-400 dark:bg-slate-800">
                       <tr><th className="px-3.5 py-2 font-semibold">When</th><th className="px-3.5 py-2 font-semibold">Course</th><th className="px-3.5 py-2 font-semibold">Run</th><th className="px-3.5 py-2 text-right font-semibold">Tokens</th><th className="px-3.5 py-2 text-right font-semibold">Cost</th></tr>
                     </thead>
                     <tbody>
                       {entries.slice(0, 40).map((e) => (
                         <tr key={`${e.id}-${e.at}`} className="border-t border-stone-100 dark:border-slate-800">
-                          <td className="whitespace-nowrap px-3.5 py-2 text-slate-400">{new Date(e.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+                          <td className="whitespace-nowrap px-3.5 py-2 text-slate-600 dark:text-slate-400">{new Date(e.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
                           <td className="whitespace-nowrap px-3.5 py-2 font-mono text-[11.5px] font-bold text-amber-700 dark:text-amber-400">{e.courseCode}</td>
                           <td className="max-w-[190px] truncate px-3.5 py-2 text-slate-600 dark:text-slate-300" title={e.label || e.workflow}>
                             <span className={cn('mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle', e.status === 'done' ? 'bg-emerald-500' : e.status === 'cancelled' ? 'bg-stone-400' : 'bg-red-500')} />
-                            {e.label || e.workflow} <span className="text-[11px] text-slate-400">· {e.runner}{e.model ? ` · ${e.model}` : ''}{e.variant ? `#${e.variant}` : ''}</span>
+                            {e.label || e.workflow} <span className="text-[11px] text-slate-600 dark:text-slate-400">· {e.runner}{e.model ? ` · ${e.model}` : ''}{e.variant ? `#${e.variant}` : ''}</span>
                           </td>
                           <td className="whitespace-nowrap px-3.5 py-2 text-right font-mono text-[11.5px] text-slate-500 dark:text-slate-400">{formatTokens(e.tokens?.totalTokens)}</td>
                           <td className="whitespace-nowrap px-3.5 py-2 text-right font-mono text-[11.5px] font-semibold text-slate-800 dark:text-slate-100">{formatUsd(e.costUsd)}</td>
@@ -111,7 +111,7 @@ export function UsageDialog({ open, usage, onClose }: { open: boolean; usage: Us
           )}
         </div>
 
-        <div className="flex items-start gap-2 border-t border-stone-100 px-6 py-3 text-[11.5px] leading-relaxed text-slate-400 dark:border-slate-800">
+        <div className="flex items-start gap-2 border-t border-stone-100 px-6 py-3 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-400 dark:border-slate-800">
           <CircleDollarSign className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>Costs are the runners&rsquo; own reported estimates (Claude Code <code className="font-mono">total_cost_usd</code>, OpenCode per-step cost). Subscription-based CLIs may report $0 marginal cost while tokens are still tracked.</span>
         </div>

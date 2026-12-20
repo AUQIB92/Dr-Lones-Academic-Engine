@@ -184,7 +184,7 @@ export function StructureStep({
         sub="Turn the syllabus into a teachable sequence: tell the AI how many lectures each unit gets. It drafts titles, subtopics, textbook readings and deliverables — preserving every official topic."
       />
 
-      {!scheduleReady && <Card><p className="text-sm text-slate-400">Loading your structure…</p></Card>}
+      {!scheduleReady && <Card><p className="text-sm text-slate-600 dark:text-slate-400">Loading your structure…</p></Card>}
 
       {/* Redraft / builder */}
       {scheduleReady && (editing || !hasSchedule) && (
@@ -220,7 +220,7 @@ export function StructureStep({
                       aria-label={`Unit ${i + 1} name`}
                       className="min-w-44 flex-1 rounded-xl bg-white/80 px-3 py-1.5 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-stone-900/[0.075] outline-none transition focus:ring-2 focus:ring-amber-500/70 dark:bg-white/[0.04] dark:text-white dark:ring-white/10"
                     />
-                    <span className="text-xs text-slate-400">{u.topics} topic{u.topics === 1 ? '' : 's'} · ~{u.weeks} wk</span>
+                    <span className="text-xs text-slate-600 dark:text-slate-400">{u.topics} topic{u.topics === 1 ? '' : 's'} · ~{u.weeks} wk</span>
                     <span className="ml-auto inline-flex items-center gap-1">
                       <button type="button" aria-label={`Fewer lectures for ${u.unit}`} onClick={() => setLectureCount(i, u.lectures - 1)} disabled={u.lectures <= 1}
                         className="grid h-8 w-8 place-items-center rounded-lg text-slate-600 ring-1 ring-inset ring-stone-900/10 transition hover:bg-white disabled:opacity-40 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800">
@@ -229,7 +229,7 @@ export function StructureStep({
                       <input type="number" min={1} max={60} value={u.lectures} onChange={(e) => setLectureCount(i, Number(e.target.value))}
                         aria-label={`Lectures in ${u.unit}`}
                         className="w-14 rounded-lg bg-white/80 px-2 py-1 text-center text-sm font-bold tabular-nums text-slate-900 ring-1 ring-inset ring-stone-900/[0.075] outline-none transition focus:ring-2 focus:ring-amber-500/70 dark:bg-white/[0.04] dark:text-white dark:ring-white/10" />
-                      <span className="text-xs text-slate-400">lectures</span>
+                      <span className="text-xs text-slate-600 dark:text-slate-400">lectures</span>
                       <button type="button" aria-label={`More lectures for ${u.unit}`} onClick={() => setLectureCount(i, u.lectures + 1)}
                         className="grid h-8 w-8 place-items-center rounded-lg text-slate-600 ring-1 ring-inset ring-stone-900/10 transition hover:bg-white dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800">
                         <Plus className="h-4 w-4" />
@@ -276,7 +276,7 @@ export function StructureStep({
                   <strong className="text-slate-900 dark:text-white">{total} lectures</strong> · ≈{totalWeeks} weeks at {perWeek}/week
                 </span>
               </div>
-              <p className="mt-2 text-[12px] text-slate-400">
+              <p className="mt-2 text-[12px] text-slate-600 dark:text-slate-400">
                 Runs the <code className="font-mono text-[11.5px]">/lecture-schedule</code> skill internally: reads <code className="font-mono text-[11.5px]">syllabi/{detail.code}.md</code>, keeps every official topic, sequences prerequisite-first and cites indexed textbook pages.
               </p>
             </>
@@ -295,7 +295,7 @@ export function StructureStep({
               </p>
               <h3 className="mt-1 font-serif text-lg font-semibold text-slate-900 dark:text-white">Lecture schedule</h3>
               <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
-                {schedule.total} lectures · {schedule.units.length} units · <span className="font-mono text-[11.5px] text-slate-400">{schedule.path}</span>
+                {schedule.total} lectures · {schedule.units.length} units · <span className="font-mono text-[11.5px] text-slate-600 dark:text-slate-400">{schedule.path}</span>
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -319,7 +319,7 @@ export function StructureStep({
                   <div className="mb-2 flex flex-wrap items-baseline gap-2">
                     <h3 className="font-serif text-[1.05rem] font-semibold text-slate-900 dark:text-white">{u.unit}</h3>
                     <Tag tone="accent">{u.lectures.length} lectures</Tag>
-                    <span className="text-xs text-slate-400">{builtCount} built</span>
+                    <span className="text-xs text-slate-600 dark:text-slate-400">{builtCount} built</span>
                   </div>
                   <ol className="relative ml-4 space-y-1.5 border-l-2 border-stone-900/10 pl-5 dark:border-slate-700">
                     {u.lectures.map((l) => (

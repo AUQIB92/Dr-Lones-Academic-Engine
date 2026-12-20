@@ -149,7 +149,7 @@ export function ResearchView({ courseCode, runnerId, onToast }: {
           <div className="min-w-[220px] flex-1">
             <label htmlFor="research-search" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Find a skill</label>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 dark:text-slate-400" />
               <input id="research-search" value={query} onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search all skills — e.g. literature, grant, grade…"
                 className={cn(fieldCls, 'pl-9')} />
@@ -185,7 +185,7 @@ export function ResearchView({ courseCode, runnerId, onToast }: {
           <div className="mt-4">
             <div className="mb-2 flex items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Output</span>
-              {running && <LoaderCircle className="h-3.5 w-3.5 animate-spin text-slate-400" aria-label="Running" />}
+              {running && <LoaderCircle className="h-3.5 w-3.5 animate-spin text-slate-600 dark:text-slate-400" aria-label="Running" />}
               <button type="button" onClick={() => setLines([])} className="ml-auto text-[12px] font-semibold text-slate-500 underline-offset-2 hover:underline dark:text-slate-400">Clear</button>
             </div>
             <div ref={logRef} aria-live="polite" className="max-h-80 space-y-1 overflow-y-auto rounded-2xl bg-slate-950/[0.97] p-4 font-mono text-[12px] leading-relaxed text-slate-200">
@@ -194,7 +194,7 @@ export function ResearchView({ courseCode, runnerId, onToast }: {
                   l.kind === 'cmd' && 'font-semibold text-amber-200',
                   l.kind === 'err' && 'text-red-300',
                   l.kind === 'ok' && 'font-semibold text-emerald-300',
-                  l.kind === 'info' && 'text-slate-400',
+                  l.kind === 'info' && 'text-slate-600 dark:text-slate-400',
                 )}>{l.text}</p>
               ))}
             </div>
@@ -223,7 +223,7 @@ export function ResearchView({ courseCode, runnerId, onToast }: {
                       /{s.name} <span className="ml-1 font-normal text-slate-500 dark:text-slate-400">{QUICK_LABELS[s.name] || ''}</span>
                     </span>
                     <span className="mt-0.5 block text-[12px] leading-snug text-slate-500 dark:text-slate-400">{s.description}</span>
-                    {s.argumentHint && <span className="mt-0.5 block font-mono text-[11px] text-slate-400 dark:text-slate-500">{s.argumentHint}</span>}
+                    {s.argumentHint && <span className="mt-0.5 block font-mono text-[11px] text-slate-600 dark:text-slate-400 dark:text-slate-500">{s.argumentHint}</span>}
                   </span>
                   {selected?.name === s.name && <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label="Selected" />}
                 </button>

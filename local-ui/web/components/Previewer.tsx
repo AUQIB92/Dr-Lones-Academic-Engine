@@ -96,7 +96,7 @@ export function Previewer({
         <IconTile tone="ink" className="h-9 w-9 rounded-[10px]"><PanelRight className="h-4 w-4" /></IconTile>
         <div className="min-w-0">
           <h2 className="font-serif text-[1.04rem] font-semibold leading-tight tracking-[-0.015em] text-slate-900 dark:text-white">Artifact preview</h2>
-          <p className="truncate text-[11.5px] text-slate-400">PDFs, video &amp; source — keys badged private</p>
+          <p className="truncate text-[11.5px] text-slate-600 dark:text-slate-400">PDFs, video &amp; source — keys badged private</p>
         </div>
       </div>
 
@@ -123,7 +123,7 @@ export function Previewer({
         })}
       </div>
       {buttons.length === 0 && (
-        <div className="mb-3 rounded-[14px] border border-dashed border-stone-900/15 bg-white/40 px-3 py-6 text-center text-[12.5px] leading-relaxed text-slate-400 dark:border-white/10 dark:bg-white/[0.02]">
+        <div className="mb-3 rounded-[14px] border border-dashed border-stone-900/15 bg-white/40 px-3 py-6 text-center text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-400 dark:border-white/10 dark:bg-white/[0.02]">
           {selectedId && !lecture ? 'Not built yet — the preview appears here once the materials are generated.' : 'No artefacts for this lecture yet.'}
         </div>
       )}
@@ -144,15 +144,15 @@ export function Previewer({
         {current?.kind === 'source' && (
           <pre className="max-h-[460px] overflow-auto whitespace-pre-wrap break-words bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-slate-200">{busy || source || '—'}</pre>
         )}
-        {!current && <p className="p-5 text-[13px] leading-relaxed text-slate-400">Pick a lecture artifact. Slides and notes open as PDF, explainer videos play inline, sources open right here.</p>}
+        {!current && <p className="p-5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">Pick a lecture artifact. Slides and notes open as PDF, explainer videos play inline, sources open right here.</p>}
       </div>
       {current && (
-        <p className="mt-2 truncate rounded-[10px] bg-white/65 px-2.5 py-1.5 font-mono text-[10.5px] text-slate-400 ring-1 ring-stone-900/[0.07] dark:bg-white/[0.03] dark:ring-white/10" title={current.rel}>{current.rel}</p>
+        <p className="mt-2 truncate rounded-[10px] bg-white/65 px-2.5 py-1.5 font-mono text-[10.5px] text-slate-600 dark:text-slate-400 ring-1 ring-stone-900/[0.07] dark:bg-white/[0.03] dark:ring-white/10" title={current.rel}>{current.rel}</p>
       )}
 
       <details className="group mt-3 rounded-[14px] bg-white/60 ring-1 ring-inset ring-stone-900/[0.075] dark:bg-white/[0.03] dark:ring-white/10">
         <summary className="flex cursor-pointer items-center gap-2 px-3.5 py-2.5 text-[12.5px] font-semibold text-slate-600 dark:text-slate-300">
-          <FileCode2 className="h-4 w-4 text-slate-400" /> Inspector — source tools
+          <FileCode2 className="h-4 w-4 text-slate-600 dark:text-slate-400" /> Inspector — source tools
         </summary>
         <div className="flex flex-wrap gap-2 px-3.5 pb-3">
           <button type="button" disabled={!sourcePath || !!busy} onClick={compile} className={cn(btnGhost, 'px-3 py-1.5 text-xs')}>
@@ -161,7 +161,7 @@ export function Previewer({
           <button type="button" disabled={!sourcePath} onClick={rescore} className={cn(btnGhost, 'px-3 py-1.5 text-xs')}>
             <Gauge className="h-3.5 w-3.5" /> Run quality_score.py
           </button>
-          {busy && <span className="self-center text-xs text-slate-400">{busy}</span>}
+          {busy && <span className="self-center text-xs text-slate-600 dark:text-slate-400">{busy}</span>}
         </div>
       </details>
     </Card>

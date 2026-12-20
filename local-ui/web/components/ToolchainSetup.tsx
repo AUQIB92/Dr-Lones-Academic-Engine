@@ -74,7 +74,7 @@ export function ToolchainSetup({ open, onClose, onChanged }: { open: boolean; on
               </p>
             </div>
           </div>
-          <button type="button" onClick={() => onClose('dismiss')} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-stone-100 dark:hover:bg-white/10">
+          <button type="button" onClick={() => onClose('dismiss')} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-600 dark:text-slate-400 transition hover:bg-stone-100 dark:hover:bg-white/10">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -83,7 +83,7 @@ export function ToolchainSetup({ open, onClose, onChanged }: { open: boolean; on
           {err && <p className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">{err}</p>}
 
           {loading && !doctor ? (
-            <p className="inline-flex items-center gap-2 text-sm text-slate-400"><LoaderCircle className="h-4 w-4 animate-spin" /> Checking this machine…</p>
+            <p className="inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400"><LoaderCircle className="h-4 w-4 animate-spin" /> Checking this machine…</p>
           ) : (
             <>
               {/* Readiness banner */}
@@ -104,7 +104,7 @@ export function ToolchainSetup({ open, onClose, onChanged }: { open: boolean; on
                 <p className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-300"><CircleCheck className="h-4 w-4" /> Every tool is installed.</p>
               ) : (
                 <div className="mb-4">
-                  <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-400">Missing — install now</p>
+                  <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">Missing — install now</p>
                   <ul className="space-y-2">
                     {missing.map((b) => {
                       const plan = b.install;
@@ -131,7 +131,7 @@ export function ToolchainSetup({ open, onClose, onChanged }: { open: boolean; on
                                 {active ? 'Installing…' : 'Install'}
                               </button>
                             ) : (
-                              <span className="shrink-0 self-center text-[11.5px] text-slate-400">manual install</span>
+                              <span className="shrink-0 self-center text-[11.5px] text-slate-600 dark:text-slate-400">manual install</span>
                             )}
                           </div>
                         </li>
@@ -146,7 +146,7 @@ export function ToolchainSetup({ open, onClose, onChanged }: { open: boolean; on
 
               {installed.length > 0 && (
                 <div>
-                  <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-400">Installed on this machine</p>
+                  <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">Installed on this machine</p>
                   <div className="flex flex-wrap gap-1.5">
                     {installed.map((b) => (
                       <Tag key={b.id} tone="ok"><CircleCheck className="h-3 w-3" /> {b.label}</Tag>

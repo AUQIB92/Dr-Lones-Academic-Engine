@@ -178,10 +178,10 @@ export function LibraryView({
           <FolderOpen className="h-4 w-4" />
         </IconTile>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.11em] text-slate-400">Saved in your workspace</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.11em] text-slate-600 dark:text-slate-400">Saved in your workspace</p>
           <code className="block truncate font-mono text-[12.5px] text-slate-700 dark:text-slate-200" title={library?.workspace}>{library?.workspace || '…'}</code>
         </div>
-        <span className="text-[12.5px] text-slate-400">{items.length} file{items.length === 1 ? '' : 's'}</span>
+        <span className="text-[12.5px] text-slate-600 dark:text-slate-400">{items.length} file{items.length === 1 ? '' : 's'}</span>
         {isDesktop && (
           <button type="button" onClick={() => reveal()} className={cn(btnGhost, 'text-xs')}>
             <FolderOpen className="h-3.5 w-3.5" /> Reveal workspace
@@ -190,7 +190,7 @@ export function LibraryView({
       </Card>
 
       {loading ? (
-        <Card><p className="text-sm text-slate-400">Loading the library…</p></Card>
+        <Card><p className="text-sm text-slate-600 dark:text-slate-400">Loading the library…</p></Card>
       ) : err ? (
         <Card><p className="text-sm text-red-600 dark:text-red-300">{err}</p></Card>
       ) : items.length === 0 ? (
@@ -207,7 +207,7 @@ export function LibraryView({
                   kindFilter === k.id
                     ? 'bg-gradient-to-b from-[#125362] to-[#0b3441] text-white ring-slate-900 shadow-[0_8px_18px_-12px_rgba(15,23,42,0.8)] dark:bg-none dark:bg-white dark:text-slate-900 dark:ring-white/30'
                     : 'bg-white/70 text-slate-600 ring-stone-900/[0.075] backdrop-blur hover:bg-white hover:text-slate-900 dark:bg-white/[0.04] dark:text-slate-300 dark:ring-white/10 dark:hover:bg-white/[0.08]')}>
-                {k.label} <span className={cn('ml-0.5 font-mono text-[11px]', kindFilter === k.id ? 'opacity-70' : 'text-slate-400')}>{filterCounts[k.id] || 0}</span>
+                {k.label} <span className={cn('ml-0.5 font-mono text-[11px]', kindFilter === k.id ? 'opacity-70' : 'text-slate-600 dark:text-slate-400')}>{filterCounts[k.id] || 0}</span>
               </button>
             ))}
           </div>
@@ -218,15 +218,15 @@ export function LibraryView({
               {items.some((it) => !it.lectureNumber) && <option value="course">Course files</option>}
             </select>
             <div className="relative min-w-48 flex-1 sm:max-w-xs">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 dark:text-slate-400" />
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search materials…" aria-label="Search materials"
                 className={cn(fieldCls, '!pl-9')} />
             </div>
-            <span className="ml-auto text-[12px] text-slate-400">{filtered.length} of {items.length} shown</span>
+            <span className="ml-auto text-[12px] text-slate-600 dark:text-slate-400">{filtered.length} of {items.length} shown</span>
           </div>
 
           {filtered.length === 0 ? (
-            <Card><p className="py-6 text-center text-sm text-slate-400">No files match these filters.</p></Card>
+            <Card><p className="py-6 text-center text-sm text-slate-600 dark:text-slate-400">No files match these filters.</p></Card>
           ) : (
             <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
               {/* File list */}
@@ -235,7 +235,7 @@ export function LibraryView({
                   <div key={g.key} className="mb-2.5">
                     <p className="px-2 pb-1 pt-1.5">
                       <span className="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-200">{g.heading}</span>
-                      {g.sub && <span className="block truncate text-[11px] text-slate-400">{g.sub}</span>}
+                      {g.sub && <span className="block truncate text-[11px] text-slate-600 dark:text-slate-400">{g.sub}</span>}
                     </p>
                     <div className="space-y-0.5">
                       {g.items.map((it) => {
@@ -245,13 +245,13 @@ export function LibraryView({
                             className={cn('flex w-full items-start gap-2 rounded-[13px] px-2.5 py-2 text-left transition-all duration-150',
                               active ? 'bg-gradient-to-b from-[#125362] to-[#0b3441] text-white shadow-[0_10px_22px_-14px_rgba(15,23,42,0.8)] dark:bg-none dark:bg-white dark:text-slate-900'
                                 : 'text-slate-700 hover:bg-white/80 hover:shadow-sm dark:text-slate-200 dark:hover:bg-white/[0.06]')}>
-                            <IconFor flavor={it.flavor} className={cn('mt-0.5 h-4 w-4 shrink-0', active ? 'text-amber-300 dark:text-amber-600' : 'text-slate-400')} />
+                            <IconFor flavor={it.flavor} className={cn('mt-0.5 h-4 w-4 shrink-0', active ? 'text-amber-300 dark:text-amber-600' : 'text-slate-600 dark:text-slate-400')} />
                             <span className="min-w-0 flex-1">
                               <span className="flex items-center gap-1.5 text-[13px] font-medium">
                                 <span className="truncate">{it.label}</span>
                                 {it.visibility === 'private' && <Lock className={cn('h-3 w-3 shrink-0', active ? 'opacity-70' : 'text-amber-600')} aria-label="private" />}
                               </span>
-                              <span className={cn('block truncate font-mono text-[10.5px]', active ? 'opacity-60' : 'text-slate-400')}>
+                              <span className={cn('block truncate font-mono text-[10.5px]', active ? 'opacity-60' : 'text-slate-600 dark:text-slate-400')}>
                                 {it.rel.split('/').slice(-1)[0]}
                               </span>
                             </span>
@@ -328,7 +328,7 @@ export function LibraryView({
                       <img key={selected.rel} src={rawUrl(selected.rel)} alt={selected.label} className="max-h-[70vh] w-full bg-white object-contain" />
                     )}
                   </div>
-                  {selected.reason && <p className="mt-2 text-[12px] text-slate-400">{selected.reason}</p>}
+                  {selected.reason && <p className="mt-2 text-[12px] text-slate-600 dark:text-slate-400">{selected.reason}</p>}
                 </Card>
               )}
             </div>

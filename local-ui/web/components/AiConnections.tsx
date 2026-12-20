@@ -125,7 +125,7 @@ export default function AiConnections({ runners, runnerId, onRunner }: {
             <Tag tone="mut">{(me.workspaces || []).length} workspace(s)</Tag>
             <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-slate-500"><ShieldCheck className="h-4 w-4 text-emerald-600" /> API keys are encrypted at rest and never shown again</span>
           </div>
-        ) : <p className="text-sm text-slate-400">Local workspace could not be read. Restart the Studio and refresh.</p>}
+        ) : <p className="text-sm text-slate-600 dark:text-slate-400">Local workspace could not be read. Restart the Studio and refresh.</p>}
       </Card>
 
       {msg && <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950 dark:text-emerald-200">{msg}</p>}
@@ -172,7 +172,7 @@ export default function AiConnections({ runners, runnerId, onRunner }: {
                   {conn
                     ? <Tag tone="ok"><CircleCheck className="h-3 w-3" /> connected {conn.keyHint}</Tag>
                     : <Tag tone="mut">not connected</Tag>}
-                  <span className="ml-auto font-mono text-[11px] text-slate-400">{p.docs}</span>
+                  <span className="ml-auto font-mono text-[11px] text-slate-600 dark:text-slate-400">{p.docs}</span>
                 </div>
                 <p className="mt-1.5 text-[13px] text-slate-500 dark:text-slate-400">{p.blurb} Default model: <code className="font-mono text-xs">{p.defaultModel}</code></p>
 
@@ -212,12 +212,12 @@ export default function AiConnections({ runners, runnerId, onRunner }: {
                 {outputs[p.id] && (
                   <pre className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap rounded-xl bg-white p-3 text-[13px] leading-relaxed ring-1 ring-stone-900/10 dark:bg-slate-900 dark:ring-slate-700">{outputs[p.id]}</pre>
                 )}
-                {!conn && <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-400"><CircleAlert className="h-3.5 w-3.5" /> Save a key first — Test and Generate enable once connected.</p>}
+                {!conn && <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400"><CircleAlert className="h-3.5 w-3.5" /> Save a key first — Test and Generate enable once connected.</p>}
               </div>
             );
           })}
         </div>
-        <p className="mt-4 text-xs leading-relaxed text-slate-400">
+        <p className="mt-4 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
           Full course generation (slides, notes, assignments) runs through the Lecture &amp; Video Studio tab with your connected local CLI.
           API-key providers above prove the connection and can draft/sample text right here; routing full jobs via API keys is the next step.
         </p>
