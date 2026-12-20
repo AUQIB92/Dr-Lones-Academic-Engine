@@ -295,6 +295,22 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
         res.end(buffer);
         return;
       }
+      if (method === 'GET' && seg[3] === 'accreditation') {
+        const up = code.toUpperCase();
+        const accrDir = path.join(repoRoot, 'Accreditation', up);
+        const programReports = [];
+        try {
+          for (const e of fs.readdirSync(path.join(repoRoot, 'Accreditation'), { withFileTypes: true })) {
+            if (e.isDirectory() && fs.existsSync(path.join(repoRoot, 'Accreditation', e.name, 'self-assessment-report.tex'))) programReports.push(e.name);
+          }
+        } catch { /* no Accreditation folder yet */ }
+        return sendJson(res, 200, {
+          code: up,
+          hasMatrix: fs.existsSync(path.join(accrDir, 'co-po-attainment.tex')),
+          hasAttainmentData: fs.existsSync(path.join(accrDir, 'attainment-data.yaml')),
+          programReports,
+        });
+      }
       if (method === 'GET' && seg.length === 3) return sendJson(res, 200, await getCourseDetail(repoRoot, code));
       if (method === 'GET' && seg[3] === 'quality') {
         const lecture = url.searchParams.get('lecture');

@@ -1,9 +1,13 @@
 'use client';
+import { useCallback, useEffect, useState } from 'react';
 import type { CourseDetail, PublishPlan, QualityData } from '@/lib/api';
+import { api } from '@/lib/api';
 import { QualityView } from '@/components/QualityView';
 import { JobProgress, useJobRunner } from './JobProgress';
-import { Archive, FileUp } from 'lucide-react';
-import { btnGhost, btnPrimary } from '@/components/ui';
+import { Archive, Award, FileUp } from 'lucide-react';
+import { btnGhost, btnPrimary, fieldCls } from '@/components/ui';
+
+interface AccreditationStatus { code: string; hasMatrix: boolean; hasAttainmentData: boolean; programReports: string[] }
 
 /** Step 4 — the existing quality gate, citation grounding and safe student publish. */
 export function PublishStep({
@@ -21,7 +25,16 @@ export function PublishStep({
   onToast: (msg: string, err?: boolean) => void;
   onOpenInstructor?: () => void;
 }) {
-  const job = useJobRunner({ runnerId, courseCode, model, variant, onFinished: () => onRefresh() });
+  const [accr, setAccr] = useState<AccreditationStatus | null>(null);
+  const [program, setProgram] = useState('');
+  const loadAccr = useCallback(() => {
+    if (!courseCode) return;
+    api<AccreditationStatus>(`/api/courses/${encodeURIComponent(courseCode)}/accreditation`)
+      .then(setAccr)
+      .catch(() => setAccr(null));
+  }, [courseCode]);
+  useEffect(() => { loadAccr(); }, [loadAccr]);
+  const job = useJobRunner({ runnerId, courseCode, model, variant, onFinished: () => { onRefresh(); loadAccr(); } });
   return (
     <div className="animate-fade-up space-y-4">
       {onOpenInstructor && (
@@ -58,6 +71,39 @@ export function PublishStep({
         >
           <Archive className="h-4 w-4" /> Download student pack
         </a>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/70 px-4 py-3.5 ring-1 ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
+        <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20">
+          <Award className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-semibold text-slate-900 dark:text-white">NBA accreditation file (CO–PO mapping)</p>
+          <p className="text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
+            {accr?.hasMatrix ? (
+              <>✓ Draft ready in <strong>Accreditation/{courseCode}/co-po-attainment.tex</strong>
+                {accr.hasAttainmentData ? ' with real attainment data' : ' — attainment numbers stay [FILL] until you grade (Research → Grade & attainment tally)'}
+                {accr.programReports.length > 0 ? <> · program report ready for {accr.programReports.join(', ')}</> : null}. Faculty-review draft — correlations need your sign-off.</>
+            ) : (
+              <>No draft yet. Build the CO–PO–PSO matrix (NBA GAPC v4.0) from your syllabus objectives — a faculty-review draft, numbers never fabricated.</>
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" disabled={job.state.running || !courseCode}
+            onClick={() => void job.run({ kind: 'command', command: `/accreditation ${courseCode}`, label: `Accreditation draft — ${courseCode}` })}
+            className={btnPrimary} title={`Run /accreditation ${courseCode}`}>
+            <Award className="h-4 w-4" /> Build CO–PO matrix
+          </button>
+          <span className="inline-flex items-center gap-1.5">
+            <input value={program} onChange={(e) => setProgram(e.target.value)} placeholder="Program e.g. CSE"
+              aria-label="Program name for SAR autopilot" className={`${fieldCls} w-[132px] px-2.5 py-1.5 text-xs`} />
+            <button type="button" disabled={job.state.running || !program.trim()}
+              onClick={() => void job.run({ kind: 'command', command: `/accreditation-autopilot ${program.trim()}`, label: `Program SAR autopilot — ${program.trim()}` })}
+              className={btnGhost} title="Roll up every course in the program into one Self-Assessment Report">
+              Program SAR
+            </button>
+          </span>
+        </div>
       </div>
       <JobProgress job={job} />
       <QualityView
