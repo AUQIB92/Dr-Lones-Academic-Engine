@@ -269,14 +269,14 @@
 .axm-hero .axm-statcard-countries li { grid-template-columns: 24px 96px 1fr 36px; }
 .axm-hero .axm-statcard-thanks { margin-top: auto; }
 @media (min-width: 1101px) {
-  .axm-hero-grid { grid-template-columns: minmax(0, 1fr) 320px 320px; gap: 32px; align-items: stretch; }
+  .axm-hero .axm-hero-grid { grid-template-columns: minmax(0, 1fr) 320px 320px; gap: 32px; align-items: stretch; }
   .axm-hero .axm-h1 { font-size: clamp(2.3rem, 3vw, 2.9rem); }
   .axm-hero .axm-release { height: 100%; box-sizing: border-box; padding: 18px; }
   .axm-hero .axm-release .axm-btn { min-height: 46px; }
   .axm-hero .axm-specs div { padding: 8px 0; }
 }
 @media (max-width: 1100px) {
-  .axm-hero-grid { grid-template-columns: 1fr 1fr; }
+  .axm-hero .axm-hero-grid { grid-template-columns: 1fr 1fr; }
   .axm-hero-text { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
