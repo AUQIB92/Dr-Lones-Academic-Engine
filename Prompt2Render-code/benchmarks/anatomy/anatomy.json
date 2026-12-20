@@ -1,0 +1,76 @@
+{
+  "01": {
+    "kind": "layers",
+    "title": "Inside an LCD pixel",
+    "parts": [
+      "Backlight",
+      "Liquid crystals",
+      "Color filters"
+    ],
+    "cues": [
+      {
+        "sentence": 1,
+        "part": 1,
+        "note": "White light enters from behind."
+      },
+      {
+        "sentence": 3,
+        "part": 2,
+        "note": "Tiny shutters adjust brightness."
+      },
+      {
+        "sentence": 4,
+        "part": 3,
+        "note": "Filters let specific colors through."
+      },
+      {
+        "sentence": 5,
+        "part": 3,
+        "tag": "Predict",
+        "note": "Red and green on. Blue off. What color?"
+      }
+    ]
+  },
+  "02": {
+    "kind": "light",
+    "title": "Adding light",
+    "parts": [
+      "Red",
+      "Green",
+      "Blue"
+    ],
+    "cues": [
+      {
+        "sentence": 1,
+        "part": 1,
+        "note": "One channel shines.",
+        "rgb": [
+          255,
+          0,
+          0
+        ]
+      },
+      {
+        "sentence": 3,
+        "part": 2,
+        "note": "Green joins red at equal intensity.",
+        "rgb": [
+          255,
+          255,
+          0
+        ]
+      },
+      {
+        "sentence": 4,
+        "part": 3,
+        "tag": "Result",
+        "note": "With blue off, the mix looks yellow.",
+        "rgb": [
+          255,
+          255,
+          0
+        ]
+      }
+    ]
+  }
+}
