@@ -56,7 +56,8 @@ export function PublishStep({
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold text-slate-900 dark:text-white">Student pack (.zip) for your LMS</p>
           <p className="text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
-            Every student-safe PDF in one file — upload it to Moodle, Classroom or Canvas in one go.
+            Every student-safe PDF in one file — upload it to Moodle, Classroom or Canvas in one go,
+            or use Common Cartridge for a native LMS course import.
             Answer keys and handouts are never included
             {publish ? <> ({publish.planned.length} files ready)</> : null}.
           </p>
@@ -70,6 +71,16 @@ export function PublishStep({
           title={!publish || publish.planned.length === 0 ? 'Build materials in step 3 first — compiled PDFs are packed' : `Download ${courseCode} student pack (.zip)`}
         >
           <Archive className="h-4 w-4" /> Download student pack
+        </a>
+        <a
+          href={`/api/courses/${encodeURIComponent(courseCode)}/common-cartridge`}
+          download={`${courseCode}-common-cartridge.zip`}
+          className={btnGhost}
+          aria-disabled={!publish || publish.planned.length === 0}
+          style={!publish || publish.planned.length === 0 ? { pointerEvents: 'none', opacity: 0.45 } : undefined}
+          title="Common Cartridge (.zip) — import directly into Moodle/Canvas as course content"
+        >
+          Common Cartridge (.zip)
         </a>
       </div>
       <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/70 px-4 py-3.5 ring-1 ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
