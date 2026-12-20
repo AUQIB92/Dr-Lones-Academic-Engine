@@ -324,7 +324,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                           <span className="axm-statcard-flag" aria-hidden="true">{flagEmoji(c.code)}</span>
                           <span className="axm-statcard-cname">{c.name}</span>
                           <span className="axm-statcard-bar" aria-hidden="true">
-                            <span style={{ '--w': `${Math.max(4, Math.round((c.count / maxCountry) * 100))}%` } as React.CSSProperties} />
+                            <span style={{ width: `${Math.max(4, Math.round((c.count / maxCountry) * 100))}%` }} />
                           </span>
                           <span className="axm-statcard-ccount">×{c.count}</span>
                         </li>
