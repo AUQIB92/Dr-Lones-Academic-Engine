@@ -189,7 +189,7 @@
 .axm-eyebrow { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--teal); margin-bottom: 10px; }
 
 /* Download */
-.axm-dl-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.axm-dl-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px; }
 .axm-dl-card {
   background: var(--surface); border: 1px solid var(--line-2); border-radius: 12px; padding: 26px;
 }

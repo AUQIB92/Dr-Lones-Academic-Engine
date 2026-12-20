@@ -6,6 +6,15 @@ export function AppleIcon({ size = 19 }: { size?: number }) {
   );
 }
 
+export function LinuxIcon({ size = 19 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m4 17 6-5-6-5" />
+      <path d="M12 19h8" />
+    </svg>
+  );
+}
+
 export function WindowsIcon({ size = 19 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

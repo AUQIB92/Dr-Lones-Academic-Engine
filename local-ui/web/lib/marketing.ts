@@ -22,7 +22,7 @@ export const BETA_LABEL = 'Beta 1.0';
 export const FEEDBACK_EMAIL = 'auqib92@gmail.com';
 
 export interface PlatformDownload {
-  os: 'mac' | 'win';
+  os: 'mac' | 'win' | 'linux';
   file: string;
   url: string;
   size: string;
@@ -32,7 +32,7 @@ export interface PlatformDownload {
   cta: string;
 }
 
-export const DOWNLOADS: Record<'mac' | 'win' | 'macX64', PlatformDownload> = {
+export const DOWNLOADS: Record<'mac' | 'win' | 'macX64' | 'linux' | 'linuxDeb', PlatformDownload> = {
   mac: {
     os: 'mac',
     file: 'AcadEng-1.0.0-arm64.dmg',
@@ -62,5 +62,25 @@ export const DOWNLOADS: Record<'mac' | 'win' | 'macX64', PlatformDownload> = {
     sha256: '1039e0c0c8f6f609397a01fc13dde371f7377ed9ffda744ff856b746f49fbae2',
     requirement: 'Intel Mac · macOS 12 or later · .dmg',
     cta: 'Download for Intel Mac',
+  },
+  linux: {
+    os: 'linux',
+    file: 'AcadEng-1.0.0.AppImage',
+    url: process.env.NEXT_PUBLIC_DOWNLOAD_LINUX_URL || 'https://github.com/AUQIB92/Dr-Lones-Academic-Engine/releases/download/desktop-v1.0.0-beta.3/AcadEng-1.0.0.AppImage',
+    size: '190 MB',
+    sizeBytes: 199672290,
+    sha256: '0b81d42ca6b03904f4357b18612d0e6387c0b429181bddd97d21643afbcce3a2',
+    requirement: 'Linux 64-bit · portable AppImage — no install, run it anywhere',
+    cta: 'Download for Linux (.AppImage)',
+  },
+  linuxDeb: {
+    os: 'linux',
+    file: 'acadeng-desktop_1.0.0_amd64.deb',
+    url: process.env.NEXT_PUBLIC_DOWNLOAD_LINUX_DEB_URL || 'https://github.com/AUQIB92/Dr-Lones-Academic-Engine/releases/download/desktop-v1.0.0-beta.3/acadeng-desktop_1.0.0_amd64.deb',
+    size: '157 MB',
+    sizeBytes: 164525740,
+    sha256: '785eb6f4d0bad2ff0ff4d68eb94991029e4ad52d2df05083835373bdca067342',
+    requirement: 'Linux 64-bit · Debian/Ubuntu package (.deb)',
+    cta: 'Download .deb',
   },
 };

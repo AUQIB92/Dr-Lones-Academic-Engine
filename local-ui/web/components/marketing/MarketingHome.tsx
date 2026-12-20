@@ -4,7 +4,7 @@ import { ArrowUp, Check, Menu, X } from 'lucide-react';
 import type { PlatformDownload } from '@/lib/marketing';
 import { BETA_LABEL, BETA_VERSION, FEEDBACK_EMAIL } from '@/lib/marketing';
 import FeedbackForm from './FeedbackForm';
-import { AppleIcon, WindowsIcon } from './PlatformIcons';
+import { AppleIcon, LinuxIcon, WindowsIcon } from './PlatformIcons';
 
 const FLOW = [
   { n: '01', title: 'Syllabus in', body: 'Upload the syllabus you already teach (PDF or Word). AcadEng keeps every unit and topic intact and drafts a lecture schedule — five sessions per unit.' },
@@ -16,27 +16,29 @@ const FLOW = [
 const FAQS = [
   { q: 'What does “Beta” mean for AcadEng?', a: 'Beta 1.0 is the first public release of the desktop apps. The full workflow — syllabus to published course — is in place; edge cases are being refined with real courses. Your workspace is plain folders you own, so nothing built in beta is locked in.' },
   { q: 'Do I need an account or an internet connection?', a: 'No account and no sign-up — the app opens straight into your local workspace. A connection is needed only for AI model calls through your own runner (Claude Code, OpenCode or Codex), the one-time toolchain setup, and publishing.' },
-  { q: 'Which operating systems are supported?', a: 'macOS on Apple Silicon (macOS 12+) and Windows 10/11 64-bit, with the same Studio on both. Builds are not yet code-signed: on macOS right-click AcadEng → Open on first launch; on Windows choose “More info → Run anyway” if SmartScreen appears.' },
+  { q: 'Which operating systems are supported?', a: 'macOS (Apple Silicon and Intel, macOS 12+), Windows 10/11 64-bit, and Linux 64-bit (portable AppImage or .deb for Debian/Ubuntu) — the same Studio on all three. Builds are not yet code-signed: on macOS right-click AcadEng → Open on first launch; on Windows choose “More info → Run anyway” if SmartScreen appears.' },
   { q: 'What is free in the Beta?', a: 'One active course, with the complete workflow and all six material types. Extra credits or a faculty discount code (Settings → Workspace & Billing, inside the app) unlock more active courses. No credit card.' },
   { q: 'What should I include in feedback?', a: 'What you tried (steps), what happened, what you expected, your platform and AI runner, and your course level/subject. Use the form on this page, or email with screenshots attached.' },
   { q: 'Where do my files live?', a: 'In a workspace folder on your machine — by default ~/Documents/AcadEng. App settings live in ~/Library/Application Support/AcadEng (macOS) or %APPDATA%\\AcadEng (Windows). Textbooks, drafts and answer keys are never uploaded.' },
 ];
 
-function DownloadCard({ item, current, intel }: { item: PlatformDownload; current: boolean; intel?: PlatformDownload }) {
+function DownloadCard({ item, current, intel, altLabel }: { item: PlatformDownload; current: boolean; intel?: PlatformDownload; altLabel?: string }) {
   const sameOrigin = item.url.startsWith('/');
+  const Icon = item.os === 'mac' ? AppleIcon : item.os === 'linux' ? LinuxIcon : WindowsIcon;
+  const title = item.os === 'mac' ? 'AcadEng for Mac' : item.os === 'linux' ? 'AcadEng for Linux' : 'AcadEng for Windows';
   return (
     <article className={`axm-dl-card${current ? ' is-current' : ''}`}>
       <div className="axm-dl-top">
-        <div className="axm-dl-icon">{item.os === 'mac' ? <AppleIcon size={20} /> : <WindowsIcon size={18} />}</div>
+        <div className="axm-dl-icon"><Icon size={19} /></div>
         <div>
-          <h3 className="axm-dl-name">{item.os === 'mac' ? 'AcadEng for Mac' : 'AcadEng for Windows'}</h3>
+          <h3 className="axm-dl-name">{title}</h3>
           <span className="axm-dl-match">For this computer</span>
         </div>
         <p className="axm-dl-meta">{item.file}<br />{item.size} · v{BETA_VERSION}</p>
       </div>
       <p className="axm-dl-req">{item.requirement}</p>
       <a className="axm-btn axm-btn-primary axm-btn-block" href={item.url} {...(sameOrigin ? { download: item.file } : {})}>
-        {item.os === 'mac' ? <AppleIcon /> : <WindowsIcon />}
+        <Icon />
         {item.cta}
       </a>
       <details className="axm-dl-hash">
@@ -46,7 +48,7 @@ function DownloadCard({ item, current, intel }: { item: PlatformDownload; curren
       {intel && (
         <p style={{ margin: '14px 0 0', fontSize: 13 }}>
           <a className="axm-textlink" href={intel.url} {...(intel.url.startsWith('/') ? { download: intel.file } : {})}>
-            Intel Mac (.dmg · {intel.size})
+            {altLabel ?? `Intel Mac (.dmg · ${intel.size})`}
           </a>
         </p>
       )}
@@ -54,9 +56,9 @@ function DownloadCard({ item, current, intel }: { item: PlatformDownload; curren
   );
 }
 
-export default function MarketingHome({ downloads }: { downloads: Record<'mac' | 'win' | 'macX64', PlatformDownload> }) {
+export default function MarketingHome({ downloads }: { downloads: Record<'mac' | 'win' | 'macX64' | 'linux' | 'linuxDeb', PlatformDownload> }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [os, setOs] = useState<'mac' | 'win' | null>(null);
+  const [os, setOs] = useState<'mac' | 'win' | 'linux' | null>(null);
   const [dlCount, setDlCount] = useState<number | null>(null);
   const [dlByCountry, setDlByCountry] = useState<Array<{ code: string; name: string; count: number }>>([]);
   const [dlByOs, setDlByOs] = useState<{ mac: number; win: number } | null>(null);
@@ -125,12 +127,13 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
     const plat = `${uaData?.platform || ''} ${navigator.platform || ''} ${navigator.userAgent || ''}`;
     if (/mac/i.test(plat)) setOs('mac');
     else if (/win/i.test(plat)) setOs('win');
+    else if (/linux/i.test(plat)) setOs('linux');
   }, []);
 
   useEffect(() => { document.body.style.overflow = menuOpen ? 'hidden' : ''; }, [menuOpen]);
 
-  const primary = os === 'win' ? downloads.win : downloads.mac;
-  const secondary = os === 'win' ? downloads.mac : downloads.win;
+  const primary = os === 'win' ? downloads.win : os === 'linux' ? downloads.linux : downloads.mac;
+  const secondary = primary === downloads.mac ? downloads.win : downloads.mac;
   const flagEmoji = (code: string) =>
     /^[A-Za-z]{2}$/.test(code)
       ? code.toUpperCase().replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)))
@@ -239,17 +242,18 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                   <span>Free plan</span>
                 </div>
                 <a className="axm-btn axm-btn-primary axm-btn-block" href={primary.url} {...(primary.url.startsWith('/') ? { download: primary.file } : {})}>
-                  {primary.os === 'mac' ? <AppleIcon /> : <WindowsIcon />}
+                  {primary.os === 'mac' ? <AppleIcon /> : primary.os === 'linux' ? <LinuxIcon /> : <WindowsIcon />}
                   {primary.cta}
                 </a>
                 <a className="axm-btn axm-btn-secondary axm-btn-block" href={secondary.url} {...(secondary.url.startsWith('/') ? { download: secondary.file } : {})}>
-                  {secondary.os === 'mac' ? <AppleIcon /> : <WindowsIcon />}
+                  {secondary.os === 'mac' ? <AppleIcon /> : secondary.os === 'linux' ? <LinuxIcon /> : <WindowsIcon />}
                   {secondary.cta}
                 </a>
                 <dl className="axm-specs">
                   <div><dt>Version</dt><dd>{BETA_VERSION} · {BETA_LABEL}</dd></div>
                   <div><dt>macOS</dt><dd>{downloads.mac.size} · Apple Silicon</dd></div>
                   <div><dt>Windows</dt><dd>{downloads.win.size} · Win 10/11 64-bit</dd></div>
+                  <div><dt>Linux</dt><dd>{downloads.linux.size} · AppImage + .deb</dd></div>
                   <div><dt>Account</dt><dd>None · 1 course free</dd></div>
                 </dl>
                 <a className="axm-textlink" href="#feedback">Send beta feedback</a>
@@ -339,6 +343,7 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
             <div className="axm-dl-grid2">
               <DownloadCard item={downloads.mac} current={os === 'mac'} intel={downloads.macX64} />
               <DownloadCard item={downloads.win} current={os === 'win'} />
+              <DownloadCard item={downloads.linux} current={os === 'linux'} intel={downloads.linuxDeb} altLabel={`Debian/Ubuntu (.deb · ${downloads.linuxDeb.size})`} />
             </div>
             <p className="axm-dl-note">
               Beta builds are not yet code-signed. On macOS, right-click AcadEng → Open on first launch.
