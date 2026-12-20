@@ -144,7 +144,7 @@ export default function Home() {
       setQuality(q.value);
       if (det) {
         for (const l of det.lectures) {
-          const mine = q.value.currentReports.filter((r): r is typeof r & { score: number } => r.score !== null && ((!!l.slug && r.file.toLowerCase().includes(l.slug)) || r.file.toLowerCase().includes(l.id)));
+          const mine = q.value.reports.filter((r): r is typeof r & { score: number } => r.score !== null && ((!!l.slug && r.file.toLowerCase().includes(l.slug)) || r.file.toLowerCase().includes(l.id)));
           l.qualityScore = mine.length ? Math.min(...mine.map(r => r.score)) : null;
         }
         setDetail({ ...det });
