@@ -2,8 +2,8 @@
 import type { CourseDetail, PublishPlan, QualityData } from '@/lib/api';
 import { QualityView } from '@/components/QualityView';
 import { JobProgress, useJobRunner } from './JobProgress';
-import { FileUp } from 'lucide-react';
-import { btnGhost } from '@/components/ui';
+import { Archive, FileUp } from 'lucide-react';
+import { btnGhost, btnPrimary } from '@/components/ui';
 
 /** Step 4 — the existing quality gate, citation grounding and safe student publish. */
 export function PublishStep({
@@ -36,6 +36,29 @@ export function PublishStep({
           <button type="button" onClick={onOpenInstructor} className={btnGhost}>Open Instructor settings</button>
         </div>
       )}
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/70 px-4 py-3.5 ring-1 ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
+        <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/15 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20">
+          <Archive className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-semibold text-slate-900 dark:text-white">Student pack (.zip) for your LMS</p>
+          <p className="text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
+            Every student-safe PDF in one file — upload it to Moodle, Classroom or Canvas in one go.
+            Answer keys and handouts are never included
+            {publish ? <> ({publish.planned.length} files ready)</> : null}.
+          </p>
+        </div>
+        <a
+          href={`/api/courses/${encodeURIComponent(courseCode)}/student-zip`}
+          download={`${courseCode}-student-pack.zip`}
+          className={btnPrimary}
+          aria-disabled={!publish || publish.planned.length === 0}
+          style={!publish || publish.planned.length === 0 ? { pointerEvents: 'none', opacity: 0.45 } : undefined}
+          title={!publish || publish.planned.length === 0 ? 'Build materials in step 3 first — compiled PDFs are packed' : `Download ${courseCode} student pack (.zip)`}
+        >
+          <Archive className="h-4 w-4" /> Download student pack
+        </a>
+      </div>
       <JobProgress job={job} />
       <QualityView
         courseCode={courseCode}

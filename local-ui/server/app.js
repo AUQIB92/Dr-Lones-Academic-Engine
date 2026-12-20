@@ -27,6 +27,7 @@ import { augmentedPath, findOnPath } from './runners/base.js';
 import { getLocalLicenseInfo } from './license.js';
 import { seedSampleCourse } from './sample-course.js';
 import { cloneCourse } from './clone-course.js';
+import { collectStudentZip } from './student-zip.js';
 
 // This daemon is API-only. The Next.js web app (local-ui/web) is the user-facing
 // server on 127.0.0.1:4310 and proxies /api/* here with the session token
@@ -283,6 +284,16 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
       if (method === 'POST' && seg[3] === 'clone') {
         const body = await readBody(req);
         return sendJson(res, 201, await cloneCourse(repoRoot, code, body));
+      }
+      if (method === 'GET' && seg[3] === 'student-zip') {
+        const { buffer, filename } = await collectStudentZip(repoRoot, code);
+        res.writeHead(200, {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': `attachment; filename="${filename}"`,
+          'Content-Length': buffer.length,
+        });
+        res.end(buffer);
+        return;
       }
       if (method === 'GET' && seg.length === 3) return sendJson(res, 200, await getCourseDetail(repoRoot, code));
       if (method === 'GET' && seg[3] === 'quality') {
