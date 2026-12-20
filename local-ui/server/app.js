@@ -34,6 +34,7 @@ import { collectCourseBackup } from './course-backup.js';
 import { importCourseBackup } from './course-import.js';
 import { collectQtiPackage } from './qti-export.js';
 import { collectPptx } from './pptx-export.js';
+import { collectDocx } from './docx-export.js';
 
 // This daemon is API-only. The Next.js web app (local-ui/web) is the user-facing
 // server on 127.0.0.1:4310 and proxies /api/* here with the session token
@@ -296,6 +297,18 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
       if (method === 'POST' && seg[3] === 'clone') {
         const body = await readBody(req);
         return sendJson(res, 201, await cloneCourse(repoRoot, code, body));
+      }
+      if (method === 'GET' && seg[3] === 'docx') {
+        const lecture = url.searchParams.get('lecture') || '';
+        if (!lecture) throw new HttpError(400, 'Word export needs ?lecture=<id>.');
+        const { buffer, filename } = await collectDocx(repoRoot, code, lecture);
+        res.writeHead(200, {
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'Content-Disposition': `attachment; filename="${filename}"`,
+          'Content-Length': buffer.length,
+        });
+        res.end(buffer);
+        return;
       }
       if (method === 'GET' && seg[3] === 'pptx') {
         const lecture = url.searchParams.get('lecture') || '';
