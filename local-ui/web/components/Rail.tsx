@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState, type DragEvent } from 'react';
-import { BookOpenCheck, FileText, FolderUp, Gauge, Plus, Trash2 } from 'lucide-react';
+import { BookOpenCheck, Copy, FileText, FolderUp, Gauge, Plus, Trash2 } from 'lucide-react';
 import type { CourseDetail, CourseSummary, LocalLicenseInfo } from '@/lib/api';
 import { Tag, fieldCls, btnPrimary, btnGhost, cn } from './ui';
 
@@ -17,7 +17,7 @@ function RailSection({ title, sub, children }: { title: string; sub?: string; ch
 }
 
 export function Rail({
-  courses, courseCode, onCourse, onNewCourse, onDeleteCourse, detail, qualityOverall,
+  courses, courseCode, onCourse, onNewCourse, onDeleteCourse, onCloneCourse, detail, qualityOverall,
   onUpload, onIndex, license,
 }: {
   courses: CourseSummary[];
@@ -25,6 +25,7 @@ export function Rail({
   onCourse: (code: string) => void;
   onNewCourse: () => void;
   onDeleteCourse: (code: string) => void;
+  onCloneCourse: () => void;
   detail: CourseDetail | null;
   qualityOverall: number | null;
   onUpload: (files: File[], subdir: string) => Promise<void>;
@@ -80,6 +81,10 @@ export function Rail({
                 className="grid h-8 w-8 place-items-center rounded-[10px] text-slate-400 ring-1 ring-inset ring-stone-900/10 transition hover:bg-red-50 hover:text-red-600 hover:ring-red-600/20 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:hover:ring-stone-900/10 dark:ring-white/10 dark:hover:bg-red-950/40 dark:hover:text-red-300">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
+              <button type="button" onClick={onCloneCourse} disabled={!courseCode}
+                className={cn(btnGhost, 'shrink-0 px-2.5 py-1.5 text-xs disabled:opacity-30')} title={courseCode ? `Clone ${courseCode} for a new term — copies syllabus & built lectures` : 'No active course to clone'}>
+                <Copy className="h-3.5 w-3.5" /> Clone
+              </button>
               <button type="button" onClick={onNewCourse} className={cn(btnGhost, 'shrink-0 px-2.5 py-1.5 text-xs')} title="Start a new course in a fresh folder and clean pipeline">
                 <Plus className="h-3.5 w-3.5" /> New
               </button>
@@ -96,7 +101,7 @@ export function Rail({
             )}>
               <span className="mt-[3px] h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" aria-hidden />
               {license.unlimitedCourses ? (
-                <span><strong>Unlimited courses unlocked</strong>{license.discountCode ? ` · ${license.discountCode}` : ''}</span>
+                <span><strong>Unlimited courses unlocked</strong>{license.discountCodeApplied ? ' · discount applied' : ''}</span>
               ) : (
                 <span>
                   <strong>Free plan · {license.count}/{license.limit ?? license.freeCourses} course{license.limit === 1 ? '' : 's'}</strong>

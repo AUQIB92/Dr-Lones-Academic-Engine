@@ -270,6 +270,26 @@ export default function Home() {
     setNewCourseNonce((n) => n + 1);
   }, []);
 
+  const cloneActiveCourse = useCallback(async () => {
+    if (!courseCode) return;
+    const raw = window.prompt(`Clone ${courseCode} for a new term — new course code (2–12 letters/digits, e.g. ${courseCode}B):`, '');
+    if (!raw) return;
+    const newCode = raw.trim().toUpperCase();
+    if (!/^[A-Z0-9][A-Z0-9_-]{1,11}$/.test(newCode) || newCode === courseCode) {
+      toast(`Invalid new code "${raw.trim()}" — use 2–12 letters/digits, different from ${courseCode}.`, true);
+      return;
+    }
+    try {
+      const out = await postJson<{ code: string; files: number; lectures: number; skippedBooks?: boolean }>(`/api/courses/${encodeURIComponent(courseCode)}/clone`, { newCode });
+      toast(`Cloned ${courseCode} → ${out.code} (${out.lectures} lectures, ${out.files} files copied${out.skippedBooks ? '; textbook PDFs not copied — re-drop them in Sources' : ''}).`);
+      setView('studio');
+      setCourseCode(out.code);
+      await loadCourses(out.code);
+      void loadLicense();
+    } catch (e) { toast(e instanceof Error ? e.message : 'Clone failed', true); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseCode]);
+
   const askDeleteCourse = useCallback((code: string) => {
     const c = courses.find((x) => x.code === code);
     if (c) setDeleteTarget({ code: c.code, title: c.title });
@@ -377,6 +397,7 @@ export default function Home() {
               onCourse={selectCourse}
               onNewCourse={startNewCourse}
               onDeleteCourse={askDeleteCourse}
+              onCloneCourse={() => void cloneActiveCourse()}
               detail={detail} qualityOverall={quality?.overall ?? null}
               onUpload={upload}
               onIndex={onIndexTextbook}
