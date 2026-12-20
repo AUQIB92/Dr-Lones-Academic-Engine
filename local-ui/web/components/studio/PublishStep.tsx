@@ -170,6 +170,26 @@ export function PublishStep({
         >
           EPUB ebook (.epub)
         </a>
+        <a
+          href={`/api/courses/${encodeURIComponent(courseCode)}/docx-all`}
+          download={`${courseCode}-docx-all.zip`}
+          className={btnGhost}
+          aria-disabled={!publish || publish.planned.length === 0}
+          style={!publish || publish.planned.length === 0 ? { pointerEvents: 'none', opacity: 0.45 } : undefined}
+          title="Every lecture's notes as Word (.docx), zipped — bulk editable copy of the course"
+        >
+          Word all (.zip)
+        </a>
+        <a
+          href={`/api/courses/${encodeURIComponent(courseCode)}/pptx-all`}
+          download={`${courseCode}-pptx-all.zip`}
+          className={btnGhost}
+          aria-disabled={!publish || publish.planned.length === 0}
+          style={!publish || publish.planned.length === 0 ? { pointerEvents: 'none', opacity: 0.45 } : undefined}
+          title="Every lecture as PowerPoint (.pptx), zipped — bulk editable decks (diagrams are placeholders, see PDFs)"
+        >
+          PowerPoint all (.zip)
+        </a>
       </div>
       <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/70 px-4 py-3.5 ring-1 ring-stone-900/[0.075] shadow-[0_1px_2px_rgba(15,23,42,0.035)] backdrop-blur dark:bg-white/[0.035] dark:ring-white/10">
         <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20">

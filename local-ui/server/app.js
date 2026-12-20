@@ -36,6 +36,7 @@ import { collectQtiPackage } from './qti-export.js';
 import { collectPptx } from './pptx-export.js';
 import { collectDocx } from './docx-export.js';
 import { collectEpub } from './epub-export.js';
+import { collectDocxAll, collectPptxAll } from './multi-export.js';
 import { collectGradebook, gradebookCsv, importApprovedLedger } from './gradebook.js';
 
 // This daemon is API-only. The Next.js web app (local-ui/web) is the user-facing
@@ -299,6 +300,19 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
       if (method === 'POST' && seg[3] === 'clone') {
         const body = await readBody(req);
         return sendJson(res, 201, await cloneCourse(repoRoot, code, body));
+      }
+      if (method === 'GET' && (seg[3] === 'docx-all' || seg[3] === 'pptx-all')) {
+        const isDocx = seg[3] === 'docx-all';
+        const { buffer, filename } = isDocx
+          ? await collectDocxAll(repoRoot, code)
+          : await collectPptxAll(repoRoot, code);
+        res.writeHead(200, {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': `attachment; filename="${filename}"`,
+          'Content-Length': buffer.length,
+        });
+        res.end(buffer);
+        return;
       }
       if (method === 'GET' && seg[3] === 'epub') {
         const { buffer, filename } = await collectEpub(repoRoot, code, { lecture: url.searchParams.get('lecture') || undefined });
