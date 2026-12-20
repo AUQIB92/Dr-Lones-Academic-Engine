@@ -78,7 +78,7 @@
         "dmg"
       ],
       "icon": "build/icon.icns",
-      "identity": null,
+      "identity": "-",
       "hardenedRuntime": false
     },
     "dmg": {
