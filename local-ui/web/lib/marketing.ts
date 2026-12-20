@@ -6,13 +6,15 @@
  * For a public deploy, set these build-time env vars to your GitHub Release
  * (or CDN) URLs instead — no code change needed:
  *
- *   NEXT_PUBLIC_DOWNLOAD_MAC_URL=https://github.com/<owner>/<repo>/releases/download/v1.0.0-beta.2/AcadEng-1.0.0-arm64.dmg
- *   NEXT_PUBLIC_DOWNLOAD_WIN_URL=https://github.com/<owner>/<repo>/releases/download/v1.0.0-beta.2/AcadEng.Setup.1.0.0.exe
+ *   NEXT_PUBLIC_DOWNLOAD_MAC_URL=https://github.com/<owner>/<repo>/releases/download/desktop-v1.0.0-beta.3/AcadEng-1.0.0-arm64.dmg
+ *   NEXT_PUBLIC_DOWNLOAD_WIN_URL=https://github.com/<owner>/<repo>/releases/download/desktop-v1.0.0-beta.3/AcadEng.Setup.1.0.0.exe
  *
- * Values below are synced (2026-12-20) to the public v1.0.0-beta.2 GitHub
- * Release assets — the files the live homepage actually serves. The local
- * desktop/dist/ builds may differ; resync sizes/hashes from the release
- * digests whenever a new beta is published:
+ * Values below are synced (2026-12-20) to the public desktop-v1.0.0-beta.3
+ * GitHub Release assets — the files the live homepage actually serves
+ * (verified against the release SHA256SUMS.txt). The local desktop/dist/
+ * builds may differ; resync sizes/hashes from the release digests whenever
+ * a new beta is published. Note the CI Intel asset is named
+ * AcadEng-1.0.0.dmg (no -x64 suffix) — point DOWNLOAD_MAC_X64_URL at it:
  *   shasum -a 256 desktop/dist/AcadEng-1.0.0-arm64.dmg desktop/dist/AcadEng-1.0.0-x64.dmg "desktop/dist/AcadEng Setup 1.0.0.exe"
  */
 export const BETA_VERSION = '1.0.0';
@@ -35,9 +37,9 @@ export const DOWNLOADS: Record<'mac' | 'win' | 'macX64', PlatformDownload> = {
     os: 'mac',
     file: 'AcadEng-1.0.0-arm64.dmg',
     url: process.env.NEXT_PUBLIC_DOWNLOAD_MAC_URL || '/downloads/mac',
-    size: '203 MB',
-    sizeBytes: 213276423,
-    sha256: '06d678d56a352cce8f54d5cd41ed77df1bb52661bf825a1e3310460ff97f34f8',
+    size: '179 MB',
+    sizeBytes: 187628609,
+    sha256: '200a762675e4b9df14c379ee89d9c850c00666ea881b668bb2a66b70df83763c',
     requirement: 'Apple Silicon · macOS 12 or later · .dmg',
     cta: 'Download for macOS',
   },
@@ -45,9 +47,9 @@ export const DOWNLOADS: Record<'mac' | 'win' | 'macX64', PlatformDownload> = {
     os: 'win',
     file: 'AcadEng Setup 1.0.0.exe',
     url: process.env.NEXT_PUBLIC_DOWNLOAD_WIN_URL || '/downloads/win',
-    size: '193 MB',
-    sizeBytes: 202218996,
-    sha256: '3ecc55306a95635c51f7403cc8e7b449bfb90dd9fc37b7af2c01ea1a43fe5cbd',
+    size: '174 MB',
+    sizeBytes: 182786886,
+    sha256: '83ebd702fb9596bcce9daf591bbd2c884cd95590921ff5f67d1362007392ba8e',
     requirement: 'Windows 10 / 11 · 64-bit · .exe installer',
     cta: 'Download for Windows',
   },
@@ -55,9 +57,9 @@ export const DOWNLOADS: Record<'mac' | 'win' | 'macX64', PlatformDownload> = {
     os: 'mac',
     file: 'AcadEng-1.0.0-x64.dmg',
     url: process.env.NEXT_PUBLIC_DOWNLOAD_MACX64_URL || '/downloads/mac-x64',
-    size: '216 MB',
-    sizeBytes: 226402843,
-    sha256: '841288ec201103a0ae7ac9f3aaa761dcb131e30640d8d27409d92b26e4fc3133',
+    size: '184 MB',
+    sizeBytes: 192503494,
+    sha256: '1039e0c0c8f6f609397a01fc13dde371f7377ed9ffda744ff856b746f49fbae2',
     requirement: 'Intel Mac · macOS 12 or later · .dmg',
     cta: 'Download for Intel Mac',
   },
