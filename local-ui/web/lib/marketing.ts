@@ -6,10 +6,10 @@
  * For a public deploy, set these build-time env vars to your GitHub Release
  * (or CDN) URLs instead — no code change needed:
  *
- *   NEXT_PUBLIC_DOWNLOAD_MAC_URL=https://github.com/<owner>/<repo>/releases/download/desktop-v1.0.0-beta.9/AcadEng-1.0.0-arm64.dmg
- *   NEXT_PUBLIC_DOWNLOAD_WIN_URL=https://github.com/<owner>/<repo>/releases/download/desktop-v1.0.0-beta.9/AcadEng.Setup.1.0.0.exe
+ *   NEXT_PUBLIC_DOWNLOAD_MAC_URL=https://github.com/<owner>/<repo>/releases/download/desktop-v1.0.0-beta.10/AcadEng-1.0.0-arm64.dmg
+ *   NEXT_PUBLIC_DOWNLOAD_WIN_URL=https://github.com/<owner>/<repo>/releases/download/desktop-v1.0.0-beta.10/AcadEng.Setup.1.0.0.exe
  *
- * Values below are synced (2026-12-20) to the public desktop-v1.0.0-beta.9
+ * Values below are synced (2026-12-20) to the public desktop-v1.0.0-beta.10
  * GitHub Release assets — the files the live homepage actually serves
  * (verified against the release SHA256SUMS.txt). The local desktop/dist/
  * builds may differ; resync sizes/hashes from the release digests whenever
@@ -38,8 +38,8 @@ export const DOWNLOADS: Record<'mac' | 'win' | 'macX64' | 'linux' | 'linuxDeb', 
     file: 'AcadEng-1.0.0-arm64.dmg',
     url: process.env.NEXT_PUBLIC_DOWNLOAD_MAC_URL || '/downloads/mac',
     size: '179 MB',
-    sizeBytes: 186625726,
-    sha256: '14825df2c8299ca5b8ef400175202882493387712e455f0b54b89609367d31ea',
+    sizeBytes: 220161119,
+    sha256: 'a70bd9b1b579df00cf48603aba02156e0cd7e4e2ce940d82deb95988a5d93e98',
     requirement: 'Apple Silicon · macOS 12 or later · .dmg',
     cta: 'Download for macOS',
   },
@@ -48,8 +48,8 @@ export const DOWNLOADS: Record<'mac' | 'win' | 'macX64' | 'linux' | 'linuxDeb', 
     file: 'AcadEng Setup 1.0.0.exe',
     url: process.env.NEXT_PUBLIC_DOWNLOAD_WIN_URL || '/downloads/win',
     size: '174 MB',
-    sizeBytes: 182851819,
-    sha256: '19a5ab507e37abb212be5ffbc8e4c0bf3b581f90548a86b7c81bc1e863b75f93',
+    sizeBytes: 215440264,
+    sha256: '03b4c92380a04b342843ec3ae2ae0e1fbc060a1515cc0179dac61fb5a0314d69',
     requirement: 'Windows 10 / 11 · 64-bit · .exe installer',
     cta: 'Download for Windows',
   },
@@ -58,8 +58,8 @@ export const DOWNLOADS: Record<'mac' | 'win' | 'macX64' | 'linux' | 'linuxDeb', 
     file: 'AcadEng-1.0.0-x64.dmg',
     url: process.env.NEXT_PUBLIC_DOWNLOAD_MACX64_URL || '/downloads/mac-x64',
     size: '184 MB',
-    sizeBytes: 194977010,
-    sha256: '689b1297c3f24a3c8c5bba2e7841bc7199591af90371080dacff4938ab4501da',
+    sizeBytes: 228476454,
+    sha256: '625bb544d7c3e07190d2abb41222e5ce95fee41078a1f620195e48f0ac9dc9e8',
     requirement: 'Intel Mac · macOS 12 or later · .dmg',
     cta: 'Download for Intel Mac',
   },
@@ -68,18 +68,18 @@ export const DOWNLOADS: Record<'mac' | 'win' | 'macX64' | 'linux' | 'linuxDeb', 
     file: 'AcadEng-1.0.0.AppImage',
     url: process.env.NEXT_PUBLIC_DOWNLOAD_LINUX_URL || '/downloads/linux',
     size: '190 MB',
-    sizeBytes: 199742003,
-    sha256: '42a331556f3c726c70f1efdfc689ef00e08b6c72e02d5a9884e9ad8c87a289d1',
+    sizeBytes: 231518653,
+    sha256: '5275aa7925ee76448a0cc3fcedde47a04414cada33585ecd99754f07df555121',
     requirement: 'Linux 64-bit · portable AppImage — no install, run it anywhere',
     cta: 'Download for Linux (.AppImage)',
   },
   linuxDeb: {
     os: 'linux',
     file: 'acadeng-desktop_1.0.0_amd64.deb',
-    url: process.env.NEXT_PUBLIC_DOWNLOAD_LINUX_DEB_URL || 'https://github.com/AUQIB92/Dr-Lones-Academic-Engine/releases/download/desktop-v1.0.0-beta.9/acadeng-desktop_1.0.0_amd64.deb',
+    url: process.env.NEXT_PUBLIC_DOWNLOAD_LINUX_DEB_URL || 'https://github.com/AUQIB92/Dr-Lones-Academic-Engine/releases/download/desktop-v1.0.0-beta.10/acadeng-desktop_1.0.0_amd64.deb',
     size: '157 MB',
-    sizeBytes: 164586992,
-    sha256: '7ada08c4a09b11834cebeb21c69215e36b9ad442ba6ab591e165af0d78bf8147',
+    sizeBytes: 195380248,
+    sha256: 'e6fd24869e30246e049d2deb3dcd2b93ab7e6aa8808786749f14bd7f7ece4a7b',
     requirement: 'Linux 64-bit · Debian/Ubuntu package (.deb)',
     cta: 'Download .deb',
   },
