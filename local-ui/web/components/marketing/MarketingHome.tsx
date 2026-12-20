@@ -23,7 +23,7 @@ const FAQS = [
   { q: 'Where do my files live?', a: 'In a workspace folder on your machine — by default ~/Documents/AcadEng. App settings live in ~/Library/Application Support/AcadEng (macOS) or %APPDATA%\\AcadEng (Windows). Textbooks, drafts and answer keys are never uploaded.' },
 ];
 
-function DownloadCard({ item, current, intel, altLabel }: { item: PlatformDownload; current: boolean; intel?: PlatformDownload; altLabel?: string }) {
+function DownloadCard({ item, current, alternatives = [] }: { item: PlatformDownload; current: boolean; alternatives?: PlatformDownload[] }) {
   const sameOrigin = item.url.startsWith('/');
   const Icon = item.os === 'mac' ? AppleIcon : item.os === 'linux' ? LinuxIcon : WindowsIcon;
   const title = item.os === 'mac' ? 'AcadEng for Mac' : item.os === 'linux' ? 'AcadEng for Linux' : 'AcadEng for Windows';
@@ -42,22 +42,22 @@ function DownloadCard({ item, current, intel, altLabel }: { item: PlatformDownlo
         <Icon />
         {item.cta}
       </a>
-      <details className="axm-dl-hash">
-        <summary>Verify SHA-256 checksum</summary>
-        <code>{item.sha256}</code>
-      </details>
-      {intel && (
-        <p style={{ margin: '14px 0 0', fontSize: 13 }}>
-          <a className="axm-textlink" href={intel.url} {...(intel.url.startsWith('/') ? { download: intel.file } : {})}>
-            {altLabel ?? `Intel Mac (.dmg · ${intel.size})`}
-          </a>
+      {alternatives.map(alt => (
+        <p key={alt.file} style={{ margin: '14px 0 0', fontSize: 13 }}>
+          <a className="axm-textlink" href={alt.url} download={alt.file}>{alt.cta} · {alt.size}</a>
         </p>
-      )}
+      ))}
+      <details className="axm-dl-hash">
+        <summary>Verify SHA-256 checksums</summary>
+        {[item, ...alternatives].map(asset => (
+          <div key={asset.file}><strong>{asset.cta}</strong><code>{asset.sha256}</code></div>
+        ))}
+      </details>
     </article>
   );
 }
 
-export default function MarketingHome({ downloads }: { downloads: Record<'mac' | 'win' | 'macX64' | 'linux' | 'linuxDeb', PlatformDownload> }) {
+export default function MarketingHome({ downloads }: { downloads: typeof import('@/lib/marketing').DOWNLOADS }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [os, setOs] = useState<'mac' | 'win' | 'linux' | null>(null);
   const [dlCount, setDlCount] = useState<number | null>(null);
@@ -215,8 +215,9 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
                     {item.cta}
                   </a>
                 ))}
+                <a href="#download" className="axm-textlink">Intel Mac, ARM64 Linux and .deb packages</a>
                 <dl className="axm-specs">
-                  <div><dt>Version</dt><dd>{BETA_VERSION} · {BETA_LABEL}</dd></div>
+                  <div><dt>Version</dt><dd>{BETA_LABEL}</dd></div>
                   <div><dt>macOS</dt><dd>{downloads.mac.size} · Apple Silicon</dd></div>
                   <div><dt>Windows</dt><dd>{downloads.win.size} · Win 10/11 64-bit</dd></div>
                   <div><dt>Linux</dt><dd>{downloads.linux.size} · AppImage + .deb</dd></div>
@@ -329,13 +330,13 @@ export default function MarketingHome({ downloads }: { downloads: Record<'mac' |
               </p>
             </div>
             <div className="axm-dl-grid2">
-              <DownloadCard item={downloads.mac} current={os === 'mac'} intel={downloads.macX64} />
+              <DownloadCard item={downloads.mac} current={os === 'mac'} alternatives={[downloads.macX64]} />
               <DownloadCard item={downloads.win} current={os === 'win'} />
-              <DownloadCard item={downloads.linux} current={os === 'linux'} intel={downloads.linuxDeb} altLabel={`Debian/Ubuntu (.deb · ${downloads.linuxDeb.size})`} />
+              <DownloadCard item={downloads.linux} current={os === 'linux'} alternatives={[downloads.linuxDeb, downloads.linuxArm, downloads.linuxArmDeb]} />
             </div>
             <p className="axm-dl-note">
-              Beta builds are not yet code-signed. On macOS, right-click AcadEng → Open on first launch.
-              On Windows, choose <strong>More info → Run anyway</strong> if SmartScreen appears.
+              Mac builds are ad hoc signed and unnotarized. Windows Setup is unsigned.
+              Check the SHA-256 checksum before installing.
             </p>
           </div>
         </section>

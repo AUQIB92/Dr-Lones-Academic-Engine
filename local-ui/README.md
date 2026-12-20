@@ -15,9 +15,13 @@ works locally with zero configuration.
 
 | Platform | Installer |
 |---|---|
-| macOS (Apple Silicon & Intel) | `AcadEng-1.0.0-arm64.dmg` → drag **AcadEng** to Applications |
-| Windows | `AcadEng Setup 1.0.0.exe` |
-| Linux | `AcadEng.AppImage` (or the `.deb`) |
+| macOS | Choose the Apple Silicon or Intel DMG and drag AcadEng to Applications |
+| Windows | Download Windows Setup for x64 |
+| Linux | Choose the x64 or ARM64 AppImage or Debian package |
+
+[Download AcadEng and verify SHA-256 checksums](https://acadeng.netlify.app/#download)
+
+For releases, run `node web/scripts/sync-installers.mjs <release-directory> <version>` from local-ui using the final GitHub asset names. Publish the matching `acadeng-v<version>` release before deploying the updated manifest.
 
 On first launch the app creates (or lets you pick) **where your courses live** —
 a workspace folder (Documents/AcademicEngine by default, scaffolded for you:

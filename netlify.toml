@@ -1,6 +1,5 @@
-# Netlify deploy for the Acadexa Beta homepage + Studio (Next.js app).
-# The desktop installers themselves are built by .github/workflows/desktop.yml;
-# point the download env vars at those release assets after a desktop build.
+# AcadEng homepage and Studio. Run web/scripts/sync-installers.mjs against
+# the release assets before deploying a new desktop version.
 [build]
   base = "local-ui/web"
   command = "npm run build"

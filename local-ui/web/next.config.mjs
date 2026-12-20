@@ -9,6 +9,8 @@ const nextConfig = {
   // Turbopack refuses files outside the project root by default.
   // Desktop Webpack packaging expects server.js directly inside standalone.
   ...(process.env.ACADENG_DESKTOP_BUILD !== '1' ? { turbopack: { root: path.resolve(__dirname, '..') } } : {}),
+  // Installers are served by GitHub Releases. Never bundle local builds into a server function.
+  outputFileTracingExcludes: { '/*': ['../desktop/dist/**/*', '../desktop/resources/**/*'] },
   reactStrictMode: true,
   // A signed Electron bundle must remain read-only after launch.
   ...(process.env.ACADENG_DESKTOP_BUILD === '1' ? { experimental: { isrFlushToDisk: false } } : {}),
