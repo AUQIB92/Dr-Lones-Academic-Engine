@@ -225,7 +225,7 @@ function ensureSkillsSeed(workspace) {
       if (!fs.existsSync(source)) return;
       if (fs.existsSync(target)) {
         const digest = require('node:crypto').createHash('sha256').update(fs.readFileSync(target)).digest('hex');
-        if (digest !== '1414a4189ddedc0be8240474f723a6e29176b8cd9ff3988eb64266d2eeb8a6f4' && digest !== '845e5cb685295573ddbc206438d3486560ecaeec0f8b2e109d62a43071ff514c') return;
+        if (digest !== '6a259369d08d9a8a713803f9366f457025e0d658a41544aba97ccb434793a3c9' && digest !== '1414a4189ddedc0be8240474f723a6e29176b8cd9ff3988eb64266d2eeb8a6f4' && digest !== '845e5cb685295573ddbc206438d3486560ecaeec0f8b2e109d62a43071ff514c') return;
       }
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.copyFileSync(source, target);

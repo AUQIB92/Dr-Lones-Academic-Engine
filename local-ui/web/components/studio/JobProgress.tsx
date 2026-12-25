@@ -7,7 +7,7 @@ import { cn } from '@/components/ui';
 import { formatTokens, formatUsd } from '@/lib/usage';
 
 export type RunSpec =
-  | { kind: 'command'; command: string; label: string }
+  | { kind: 'command'; options?: Record<string,string>; command: string; label: string }
   | { kind: 'workflow'; workflow: string; options?: Record<string, string>; lecture?: string; topic?: string; label: string };
 
 export interface JobState {
@@ -45,7 +45,7 @@ export function useJobRunner(opts: { runnerId: string; courseCode: string; onFin
       try {
         const modelFields = { ...(model ? { model } : {}), ...(variant ? { variant } : {}) };
         const body = spec.kind === 'command'
-          ? { command: spec.command, runner: runnerId, courseCode, checkpoints: false, ...modelFields }
+          ? { command: spec.command, options: spec.options, runner: runnerId, courseCode, checkpoints: false, ...modelFields }
           : {
               workflow: spec.workflow, options: spec.options, lecture: spec.lecture, topic: spec.topic,
               runner: runnerId, courseCode, checkpoints: false, ...modelFields,

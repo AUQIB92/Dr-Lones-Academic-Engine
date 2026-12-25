@@ -71,13 +71,14 @@ export class JobManager {
     this._emit(job, { type: 'log', text: `Starting ${workflow} with ${adapter.label} for ${courseCode}${lecture ? '/' + lecture : ''}…` });
 
     const verifyVideo = workflow === 'explainer-video' ? videoOutputCheck(this.repoRoot, courseCode, lecture) : null;
-    adapter.runWorkflow({ prompt, checkpoints: Boolean(checkpoints), model: cleanModel, variant: cleanVariant }, (ev) => {
+    adapter.runWorkflow({ prompt, checkpoints: Boolean(checkpoints), model: cleanModel, variant: cleanVariant }, async (ev) => {
       if (ev.type === 'stage') job.stage = ev.stage;
       if (ev.type === 'checkpoint') job.status = 'awaiting-approval';
       if (ev.type === 'usage') job.usage = ev.usage;
       if (ev.type === 'done') {
         if (verifyVideo && !ev.cancelled && ev.code === 0) {
-          const message = verifyVideo();
+          this._emit(job, {type:'stage', stage:'Checking video, narration and caption timing'});
+          const message = await verifyVideo();
           if (message) {
             this._emit(job, { type: 'error', message });
             ev = { ...ev, code: 1 };

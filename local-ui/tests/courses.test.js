@@ -266,8 +266,8 @@ test('video completion rejects stale MP4s, scripts alone and invalid media', asy
     await fs.writeFile(file, 'stale');
     const check = videoOutputCheck(root, 'CS502', '01-intro');
     await fs.writeFile(path.join(dir, '01-intro-explainer-script.md'), 'draft');
-    assert.match(check(), /No new/);
+    assert.match(await check(), /No new/);
     await fs.writeFile(file, 'incomplete');
-    assert.ok(check());
+    assert.ok(await check());
   } finally { await fs.rm(root, { recursive: true, force: true }); }
 });

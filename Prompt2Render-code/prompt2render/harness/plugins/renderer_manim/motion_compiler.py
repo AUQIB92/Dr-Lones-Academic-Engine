@@ -984,6 +984,7 @@ class _P2RGeometrySafeMixin:
     # Hairline connectors (arrows/lines) legitimately pass near text; only
     # flag text/geometry contact with meaningful area.
     P2R_GEOM_MIN_OVERLAP = 0.05
+    P2R_COURSE_STRICT = __COURSE_STRICT__
     P2R_SAFE_X = 6.66
     P2R_SAFE_Y = 3.65
     P2R_CAPTION_TOP = -2.55
@@ -2198,6 +2199,10 @@ class _P2RGeometrySafeMixin:
                         f"{ratio:.0%}"
                     )
 
+        # Fail closed on residual stable text conflicts in course videos.
+        if findings and self.P2R_COURSE_STRICT:
+            raise RuntimeError("Course text collision or overflow. Repair this scene: " + " | ".join(findings))
+
         # Stable text/geometry overlap check. A text fully contained in a
         # single shape is an intentional label-in-panel and is exempt; a
         # text straddling a shape border is a collision.
@@ -2333,6 +2338,8 @@ def _current_guard_source() -> str:
     """
 
     return _GEOMETRY_GUARD_TEMPLATE.replace(
+        "__COURSE_STRICT__", str(os.environ.get("ACADENG_STRICT_VIDEO") == "1")
+    ).replace(
         "__P2R_CAPTION_BLOCK__",
         _CAPTION_SUPPRESSION_BLOCK.strip("\n"),
     ).replace(

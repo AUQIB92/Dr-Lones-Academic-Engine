@@ -7,6 +7,7 @@ import {
 import type { CourseDetail, Lecture, LectureSchedule as LectureScheduleData } from '@/lib/api';
 import { api, desktopBridge } from '@/lib/api';
 import { Card, StepIntro, Tag, btnGhost, btnPrimary, cn } from '@/components/ui';
+import { RevisionPanel } from './RevisionPanel';
 import { SemesterOverview } from './SemesterOverview';
 import { JobProgress, useJobRunner } from './JobProgress';
 
@@ -113,6 +114,13 @@ export function MaterialsStep({
   }, [detail.code, target, planTick, refreshNonce]);
 
   const [query, setQuery] = useState('');
+  const [renderer,setRenderer] = useState('Auto');
+  const [prefs,setPrefs] = useState({level:'Undergraduate', rigor:'Worked example to exam problem', language:'Plain English', minutes:'50', goal:''});
+  const prefKey = 'acadeng-brief-'+detail.code;
+  useEffect(()=>{
+    try { const saved=localStorage.getItem(prefKey); setPrefs(saved?JSON.parse(saved):{level:'Undergraduate',rigor:'Worked example to exam problem',language:'Plain English',minutes:'50',goal:''}); } catch { /* storage unavailable */ }
+  },[prefKey]);
+  const teachingBrief = JSON.stringify(prefs);
   const [duration, setDuration] = useState('2-3 min');
   const matches = (l: {number: number; title: string; subtopics: string}, unit: string) =>
     [String(l.number).padStart(2, '0'), l.title, l.subtopics, unit].join(' ').toLowerCase().includes(query.trim().toLowerCase());
@@ -140,7 +148,7 @@ export function MaterialsStep({
   const runPlan = async (): Promise<boolean> => {
     if (!current || busy) return false;
     const ok = await job.run({
-      kind: 'workflow', workflow: 'lecture-plan', lecture: target,
+      kind: 'workflow', workflow: 'lecture-plan', lecture: target, options:{teachingBrief},
       topic: `${current.title} — ${current.subtopics}`.slice(0, 500),
       label: `Research & plan — ${current.title}`,
     });
@@ -159,7 +167,7 @@ export function MaterialsStep({
     if (needPlan) {
       setBatch({ i: ++i, total });
       const ok = await job.run({
-        kind: 'workflow', workflow: 'lecture-plan', lecture: target,
+        kind: 'workflow', workflow: 'lecture-plan', lecture: target, options:{teachingBrief},
         topic: `${current.title} — ${current.subtopics}`.slice(0, 500),
         label: `Research & plan (${i}/${total}) — ${current.title}`,
       });
@@ -170,8 +178,8 @@ export function MaterialsStep({
       setBatch({ i: ++i, total });
       const ok = await job.run({
         ...(d.id === 'video'
-          ? {kind: 'workflow' as const, workflow: 'explainer-video', lecture: target, topic: current.title, options: {duration}}
-          : {kind: 'command' as const, command: d.command(`${detail.code}/${target}`)}),
+          ? {kind: 'workflow' as const, workflow: 'explainer-video', lecture: target, topic: current.title, options: {duration, renderer, teachingBrief}}
+          : {kind: 'command' as const, options:{teachingBrief}, command: d.command(`${detail.code}/${target}`)}),
         label: `${d.label} (${i}/${total}) — ${current.title}`,
       });
       if (!ok) { failed = true; break; }
@@ -285,6 +293,20 @@ export function MaterialsStep({
                 </div>
               </Card>
 
+              <Card>
+                <details className="text-sm">
+                  <summary className="cursor-pointer font-semibold">Teaching preferences · {prefs.level} · {prefs.minutes} min</summary>
+                  <div className="mt-3 grid gap-3 md:grid-cols-2">
+                    {([['level','Prior knowledge'],['rigor','Problem difficulty'],['language','Language and reading level'],['minutes','Class minutes'],['goal','Course goals and source preferences']] as const).map(([key,label])=>
+                      <label key={key}>{label}<input className="mt-1 block w-full rounded-lg border bg-white p-2 dark:bg-slate-900" disabled={busy} maxLength={180} value={prefs[key]} onChange={e=>setPrefs({...prefs,[key]:e.target.value})}/></label>)}
+                  </div>
+                  <p className="my-2 text-xs">Applies to new plans and builds in this session. Save to reuse for {detail.code} on this device.</p>
+                  <button type="button" className={btnGhost} onClick={()=>{try{localStorage.setItem(prefKey,teachingBrief);onToast('Course preferences saved.');}catch{onToast('Storage unavailable.',true);}}}>Save for this course</button>
+                </details>
+                <RevisionPanel key={detail.code+target} code={detail.code} runner={runnerId} busy={busy}
+                  files={[...(plan.exists?[planPath]:[]),...Object.values(built?.artifacts||{}).flat().filter(f=>/\.(tex|md)$/i.test(f))]}
+                  refresh={()=>{setPlanTick(t=>t+1);onRefresh();}}/>
+              </Card>
               {/* Research & plan */}
               <Card className="bg-gradient-to-b from-white/95 to-amber-50/30 dark:from-slate-900/85 dark:to-amber-500/[0.04]">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -376,13 +398,18 @@ export function MaterialsStep({
                 </div>
 
                 {picked.includes('video') && <div className="mt-4 flex flex-wrap items-end justify-between gap-3 rounded-xl bg-teal-50 p-4 dark:bg-teal-950">
+                  <label className="text-sm font-semibold">Visual renderer
+                    <select disabled={busy} className="mt-1 block rounded-lg border bg-white p-2 dark:bg-slate-900" value={renderer} onChange={e=>setRenderer(e.target.value)}>
+                      <option>Auto</option><option>Diagram</option><option>Manim</option>
+                    </select>
+                  </label>
                   <label className="text-sm font-semibold">Target video length
                     <select disabled={busy} className="mt-1 block rounded-lg border bg-white p-2 dark:bg-slate-900" value={duration} onChange={e => setDuration(e.target.value)}>
                       <option value="60-90 seconds">60–90 seconds</option><option value="2-3 min">2–3 minutes</option><option value="5 min">5 minutes</option>
                     </select>
                   </label>
                   <button type="button" disabled={busy} className={btnGhost} onClick={onOpenVoice}>Voice &amp; video settings</button>
-                  <p className="w-full text-xs">Before your first video, set up the renderer and test the narration in settings. Your selection stays here when you return.</p>
+                  <p className="w-full text-xs">Auto uses fast diagrams for layers, processes, simple circuits and RGB mixing. Choose Manim for custom scenes and equations. Check source facts and preview with subtitles before sharing.</p>
                 </div>}
                 {picked.some(readyFor) && <p role="status" className="mt-3 text-sm font-semibold text-amber-800 dark:text-amber-200">
                   Rebuilding may replace existing files for {DELIVERABLES.filter(d => picked.includes(d.id) && readyFor(d.id)).map(d => d.label).join(', ')}.

@@ -2745,6 +2745,15 @@ def cmd_placeholders(a):
             visuals.stock_card(d, sec.index, sec.title)
 
 
+def cmd_diagram(a):
+    from prompt2render.anatomy_fast import render_project
+    d, script = _load(a.slug)
+    try:
+        print(render_project(d, script, a.preview, a.speed))
+    except (OSError, ValueError, TypeError, KeyError, IndexError) as e:
+        sys.exit(f"[diagram] Check anatomy.json and aligned sections: {e}")
+
+
 def cmd_manim(a):
     from prompt2render import visuals
     d, s = _load(a.slug)
@@ -3573,6 +3582,11 @@ def main() -> None:
 
     ph = add("placeholders", cmd_placeholders, "title cards for missing sections")
     ph.add_argument("slug")
+
+    diagram = add("diagram", cmd_diagram, "render aligned anatomy.json with cached sections")
+    diagram.add_argument("slug")
+    diagram.add_argument("--preview", type=int, help="preview the first five seconds of one section")
+    diagram.add_argument("--speed", choices=["fast", "balanced", "quality"])
 
     mn = add("manim", cmd_manim, "render one hand-authored Manim scene")
     mn.add_argument("slug"); mn.add_argument("pyfile"); mn.add_argument("scene")

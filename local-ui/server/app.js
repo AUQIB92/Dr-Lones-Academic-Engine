@@ -1,3 +1,4 @@
+import { revision } from './revisions.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -535,6 +536,9 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
       }
     }
 
+    if (url.pathname === '/api/revision' && method === 'POST') {
+      return sendJson(res, 200, await revision(repoRoot, await readBody(req), jobs.lock));
+    }
     if (url.pathname === '/api/file' && method === 'GET') return handleFile(req, res, url);
     if (url.pathname === '/api/compile' && method === 'POST') { const body = await readBody(req); return compileTex(res, body); }
     if (url.pathname === '/api/quality/score' && method === 'POST') {

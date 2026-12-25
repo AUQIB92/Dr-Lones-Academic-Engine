@@ -51,6 +51,16 @@ def label(draw, box, text, size, color=INK, bold=False, lines=1, minimum=18):
         value = '\n'.join(rows)
         a, b, c, d = draw.multiline_textbbox((0, 0), value, font=f, spacing=12)
         if c - a <= w * 2 and d - b <= h * 2:
+            # Check final glyph bounds including descenders, not character counts.
+            bounds = (x, y, x+(c-a)/2, y+(d-b)/2)
+            if x < 64 or y < 36 or bounds[2] > 1216 or bounds[3] > 612:
+                raise ValueError(f'Outside title-safe area: {text}')
+            if not hasattr(draw, 'labels'):
+                draw.labels = []
+            for left, top, right, bottom in draw.labels:
+                if x < right+2 and bounds[2]+2 > left and y < bottom+2 and bounds[3]+2 > top:
+                    raise ValueError(f'Overlapping labels: {text}')
+            draw.labels.append(bounds)
             draw.multiline_text((x*2-a, y*2-b), value, color, font=f, spacing=12)
             return
     raise ValueError(f'Shorten or split this label: {text}')
@@ -106,7 +116,7 @@ def artwork(board, cue, number, resolution):
             track(draw, [(x, centers[-1]), (x, centers[0])], '#47647e')
         for i, center in enumerate(centers):
             shade = COLORS[i] if i == selected else '#45627c'
-            slab(draw, 424, center, 224, 54, 18, shade)
+            slab(draw, 424, center, 224, min(54, (step-26)/2), 18, shade)
             pins.append((164, center))
             track(draw, [(180, center), (213, center)], shade)
             for j in range(-3, 4):
@@ -146,6 +156,8 @@ def artwork(board, cue, number, resolution):
         path = [(175, 365), (175, 245), (634, 245), (634, 480), (175, 480), (175, 365)]
         track(draw, path, '#8caabe')
         rect(draw, 151, 332, 48, 66, '#11263e')
+        track(draw, [(175, 331), (175, 346)], '#8caabe')
+        track(draw, [(175, 380), (175, 399)], '#8caabe')
         rect(draw, 141, 346, 68, 8, COLORS[0], 3)
         rect(draw, 157, 372, 36, 8, COLORS[0], 3)
         rect(draw, 350, 236, 100, 18, '#11263e')
@@ -156,6 +168,8 @@ def artwork(board, cue, number, resolution):
             track(draw, [(611, 365-23*s), (657, 365+23*s)], BG if closed else SOFT)
         if not closed:
             path = []
+        state = 'Closed · lamp on' if closed else 'Open · lamp off'
+        label(draw, (252, 513, 385, 35), state, 24, INK, True)
     for i, (x, y) in enumerate(pins):
         rect(draw, x-18, y-18, 36, 36, palette[i], 18)
         label(draw, (x-6, y-8, 22, 20), str(i+1), 21, BG, True)
@@ -172,7 +186,9 @@ def artwork(board, cue, number, resolution):
     for i in range(len(board['cues'])):
         stride = 1136/len(board['cues'])
         rect(draw, 72+i*stride, 605, stride-4, 4, MINT if i <= number else '#2b455f', 2)
-    return im.resize(resolution, Image.Resampling.LANCZOS), path
+    result = im.resize(resolution, Image.Resampling.LANCZOS)
+    result.info['labels'] = draw.labels
+    return result, path
 
 
 def plan(board, sentences, frames, fps):
@@ -183,6 +199,8 @@ def plan(board, sentences, frames, fps):
         raise ValueError('Use 2–5 parts, or exactly source, switch and load for a circuit')
     if not 1 <= len(board['cues']) <= 24:
         raise ValueError('Use 1–24 cues per section')
+    if len(set(name.strip().casefold() for name in board['parts'])) != n:
+        raise ValueError('Use distinct part labels')
     starts = []
     for cue in board['cues']:
         idx = cue['sentence']
@@ -196,6 +214,17 @@ def plan(board, sentences, frames, fps):
                 raise ValueError('Light diagrams need red, green, blue and three RGB bytes per cue')
         if board['kind'] == 'circuit' and type(cue.get('closed')) is not bool:
             raise ValueError('Every circuit cue needs a boolean closed state')
+        # Reject explicit claims that contradict the circuit or channel state.
+        import re
+        note = cue['note'].casefold()
+        if board['kind'] == 'circuit':
+            wrong = r'\b(?:lamp|bulb) (?:is )?off\b|\bopen circuit\b' if cue['closed'] else r'\b(?:lamp|bulb) (?:is )?on\b|\bclosed circuit\b'
+            if re.search(wrong, note):
+                raise ValueError('Caption contradicts the circuit state')
+        if board['kind'] == 'light':
+            for channel, value in zip(('red','green','blue'),cue['rgb']):
+                if re.search(r'\b'+channel+r' (?:is )?'+('off' if value else 'on')+r'\b',note):
+                    raise ValueError('Caption contradicts RGB channel values')
         start = round(float(sentences[idx-1]['start'])*fps) if idx != 1 else 0
         if (not starts and idx != 1) or (starts and starts[-1] >= start) or start >= frames:
             raise ValueError('Begin at sentence 1 and advance in narration order')
@@ -220,6 +249,10 @@ def poses(board, spans, profile):
         for frame in range(first, end):
             t = (frame-first)/max(1, end-first-1)
             pos = point(path, t*t*(3-2*t)) if path else None
+            if pos:
+                x, y = pos
+                if any(l-16 < x < r+16 and t-16 < y < b+16 for l,t,r,b in plate.info['labels']):
+                    raise ValueError(f'Motion hides a label in cue {i+1}')
             yield plate, pos, i
 
 
@@ -259,3 +292,64 @@ def encode(path, source, profile, engine):
         proc.stdin.close()
         if proc.wait():
             raise RuntimeError('Diagram encoding failed')
+
+
+def render_project(project, script, preview=None, speed=None):
+    """Render the aligned project. A preview never modifies accepted output."""
+    import hashlib
+    import json
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from PIL import __version__
+    from . import align, cfg, finish, voice
+
+    profile = PROFILES[speed or os.getenv('ACADENG_VIDEO_SPEED', 'balanced')]
+    fps = profile[2]
+    boards = json.loads((project / 'anatomy.json').read_text(encoding='utf8'))
+    audio = voice.audio_map(project)
+    cache = project / 'build' / 'diagrams'
+    cache.mkdir(parents=True, exist_ok=True)
+    clips = {}
+    def digest(p):
+        return hashlib.sha256(p.read_bytes()).hexdigest()
+    fonts = [getattr(font(44, b), 'path', None) for b in (True, False)]
+    renderer = [digest(Path(__file__)), __version__, profile,
+                [digest(Path(p)) if p and Path(p).is_file() else str(p) for p in fonts]]
+    for section in script.sections:
+        if preview and section.index != preview:
+            continue
+        stem = section.stem
+        board = boards[stem]
+        timing = audio['sections'][stem]
+        start = float(timing['start'])
+        frames = round((start + float(timing['dur']))*fps) - round(start*fps)
+        sentences = align.load(project, stem)['sentences']
+        spans = plan(board, sentences, frames, fps)
+        if preview:
+            frames = min(frames, fps*5)
+            spans = [(a, min(b, frames)) for a,b in spans if a < frames]
+        key = hashlib.sha256(json.dumps([renderer, board, spans], sort_keys=True).encode()).hexdigest()
+        dst = cache / ('preview.mp4' if preview else f'{stem}.mp4')
+        stamp = dst.with_suffix('.json')
+        if dst.exists() and stamp.exists() and stamp.read_text() == key + digest(dst):
+            cfg.say(f'Reused verified diagram {stem}')
+        else:
+            cfg.say(f'Rendering diagram {stem} ({frames} frames)')
+            with TemporaryDirectory(dir=cache) as tmp:
+                path = Path(tmp) / 'clip.mp4'
+                encode(path, poses(board, spans, profile), profile, 'pipe')
+                result = subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0',
+                    '-show_entries','stream=width,height,nb_frames','-of','json',str(path)])
+                track = json.loads(result)['streams'][0]
+                if (track['width'], track['height'], int(track['nb_frames'])) != (*profile[:2], frames):
+                    raise ValueError(f'Incomplete diagram {stem}')
+                path.replace(dst)
+                stamp.write_text(key + digest(dst))
+        clips[stem] = dst
+    if preview:
+        if not clips:
+            raise ValueError('Unknown preview section')
+        return next(iter(clips.values()))
+    os.environ.update(P2R_WRITE_CAPTIONS='1', P2R_MUX_CAPTIONS='1')
+    script.meta.update(outro='off', music='off', watermark='off')
+    return finish.finish_manim(project, script, clips, burn=False, overlay='off')

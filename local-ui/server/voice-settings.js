@@ -172,6 +172,7 @@ export function voiceEnvFor(repoRoot, env = process.env) {
   // Render-speed profile: engine defaults to 1080p30 (h) + unlimited scene
   // attempts, which is minutes per section. Balanced 720p30 is the sane
   // default for text/diagram lectures; fast trades resolution + retries.
+  out.ACADENG_STRICT_VIDEO = '1';
   out.ACADENG_VIDEO_SPEED = s.videoSpeed;
   if (s.videoSpeed === 'fast') { out.P2R_MANIM_QUALITY = 'l'; out.P2R_MAX_SCENE_ATTEMPTS = '1'; }
   else if (s.videoSpeed === 'quality') { out.P2R_MANIM_QUALITY = 'h'; out.P2R_MAX_SCENE_ATTEMPTS = '3'; }
