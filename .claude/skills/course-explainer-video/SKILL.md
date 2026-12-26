@@ -38,17 +38,11 @@ Plan an anatomy-style sequence for mechanisms. Show the whole system, isolate an
 
 Render speed comes from `ACADENG_VIDEO_SPEED` (fast|balanced|quality, Settings → Voice & Video) with matching engine env (`P2R_MANIM_QUALITY` l/m/h = 480p15/720p30/1080p30, `P2R_MAX_SCENE_ATTEMPTS` 1/2/3). The engine default is 1080p30 with unlimited attempts — respect the injected profile instead of overriding it: in fast mode render once at draft quality and do not loop repairs; the manim CLI reads P2R_MANIM_QUALITY and accepts no quality flag. Balanced (720p30) is the default for a reason: text and diagrams stay crisp at roughly a third of the 1080p render time.
 
-### Accelerated diagram path
+### Manim scenes
 
-For Auto (default) when the mechanism fits or when Diagram is requested, use this path in either provider mode. For explicit Manim or unsupported Auto topics use the fallback below. Run voice then align on the approved project. Read build/align/NN.json. Write anatomy.json beside script.md, with one board per zero-padded section. Example:
+Render every course animation with Manim. Begin with a realistic problem the learner could encounter. State assumptions and label hypothetical numbers. Show the whole mechanism, isolate the relevant parts and return to the whole after changing one input. Drive geometry, arrows and numerical readouts from one calculation using ValueTracker and updaters where appropriate. Keep physical direction, scale, units and time consistent. For a discrete algorithm, animate only valid states and show which operation caused the transition.
 
-    {"01":{"kind":"layers","title":"Inside a pixel","parts":["Backlight","Shutter","Filter"],"cues":[{"sentence":1,"part":1,"note":"White light enters."},{"sentence":2,"part":2,"note":"The shutter controls brightness."},{"sentence":3,"part":3,"tag":"Predict","note":"Which color gets through?"}]}}
-
-Choose layers (bottom to top) or flow (left to right) for 2–5 parts. For circuit, parts must be source, switch and lamp in order and each cue needs boolean closed. For light use Red, Green, Blue and include rgb with three integers 0–255 on each cue. Use 1-based indexes. Start at sentence 1 and increase using real alignment entries. One cue may span sentences. Only show accurate states. Use a prediction then reveal. Keep notes under 65 characters.
-
-Run python prompt2render.py diagram <slug> --preview 1 for a five-second visual check in build/diagrams/preview.mp4. Then run python prompt2render.py diagram <slug> to assemble narrated, captioned out/final.mp4. For corrections edit just the affected cue, repeat diagram and inspect the repaired scene. Skip the Manim workflow on success. Keep the editable board beside the project. Continue at section 4.
-
-### Manim fallback
+Match the narration and captions to the job language. Verify glyph coverage and voice support first. Adjust example count and pauses to fit the duration. Inspect the densest frame, motion midpoint and final state with captions. Recalculate the example independently and repair mismatches before delivery.
 
 FIRST decide the generation mode from the environment AcadEng injected (`printenv ACADENG_LLM_MODE P2R_LLM_PROVIDER`):
 - **`ACADENG_LLM_MODE=agent` (subscription runner — Claude Code / Codex / OpenCode): YOU author the scenes.** Write the narration script (section 2), then write real Manim scene code yourself per section from the ANIM briefs (one Scene subclass per section, timed to the narration beats), and render through the engine stages: `voice` → `align` → the `manim` escape hatch (`prompt2render manim <slug> <file.py> <Class> <section-index>`) → `finish <slug> --no-burn` (selectable captions via P2R_WRITE_CAPTIONS=1 and P2R_MUX_CAPTIONS=1). Do NOT run the harness `build` — its LLM storyboard/critic stages need a provider API key that agent mode deliberately does not have. This path needs no keys at all: your subscription *is* the brain.

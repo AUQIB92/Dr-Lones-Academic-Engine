@@ -47,7 +47,7 @@ const EDGE_VOICES = [
   'en-US-ChristopherNeural', 'en-US-GuyNeural', 'en-GB-RyanNeural', 'en-GB-SoniaNeural',
   'en-IN-NeerjaNeural', 'en-IN-PrabhatNeural', 'hi-IN-MadhurNeural', 'hi-IN-SwaraNeural',
 ];
-const LANGS = ['en', 'hi-en', 'hi', 'ur', 'es', 'fr', 'de', 'it', 'pt', 'ja', 'ko', 'zh'];
+const LANGS = ['en', 'hi-en', 'hi', 'ur'];
 const PREVIEW_TEXT = 'AcadEng turns your syllabus into a complete, quality-gated course. Slides, notes, assignments, labs and exam practice — built locally, under your own name.';
 
 function StatusRow({ ok, label, detail }: { ok: boolean; label: string; detail?: string }) {
@@ -259,6 +259,7 @@ export default function VoiceSettings({ onToast }: { onToast: (msg: string, err?
           <label className="block">
             <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Narration language</span>
             <select aria-label="Narration language" className={fieldCls} value={settings.lang} onChange={(e) => void save({ lang: e.target.value })}>
+              {!LANGS.includes(settings.lang) && <option disabled value={settings.lang}>Unsupported language · choose another</option>}
               {LANGS.map((l) => <option key={l} value={l}>{l === 'hi-en' ? 'Hindi + English' : new Intl.DisplayNames(['en'], {type:'language'}).of(l)}</option>)}
             </select>
           </label>

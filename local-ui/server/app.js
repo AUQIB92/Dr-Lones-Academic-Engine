@@ -1,3 +1,5 @@
+import { review, snapshot, hash } from './review.js';
+import { inspectScene,prepareScene,acceptScene } from './scene-review.js';
 import { revision } from './revisions.js';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -75,6 +77,11 @@ function readBody(req, limitBytes = 2 * 1024 * 1024) {
 export function createApp({ repoRoot, token = generateToken() } = {}) {
   if (!repoRoot) throw new Error('createApp requires repoRoot');
   const jobs = new JobManager(repoRoot);
+  async function startJob(spec){
+    const scene=spec.workflow==='retry-scene'?await prepareScene(repoRoot,spec):null;
+    const before=spec.courseCode&&spec.lecture&&!scene?await snapshot(repoRoot,spec.courseCode,spec.lecture).catch(()=>null):null;
+    return jobs.create(spec,{before,scene});
+  }
   const installs = new InstallManager(repoRoot);
 
   function authed(req, url) {
@@ -256,7 +263,7 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
       const body = await readBody(req);
       const spec = await resolveCommand(repoRoot, body.command, String(body.courseCode || ''));
       if (body.options && typeof body.options === 'object') Object.assign(spec.options, body.options);
-      const job = jobs.create({ ...spec, runner: body.runner, checkpoints: Boolean(body.checkpoints), model: body.model, variant: body.variant });
+      const job = await startJob({ ...spec, runner: body.runner, checkpoints: Boolean(body.checkpoints), model: body.model, variant: body.variant });
       return sendJson(res, 202, { job });
     }
     if (method === 'GET' && url.pathname === '/api/runners') {
@@ -425,7 +432,9 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
       if (method === 'GET' && seg[3] === 'pptx') {
         const lecture = url.searchParams.get('lecture') || '';
         if (!lecture) throw new HttpError(400, 'PPTX export needs ?lecture=<id>.');
-        const { buffer, filename } = await collectPptx(repoRoot, code, lecture);
+        const result=await collectPptx(repoRoot,code,lecture,url.searchParams.get('mode'));
+        if(!result.buffer)return sendJson(res,200,result);
+        const {buffer,filename}=result;
         res.writeHead(200, {
           'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
           'Content-Disposition': `attachment; filename="${filename}"`,
@@ -435,7 +444,12 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
         return;
       }
       if (method === 'GET' && seg[3] === 'qti-quiz') {
-        const { buffer, filename } = await collectQtiPackage(repoRoot, code, { lecture: url.searchParams.get('lecture') || undefined });
+        const preview=url.searchParams.has('review');
+        const result=await collectQtiPackage(repoRoot, code, { lecture: url.searchParams.get('lecture') || undefined,preview });
+        const token=hash(JSON.stringify(result.report));
+        if(preview)return sendJson(res,200,{...result,token});
+        if(result.skipped&&url.searchParams.get('accept')!==token)throw new HttpError(409,'Review skipped questions in Publish before downloading.');
+        const {buffer,filename}=result;
         res.writeHead(200, {
           'Content-Type': 'application/zip',
           'Content-Disposition': `attachment; filename="${filename}"`,
@@ -455,7 +469,12 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
         return;
       }
       if (method === 'GET' && seg[3] === 'moodle-quiz') {
-        const { buffer, filename } = await collectMoodleQuiz(repoRoot, code, { lecture: url.searchParams.get('lecture') || undefined });
+        const preview=url.searchParams.has('review');
+        const result=await collectMoodleQuiz(repoRoot, code, { lecture: url.searchParams.get('lecture') || undefined,preview });
+        const token=hash(JSON.stringify(result.report));
+        if(preview)return sendJson(res,200,{...result,token});
+        if(result.skipped&&url.searchParams.get('accept')!==token)throw new HttpError(409,'Review skipped questions in Publish before downloading.');
+        const {buffer,filename}=result;
         res.writeHead(200, {
           'Content-Type': 'application/xml; charset=utf-8',
           'Content-Disposition': `attachment; filename="${filename}"`,
@@ -536,6 +555,12 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
       }
     }
 
+    if(url.pathname==='/api/lesson-review' && method==='POST'){
+      const b=await readBody(req);
+      if(b.action==='inspect')return sendJson(res,200,await inspectScene(repoRoot,b.code,b.lecture));
+      if(jobs.lock.holder(b.code))throw new HttpError(409,'Wait for the build to finish.');
+      return sendJson(res,200,b.action==='replace'?acceptScene(repoRoot,b):await review(repoRoot,b));
+    }
     if (url.pathname === '/api/revision' && method === 'POST') {
       return sendJson(res, 200, await revision(repoRoot, await readBody(req), jobs.lock));
     }
@@ -577,14 +602,14 @@ export function createApp({ repoRoot, token = generateToken() } = {}) {
       // approval" for the interactive Studio; a dispatched job must execute
       // fully (including compile) and report back via callback.
       const dispatchPrompt = `${prompt}\n\nNON-INTERACTIVE DISPATCH: do not pause for approval and do not stop after an outline. Execute the work fully to completion, including compiling any LaTeX you produce, then finish with a one-paragraph summary of files created.`;
-      const job = jobs.create({ runner, courseCode: String(courseCode), workflow, lecture, checkpoints: false, prompt: dispatchPrompt });
+      const job = await startJob({ runner, courseCode: String(courseCode), workflow, lecture, checkpoints: false, prompt: dispatchPrompt });
       jobs.subscribe(job.id, (ev) => { if (ev.type === 'done') void callback(ev.cancelled ? 'failed' : ev.code === 0 ? 'done' : 'failed', ev.code); });
       return sendJson(res, 202, { dryRun: false, jobId: job.id });
     }
 
     if (url.pathname === '/api/jobs' && method === 'POST') {
       const body = await readBody(req);
-      const job = jobs.create(body);
+      const job = await startJob(body);
       return sendJson(res, 202, { job });
     }
     if (seg[1] === 'jobs' && seg[2]) {

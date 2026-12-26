@@ -228,7 +228,7 @@ export class BaseRunner {
         // Resolve to an absolute .exe where possible (managed installs):
         // bare names rely on CreateProcess PATH+PATPEXT quirks on Windows.
         const resolved = resolveCommandFile(cmd);
-        child = spawn(resolved, args, { cwd: this.repoRoot, env: { ...process.env, ...voiceEnvFor(this.repoRoot), PATH: augmentedPath() }, windowsHide: true });
+        child = spawn(resolved, args, { cwd: this.repoRoot, env: { ...process.env, ...voiceEnvFor(this.repoRoot), ...(spec.narration ? { P2R_TTS_LANG: spec.narration } : {}), PATH: augmentedPath() }, windowsHide: true });
       } catch (err) {
         onEvent({ type: 'error', message: `Could not start ${this.label}: ${err.message}. ${this.installHint()}` });
         return resolve({ code: -1, error: err.message });

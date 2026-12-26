@@ -1,3 +1,6 @@
+import os from 'node:os';
+import path from 'node:path';
+import {runTool,local} from './review.js';
 import fs from 'node:fs/promises';
 import { lectureArtifacts } from './courses.js';
 import { HttpError, resolveWithin } from './security.js';
@@ -39,6 +42,12 @@ export function parseFrames(tex) {
     if (ft) title = texToText(ft[1]);
     body = body.replace(/\\frametitle\{[^{}]*\}/g, ' ');
 
+    const risks=[];
+    if(/\\(?:includegraphics|begin\{tikzpicture)/.test(body)) risks.push('Figure replaced');
+    if(/\$|\\(?:\[|begin\{(?:equation|align)|frac)/.test(body)) risks.push('Check equation formatting');
+    if(/\\(?:pause|only|uncover|onslide)|<\d+-/.test(body))risks.push('Overlay steps flattened');
+    if(/\\begin\{(?:tabular|columns|table)/.test(body))risks.push('Layout flattened');
+    if(texToText(body).length>400||(body.match(/\\item\b/g)||[]).length>14)risks.push('Long text may be cut');
     const bullets = [];
     let work = body.replace(/\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/g, () => {
       skippedBlocks += 1;
@@ -72,7 +81,7 @@ export function parseFrames(tex) {
     }
     const scrub = (t) => t.replace(/\\[a-zA-Z]+/g, ' ').replace(/\s+/g, ' ').trim();
     frames.push({
-      title: scrub(title) || 'Untitled',
+      risks, title: scrub(title) || 'Untitled',
       bullets: bullets.map((b) => scrub(b).slice(0, 400)).filter(Boolean),
     });
   }
@@ -94,6 +103,12 @@ ${pXml}
 }
 
 function slideXmlFull(frame) {
+  if(frame.image){
+    const scale=Math.min(12192000/frame.w,6858000/frame.h);
+    const cx=Math.round(frame.w*scale),cy=Math.round(frame.h*scale);
+    const picture='<p:pic><p:nvPicPr><p:cNvPr id="2" name="PDF page" descr="'+xmlEsc(frame.title)+'"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="'+Math.round((12192000-cx)/2)+'" y="'+Math.round((6858000-cy)/2)+'"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>';
+    return slideXmlFull({title:'',bullets:[]}).replace(/<p:sp>[\s\S]*<\/p:sp>/,()=>picture);
+  }
   const paras = frame.bullets.map((b) => ({ text: b, sz: 2000, bullet: true }));
   if (!paras.length) paras.push({ text: '(no readable text on this frame — see the PDF)', sz: 1600 });
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -139,7 +154,7 @@ export function buildPptx(frames) {
   const overrides = frames.map((_, i) => `  <Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('\n');
   const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="png" ContentType="image/png"/>\n  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
   <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
   <Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>
@@ -189,15 +204,16 @@ ${sldLst}
     { name: 'ppt/slideLayouts/_rels/slideLayout1.xml.rels', data: Buffer.from(rels('  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>'), 'utf8') },
     { name: 'ppt/theme/theme1.xml', data: Buffer.from(THEME, 'utf8') },
     ...slideParts,
+    ...frames.flatMap((f,i)=>f.image?[{name:'ppt/media/page'+i+'.png',data:f.image}]:[]),
     ...frames.map((_, i) => ({
       name: `ppt/slides/_rels/slide${i + 1}.xml.rels`,
-      data: Buffer.from(rels('  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>'), 'utf8'),
+      data: Buffer.from(rels('  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>'+(frames[i].image?'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/page'+i+'.png"/>':'')), 'utf8'),
     })),
   ];
   return buildZip(entries);
 }
 
-export async function collectPptx(repoRoot, codeRaw, lectureId) {
+export async function collectPptx(repoRoot, codeRaw, lectureId, mode) {
   const { lectures } = await lectureArtifacts(repoRoot, codeRaw);
   const wanted = String(lectureId || '').trim().toLowerCase();
   const lecture = lectures.find((l) => l.id.toLowerCase() === wanted || String(l.number).toLowerCase() === wanted || String(l.number).padStart(2, '0') === wanted);
@@ -212,6 +228,24 @@ export async function collectPptx(repoRoot, codeRaw, lectureId) {
   }
   const { frames, skippedBlocks } = parseFrames(tex);
   if (!frames.length) throw new HttpError(409, `No frames parsed from ${slidesTex} — nothing to convert.`);
+  const rel=slidesTex.replace(/\.tex$/i,'.pdf'),pdf=local(repoRoot,rel);
+  const current=(await fs.stat(pdf).catch(()=>null))?.mtimeMs >= (await fs.stat(local(repoRoot,slidesTex))).mtimeMs;
+  if(mode==='review')return {frames,skippedBlocks,pdf:current?rel:''};
+  if(mode==='pages'){
+    if(!current)throw new HttpError(409,'Compile the current PDF first.');
+    const dir=await fs.mkdtemp(path.join(os.tmpdir(),'ae-pages-'));
+    try{
+      await runTool('pdftoppm',['-scale-to','1600','-png',pdf,path.join(dir,'slide')],{timeout:180000});
+      const names=(await fs.readdir(dir)).filter(n=>n.endsWith('.png')).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+      if(!names.length)throw new HttpError(409,'No PDF pages found.');
+      const pages=[];
+      for(const name of names){
+        const image=await fs.readFile(path.join(dir,name));
+        pages.push({image,w:image.readUInt32BE(16),h:image.readUInt32BE(20),title:'Lecture page '+(pages.length+1)});
+      }
+      return {buffer:buildPptx(pages),filename:codeRaw+'-'+lecture.id+'-pages.pptx',slides:pages.length};
+    }finally{await fs.rm(dir,{recursive:true,force:true});}
+  }
   return {
     buffer: buildPptx(frames),
     filename: `${String(lecture.code || codeRaw).toUpperCase()}-${lecture.id}.pptx`,

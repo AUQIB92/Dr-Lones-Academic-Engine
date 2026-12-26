@@ -19,13 +19,15 @@ test('review only changes the selected frame, rejects stale changes and restores
   const opts={file,code:'CS502',index:0};
   const request=(action,extra={})=>revision(root,{...opts,action,...extra},lock,(_,dir)=>({
     async runWorkflow(spec,send){
+      assert.match(spec.prompt,/context = hospital queue/);
+      assert.match(spec.prompt,/plain language at every difficulty level/);
       const old=fs.readFileSync(path.join(dir,'original.txt'),'utf8');
       fs.writeFileSync(path.join(dir,'candidate.txt'),old.replace('Arrival 1','Arrival 3'));
       send({type:'done',code:0});
     }
   }));
   const {version}=await request('read');
-  const {candidate}=await request('suggest',{version,task:'Update arrival'});
+  const {candidate}=await request('suggest',{version,task:'Update arrival',teachingBrief:JSON.stringify({context:'hospital queue'})});
   assert.equal(fs.readFileSync(src,'utf8'),original);
   lock.tryAcquire('CS502','test');
   await assert.rejects(request('apply',{version,candidate}),/active/);
@@ -40,6 +42,32 @@ test('review only changes the selected frame, rejects stale changes and restores
 test('calibration and renderer reach the prompt',()=>{
   const prompt=buildPrompt('explainer-video',{courseCode:'CS502',options:{teachingBrief:'New learners',renderer:'Diagram'}});
   assert.match(prompt,/New learners/);
-  assert.match(prompt,/Renderer selection: Diagram/);
-  assert.match(prompt,/diagram <slug>/);
+  assert.match(prompt,/Use Manim exclusively/);
+  assert.doesNotMatch(prompt,/diagram <slug>/);
+});
+
+test('video overrides are distinct from written material preferences',()=>{
+  const teachingBrief=JSON.stringify({language:'French',minutes:'50',length:'Concise',context:'hospital queue',rigor:'Advanced'});
+  const options={teachingBrief,narration:'hi-en',presentation:'Numerical worked example',pacing:'Brisk recap',duration:'5 min'};
+  const ctx={courseCode:'CS502',lecture:'08',options};
+  const video=buildPrompt('explainer-video',ctx);
+  for(const value of ['Hindi + English','Numerical worked example','Brisk recap','5 min','hospital queue','boundary case']) assert.ok(video.includes(value),value);
+  assert.doesNotMatch(video,/French|minutes = 50|Concise/);
+  for(const workflow of ['lecture-plan','create-lecture','lecture-notes','create-assignment','lab-manual','coding-assignment','competitive-exam-questions']){
+    const prompt=buildPrompt(workflow,ctx);
+    for(const value of ['French','Concise','minutes = 50','hospital queue','boundary case']) assert.ok(prompt.includes(value),workflow+' '+value);
+    assert.doesNotMatch(prompt,/Hindi \+ English|Brisk recap/);
+  }
+});
+
+test('slide clarity applies by default and survives advanced multilingual preferences',()=>{
+  for (const workflow of ['lecture-plan','create-lecture','build-week','quality-autofix']) {
+    for (const teachingBrief of ['',JSON.stringify({rigor:'Advanced',language:'Hindi'})]) {
+      const prompt = buildPrompt(workflow,{courseCode:'CS502',lecture:'08',options:{teachingBrief}});
+      assert.match(prompt,/plain language at every difficulty level/);
+      assert.match(prompt,/smallest concrete example/);
+      assert.doesNotMatch(prompt,/--no-burn/);
+      if (teachingBrief) assert.match(prompt,/language = Hindi/);
+    }
+  }
 });

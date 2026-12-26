@@ -95,7 +95,7 @@ async function readIf(repoRoot, rel) {
   }
 }
 
-export async function collectMoodleQuiz(repoRoot, codeRaw, { lecture } = {}) {
+export async function collectMoodleQuiz(repoRoot, codeRaw, { lecture, preview=false } = {}) {
   const plan = await publishPlan(repoRoot, codeRaw, { lecture });
   const examSrcs = [...new Set(plan.planned.filter((p) => /competitive-exam/.test(p.dest)).map((p) => p.src))];
   if (!examSrcs.length) {
@@ -103,22 +103,16 @@ export async function collectMoodleQuiz(repoRoot, codeRaw, { lecture } = {}) {
   }
   const categories = [];
   let exported = 0;
-  let skipped = 0;
+  const report={items:[],files:[]};
   for (const qPdfRel of examSrcs) {
     // publishPlan reports the compiled PDF as src; sources live beside it as .tex
     const qSrcRel = qPdfRel.replace(/\.pdf$/i, '.tex');
     const aSrcRel = qSrcRel.replace(/-questions\.tex$/i, '-answers.tex');
     const [qTex, aTex] = await Promise.all([readIf(repoRoot, qSrcRel), readIf(repoRoot, aSrcRel)]);
-    if (!qTex || !aTex) { skipped += 1; continue; }
-    const answers = parseAnswers(aTex);
     const cat = path.basename(qSrcRel, '.tex').replace(/-questions$/, '');
     const questions = [];
-    for (const item of splitItems(qTex)) {
-      const q = parseQuestion(item.body);
-      const ans = answers.get(item.n);
-      if (!ans || !q.stem) { skipped += 1; continue; }
+    for (const {item,q,ans} of quizRows(qTex,aTex,qSrcRel,report)) {
       if (q.type === 'NAT') {
-        if (!ans.value) { skipped += 1; continue; }
         questions.push(`  <question type="shortanswer">
     <name><text>${cdata(`${cat} Q${item.n}`)}</text></name>
     <questiontext format="html"><text>${cdata(`<p>${q.stem}</p>`)}</text></questiontext>
@@ -130,7 +124,6 @@ export async function collectMoodleQuiz(repoRoot, codeRaw, { lecture } = {}) {
   </question>`);
         exported += 1;
       } else {
-        if (!q.options.length || !ans.letters.length) { skipped += 1; continue; }
         const correct = new Set(ans.letters);
         const single = correct.size === 1 ? 'true' : 'false';
         const ansXml = q.options.map((o) => {
@@ -154,6 +147,8 @@ ${ansXml}
     }
     if (questions.length) categories.push({ cat, questions });
   }
+  const skipped=report.items.length-exported+report.files.length;
+  if(preview)return {report,questions:exported,skipped};
   if (!exported) {
     throw new HttpError(409, `Found ${examSrcs.length} exam set(s) but no parseable questions with matching answer keys — nothing exported.`);
   }
@@ -169,8 +164,39 @@ ${body}
   return {
     buffer: Buffer.from(xml, 'utf8'),
     filename: `${plan.code}-moodle-quiz.xml`,
-    questions: exported,
+    report, questions: exported,
     skipped,
     sets: categories.length,
   };
+}
+
+// Shared by both serializers. Keep private answer data out of the report.
+export function quizRows(qTex,aTex,source,report){
+  const items=splitItems(qTex||'');
+  const answers=parseAnswers(aTex||'');
+  const keys=new Set(),ambiguous=new Set();
+  for(const row of splitItems(aTex||'')){
+    if(keys.has(row.n))ambiguous.add(row.n);
+    keys.add(row.n);
+  }
+  const valid=[];
+  if(!qTex||!aTex||!items.length) report.files.push({source,reason:!qTex?'Missing question source':!aTex?'Missing answer source':'No recognized question numbers'});
+  const marks=new Set(),duplicates=new Set();
+  for(const item of items){
+    if(marks.has(item.n))duplicates.add(item.n);
+    marks.add(item.n);
+  }
+  for(const item of items){
+    const q=parseQuestion(item.body),ans=answers.get(item.n);
+    let reason='';
+    if(duplicates.has(item.n))reason='Duplicate question number';
+    else if(ambiguous.has(item.n))reason='Duplicate answer number';
+    else if(!q.stem)reason='Missing question text';
+    else if(!ans)reason='No matching answer';
+    else if(q.type==='NAT'&&!ans.value)reason='Missing numeric answer';
+    else if(q.type!=='NAT'&&(!ans.letters?.length||q.options.length<2||q.options.some(o=>!o.text)||new Set(q.options.map(o=>o.letter)).size!==q.options.length||!ans.letters.every(l=>q.options.some(o=>o.letter===l))))reason='Check the option labels and answer format';
+    report.items.push({source,number:item.n,reason});
+    if(!reason)valid.push({q,ans,item});
+  }
+  return valid;
 }

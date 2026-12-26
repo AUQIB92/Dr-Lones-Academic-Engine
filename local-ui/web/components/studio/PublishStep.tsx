@@ -1,4 +1,5 @@
 'use client';
+import {ExportReview} from './ExportReview';
 import { InstructorDialog } from '../InstructorDialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CourseDetail, PublishPlan, QualityData } from '@/lib/api';
@@ -203,26 +204,8 @@ export function PublishStep({
         >
           Common Cartridge (.zip)
         </a>
-        <a
-          href={`/api/courses/${encodeURIComponent(courseCode)}/moodle-quiz`}
-          download={`${courseCode}-moodle-quiz.xml`}
-          className={btnGhost}
-          aria-disabled={!publish || publish.planned.length === 0}
-          style={!publish || publish.planned.length === 0 ? { pointerEvents: 'none', opacity: 0.45 } : undefined}
-          title="Moodle quiz (.xml) — import exam-practice questions into the Moodle question bank (Site admin → Plugins → Question bank / Import). NAT become short-answer."
-        >
-          Moodle quiz (.xml)
-        </a>
-        <a
-          href={`/api/courses/${encodeURIComponent(courseCode)}/qti-quiz`}
-          download={`${courseCode}-qti-quiz.zip`}
-          className={btnGhost}
-          aria-disabled={!publish || publish.planned.length === 0}
-          style={!publish || publish.planned.length === 0 ? { pointerEvents: 'none', opacity: 0.45 } : undefined}
-          title="QTI quiz package (.zip) — import into Canvas (Import Course Content → QTI) or Moodle as a question bank"
-        >
-          QTI quiz (.zip)
-        </a>
+        <ExportReview key={'moodle'+courseCode} code={courseCode} kind="moodle-quiz"/>
+        <ExportReview key={'qti'+courseCode} code={courseCode} kind="qti-quiz"/>
         <a
           href={`/api/courses/${encodeURIComponent(courseCode)}/epub`}
           download={`${courseCode}-course.epub`}

@@ -156,16 +156,18 @@ export function parseLectureSchedule(md, builtLectures = []) {
     if (!current || !line.startsWith('|')) continue;
     const cells = splitTableRow(line);
     if (cells.length < 2) continue;
-    if (/^-+$/.test(cells[0].replace(/\s/g, '')) || /^#/.test(cells[0])) continue; // separator / header
-    if (/lecture title/i.test(cells[1])) continue; // header row
+    if (/^:?-+:?$/.test(cells[0].replace(/\s/g, '')) || /^#/.test(cells[0])) continue; // separator / header
+    if (/^lecture title$/i.test(cells[1]) ||
+        (/^(lecture|session|week|no\.?)$/i.test(cells[0]) && /^(title|topic|lecture|subject)$/i.test(cells[1]))) continue;
     const num = Number.parseInt(cells[0], 10);
     const title = (cells[1] || '').replace(/\*\*/g, '').trim();
     if (!title) continue;
     const slug = slugifyTitle(title);
-    const built = builtLectures.find((l) =>
-      l.slug === slug || l.id === slug
-      || (slug && l.slug && (slug.includes(l.slug) || l.slug.includes(slug))),
-    );
+    const exact = builtLectures.filter((l) => l.slug === slug || l.id === slug);
+    const candidates = exact.length ? exact : builtLectures.filter((l) =>
+      slug && l.slug && (slug.includes(l.slug) || l.slug.includes(slug)));
+    const built = candidates.find((l) => Number(l.number) === num)
+      || (candidates.length === 1 ? candidates[0] : null);
     current.lectures.push({
       number: Number.isFinite(num) ? num : current.lectures.length + 1,
       title,

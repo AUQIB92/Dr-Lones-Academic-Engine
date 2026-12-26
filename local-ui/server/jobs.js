@@ -1,3 +1,5 @@
+import { recordBuilt } from './review.js';
+import { videoLanguage } from './teaching.js';
 import { videoOutputCheck } from './video-output.js';
 import crypto from 'node:crypto';
 import { HttpError } from './security.js';
@@ -45,14 +47,14 @@ export class JobManager {
   get(jobId) { return this.jobs.get(jobId) || null; }
 
   /** spec: {runner, courseCode, workflow, lecture, topic, options, checkpoints, model, variant} */
-  create(spec = {}) {
+  create(spec = {}, {before,scene}={}) {
     const { runner: runnerId, courseCode, workflow, lecture, topic, options = {}, checkpoints = false, model = '', variant = '' } = spec;
     if (!RUNNER_IDS.includes(runnerId)) throw new HttpError(400, `runner must be one of: ${RUNNER_IDS.join(', ')}`);
-    if (!WORKFLOWS[workflow]) throw new HttpError(400, `unknown workflow "${workflow}"`);
+    if (!scene && !WORKFLOWS[workflow]) throw new HttpError(400, `unknown workflow "${workflow}"`);
     // Model / variant are passed as CLI args (no shell), but keep them tidy anyway.
     const cleanModel = String(model || '').trim().replace(/[^A-Za-z0-9_.\/:@+-]/g, '').slice(0, 80);
     const cleanVariant = String(variant || '').trim().replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 32);
-    const prompt = spec.prompt || buildPrompt(workflow, { courseCode, lecture, topic, options, instructor: getInstructorDetailsSync(this.repoRoot) });
+    const prompt = scene?.prompt || spec.prompt || buildPrompt(workflow, { courseCode, lecture, topic, options, instructor: getInstructorDetailsSync(this.repoRoot) });
 
     const id = crypto.randomUUID();
     if (!this.lock.tryAcquire(courseCode, id)) {
@@ -70,8 +72,8 @@ export class JobManager {
     this._emit(job, { type: 'stage', stage: 'Outline & Citations' });
     this._emit(job, { type: 'log', text: `Starting ${workflow} with ${adapter.label} for ${courseCode}${lecture ? '/' + lecture : ''}…` });
 
-    const verifyVideo = workflow === 'explainer-video' ? videoOutputCheck(this.repoRoot, courseCode, lecture) : null;
-    adapter.runWorkflow({ prompt, checkpoints: Boolean(checkpoints), model: cleanModel, variant: cleanVariant }, async (ev) => {
+    const verifyVideo = scene?.finish || (workflow === 'explainer-video' ? videoOutputCheck(this.repoRoot, courseCode, lecture) : null);
+    adapter.runWorkflow({ prompt, narration: workflow === 'explainer-video' ? videoLanguage(options) : '', checkpoints: Boolean(checkpoints), model: cleanModel, variant: cleanVariant }, async (ev) => {
       if (ev.type === 'stage') job.stage = ev.stage;
       if (ev.type === 'checkpoint') job.status = 'awaiting-approval';
       if (ev.type === 'usage') job.usage = ev.usage;
@@ -83,6 +85,10 @@ export class JobManager {
             this._emit(job, { type: 'error', message });
             ev = { ...ev, code: 1 };
           }
+        }
+        if(before && !ev.cancelled && ev.code===0){
+          try { await recordBuilt(this.repoRoot,courseCode,lecture,before); }
+          catch { this._emit(job,{type:'log',text:'Unable to save dependency history. Check the lecture review.'}); }
         }
         job.status = ev.cancelled ? 'cancelled' : (ev.code === 0 ? 'done' : 'failed');
         job.exitCode = ev.code; job.finishedAt = new Date().toISOString();

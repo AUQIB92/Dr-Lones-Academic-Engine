@@ -9,7 +9,7 @@ const PATTERNS = [
   { kind: 'page', re: /pp?\.\s*\d+(?:\s*[–-]\s*\d+)?/g },
 ];
 
-export function extractCitationsFromText(text, sourcePath) {
+export function extractCitationsFromText(text, sourcePath, occurrences=false) {
   const out = [];
   const seen = new Set();
   const lines = String(text).split('\n');
@@ -20,9 +20,9 @@ export function extractCitationsFromText(text, sourcePath) {
       while ((m = re.exec(line)) !== null) {
         const citation = m[0].trim().replace(/\s+/g, ' ').slice(0, 160);
         const key = `${kind}|${citation.toLowerCase()}`;
-        if (seen.has(key) || citation.length < 3) continue;
+        if ((!occurrences && seen.has(key)) || citation.length < 3) continue;
         seen.add(key);
-        out.push({ kind, citation, source: sourcePath, line: idx + 1 });
+        out.push({ ...(occurrences ? {column:m.index} : {}), kind, citation, source: sourcePath, line: idx + 1 });
       }
     }
     const citeRe = /\\cite\{([^}]+)\}/g;
@@ -30,9 +30,9 @@ export function extractCitationsFromText(text, sourcePath) {
     while ((c = citeRe.exec(line)) !== null) {
       const citation = `\\cite{${c[1].trim()}}`;
       const key = `bib|${citation.toLowerCase()}`;
-      if (seen.has(key)) continue;
+      if (!occurrences && seen.has(key)) continue;
       seen.add(key);
-      out.push({ kind: 'bibtex', citation, source: sourcePath, line: idx + 1 });
+      out.push({ ...(occurrences ? {column:c.index} : {}), kind: "bibtex", citation, source: sourcePath, line: idx + 1 });
     }
   });
   return out;

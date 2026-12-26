@@ -2,7 +2,7 @@ import path from 'node:path';
 import { publishPlan } from './courses.js';
 import { HttpError, resolveWithin } from './security.js';
 import { buildZip } from './student-zip.js';
-import { parseAnswers, parseQuestion, splitItems } from './moodle-quiz.js';
+import { quizRows } from './moodle-quiz.js';
 import fs from 'node:fs/promises';
 
 /**
@@ -72,7 +72,7 @@ function natItem(id, title, q, ans) {
 `;
 }
 
-export async function collectQtiPackage(repoRoot, codeRaw, { lecture } = {}) {
+export async function collectQtiPackage(repoRoot, codeRaw, { lecture, preview=false } = {}) {
   const plan = await publishPlan(repoRoot, codeRaw, { lecture });
   const examSrcs = [...new Set(plan.planned.filter((p) => /competitive-exam/.test(p.dest)).map((p) => p.src))];
   if (!examSrcs.length) {
@@ -81,33 +81,28 @@ export async function collectQtiPackage(repoRoot, codeRaw, { lecture } = {}) {
   const entries = [];
   const itemRefs = [];
   let exported = 0;
-  let skipped = 0;
+  const report={items:[],files:[]};
   let seq = 0;
   for (const qPdfRel of examSrcs) {
     const qSrcRel = qPdfRel.replace(/\.pdf$/i, '.tex');
     const aSrcRel = qSrcRel.replace(/-questions\.tex$/i, '-answers.tex');
     const [qTex, aTex] = await Promise.all([readIf(repoRoot, qSrcRel), readIf(repoRoot, aSrcRel)]);
-    if (!qTex || !aTex) { skipped += 1; continue; }
-    const answers = parseAnswers(aTex);
     const cat = path.basename(qSrcRel, '.tex').replace(/-questions$/, '');
-    for (const item of splitItems(qTex)) {
-      const q = parseQuestion(item.body);
-      const ans = answers.get(item.n);
-      if (!ans || !q.stem) { skipped += 1; continue; }
+    for (const {item,q,ans} of quizRows(qTex,aTex,qSrcRel,report)) {
       seq += 1;
       const id = `q${seq}`;
       const title = `${cat} Q${item.n}`;
       if (q.type === 'NAT') {
-        if (!ans.value) { skipped += 1; seq -= 1; continue; }
         entries.push({ name: `items/${id}.xml`, data: Buffer.from(natItem(id, title, q, ans), 'utf8') });
       } else {
-        if (!q.options.length || !ans.letters.length) { skipped += 1; seq -= 1; continue; }
         entries.push({ name: `items/${id}.xml`, data: Buffer.from(mcqItem(id, title, q, ans), 'utf8') });
       }
       itemRefs.push({ id, title: `${cat} — Q${item.n}` });
       exported += 1;
     }
   }
+  const skipped=report.items.length-exported+report.files.length;
+  if(preview)return {report,questions:exported,skipped};
   if (!exported) {
     throw new HttpError(409, `Found ${examSrcs.length} exam set(s) but no parseable questions with matching answer keys — nothing exported.`);
   }
@@ -131,7 +126,7 @@ ${resources}
   return {
     buffer: buildZip(entries),
     filename: `${plan.code}-qti-quiz.zip`,
-    questions: exported,
+    report, questions: exported,
     skipped,
   };
 }
