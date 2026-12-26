@@ -11,7 +11,7 @@ out = Path(sys.argv[1]).resolve()
 out.mkdir(exist_ok=True, parents=True)
 boards = list(json.loads((here/'anatomy.json').read_text()).values())
 boards += [
-    dict(title='A closed circuit', kind='circuit', parts=['Battery','Switch','Lamp'],
+    dict(title='Closing a circuit', kind='circuit', parts=['Battery','Switch','Lamp'],
          cues=[dict(sentence=i+1, part=i+1, closed=i>0, note=note)
                for i,note in enumerate(['The gap breaks the path.', 'Close the switch.', 'The bulb lights up.'])]),
     dict(title='Inside a processor', kind='flow', parts=['Fetch','Decode','Execute'],
