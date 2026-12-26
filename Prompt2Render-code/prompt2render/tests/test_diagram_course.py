@@ -23,3 +23,22 @@ class Checks(unittest.TestCase):
         for xy in [(85,60),(0,0),(85,640)]:
             with self.assertRaises(ValueError):
                 label(d,(*xy,200,80),'Label',30)
+
+    def test_switch_only_conducts_after_contact(self):
+        board = dict(kind='circuit', title='Switch', parts=['Cell', 'Switch', 'Lamp'],
+                     cues=[dict(part=2, note='Switch', closed=v) for v in [False, True, False]])
+        frames = list(poses(board, [(0, 15), (15, 30), (30, 45)], PROFILES['fast']))
+        self.assertTrue(all(pos is None for _, pos, _ in frames[:20]))
+        self.assertTrue(all(pos is not None for _, pos, _ in frames[20:30]))
+        self.assertTrue(all(pos is None for _, pos, _ in frames[30:]))
+        self.assertIs(frames[20][0], frames[29][0])
+
+    def test_light_interpolates_output_and_holds(self):
+        board = dict(kind='light', title='Light', parts=['Red','Green','Blue'],
+                     cues=[dict(part=2, note='Mix', rgb=[255,g,0]) for g in [0,255]])
+        colors = [plate.getpixel((411,234)) for plate, _, _ in
+                  poses(board, [(0,15),(15,30)], PROFILES['fast'])]
+        self.assertEqual(colors[15], (255,0,0))
+        self.assertEqual(colors[-1], (255,255,0))
+        self.assertEqual(colors, sorted(colors))
+        self.assertGreater(len(set(colors)), 3)

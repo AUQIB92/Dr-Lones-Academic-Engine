@@ -1,6 +1,6 @@
 {
   "name": "acadeng-desktop",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "description": "Desktop shell (Electron) for AcadEng \u2014 The Intelligence Behind Great Teaching. A local-first academic studio for instructors. No Docker, no terminal: double-click and teach.",
   "author": {

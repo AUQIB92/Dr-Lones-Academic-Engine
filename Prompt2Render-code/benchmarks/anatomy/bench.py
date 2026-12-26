@@ -33,8 +33,11 @@ def run(engine):
     dst = out/(engine+'.mp4')
     if engine == 'browser':
         rows = []
-        for plate, pos, i in frames():
-            if not rows or rows[-1][0] != i:
+        last = None
+        for plate, pos, _ in frames():
+            if plate is not last:
+                last = plate
+                i = len(rows)
                 plate.save(out/f'{i}.png', compress_level=1)
             rows.append([i,pos])
         (out/'frames.json').write_text(json.dumps(rows))
