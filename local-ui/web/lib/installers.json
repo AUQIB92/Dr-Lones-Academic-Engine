@@ -1,40 +1,40 @@
 {
-  "version": "1.0.4",
+  "version": "1.0.5",
   "files": {
     "mac": {
-      "file": "AcadEng-1.0.4-arm64.dmg",
-      "sizeBytes": 224840190,
-      "sha256": "310998f636e48a77f1458fecadf138ad269e2179cfeea70215cf9e4746d76198"
+      "file": "AcadEng-1.0.5-arm64.dmg",
+      "sizeBytes": 224843722,
+      "sha256": "1e69d93080e84cc4e97bf2e49d53f853e5abc5b4bf59dadb437f895a6abd1bd3"
     },
     "macX64": {
-      "file": "AcadEng-1.0.4-x64.dmg",
-      "sizeBytes": 241280924,
-      "sha256": "5e15660b43a5383c1204218e249b65c6655a8530c1ab4e19432441c8878b1b47"
+      "file": "AcadEng-1.0.5-x64.dmg",
+      "sizeBytes": 241278282,
+      "sha256": "5c5e9729a975a1a8db12c18df7c479453ef288de768983a71abc0171c73cbd80"
     },
     "win": {
-      "file": "AcadEng.Setup.1.0.4.exe",
-      "sizeBytes": 219506868,
-      "sha256": "d681e8dcca08b444e1f82e0eeae7accfb5e38b1558150007b174f043f623d91d"
+      "file": "AcadEng.Setup.1.0.5.exe",
+      "sizeBytes": 219507295,
+      "sha256": "fb77f48f5b30cd4824681191e063fd6c4f77deab0c0f48bacb5714ec0fb1b685"
     },
     "linux": {
-      "file": "AcadEng-1.0.4.AppImage",
-      "sizeBytes": 238491941,
-      "sha256": "0eace0f688fbc112f6237ec2d5400cc3bb1258164cbcb40ea64771cdd2bf74a5"
+      "file": "AcadEng-1.0.5.AppImage",
+      "sizeBytes": 238491937,
+      "sha256": "1dfdbc36cfa430c1eb6df24575f3ae64453674109dd21730d5300d98b6dd8cda"
     },
     "linuxDeb": {
-      "file": "acadeng-desktop_1.0.4_amd64.deb",
-      "sizeBytes": 213327804,
-      "sha256": "4a2ccff73a06ff3f24d03ab76a6aeaec6802bf6b84da73790e45471ff8a2fcc8"
+      "file": "acadeng-desktop_1.0.5_amd64.deb",
+      "sizeBytes": 213326216,
+      "sha256": "3f2bc00622d5546352f070ed73301ced1fb23febb13b70b04567cba1a035c2e4"
     },
     "linuxArm": {
-      "file": "AcadEng-1.0.4-arm64.AppImage",
-      "sizeBytes": 237941379,
-      "sha256": "b7a744e5f64025d867d1a57a35fd6e1f67c66f52ec7e026d3056bf24ec838ac3"
+      "file": "AcadEng-1.0.5-arm64.AppImage",
+      "sizeBytes": 237941420,
+      "sha256": "9ff8d6ee95ee0103870bfe2e10a4098796161bf2fe03155536ca7845e6398ccb"
     },
     "linuxArmDeb": {
-      "file": "acadeng-desktop_1.0.4_arm64.deb",
-      "sizeBytes": 206499756,
-      "sha256": "a5bb42c1365cc1dc03ba7fdd73b244b1edcc5462e6b1200635ee2915a7c72ccc"
+      "file": "acadeng-desktop_1.0.5_arm64.deb",
+      "sizeBytes": 206500532,
+      "sha256": "1913a08d7fb6b7da21b2523a4e473f5c8e87c3c9e33ce171c35315acad6c2877"
     }
   }
 }
